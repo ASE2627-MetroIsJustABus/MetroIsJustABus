@@ -415,9 +415,15 @@ def extend_disruption(
         if new_end <= disruption.effective_to:
             raise InvalidDisruptionPeriodError("effectiveTo must be after the current effectiveTo.")
 
+        next_status = Disruption.Status.PLANNED if disruption.effective_from > now else Disruption.Status.ACTIVE
+        update_fields = ["effective_to", "version", "updated_at"]
+        if next_status != disruption.status:
+            disruption.status = next_status
+            update_fields.append("status")
+
         disruption.effective_to = new_end
         disruption.version += 1
-        disruption.save(update_fields=["effective_to", "version", "updated_at"])
+        disruption.save(update_fields=update_fields)
 
         cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
         _record_change(

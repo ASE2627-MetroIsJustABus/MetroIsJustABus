@@ -8,6 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
@@ -19,6 +20,7 @@ from disruptions.api.serializers import (
     DisruptionResponseSerializer,
     DisruptionUpdateRequestSerializer,
 )
+from disruptions.models import Disruption
 from disruptions.selectors import (
     actor_identity_by_id,
     find_disruption,
@@ -46,6 +48,11 @@ class DisruptionHistoryCursorPagination(LimitCursorPagination):
     ordering = ("occurred_at", "id")
 
 
+def _disruption_response(disruption: Disruption, *, status_code: int = status.HTTP_200_OK) -> Response:
+    data = DisruptionResponseSerializer(disruption, context={"clock": default_clock}).data
+    return Response(data, status=status_code)
+
+
 def _paginated_disruption_list(view: APIView, request: Request, *, include_closed: bool) -> Response:
     query = DisruptionQuerySerializer(data=request.query_params)
     query.is_valid(raise_exception=True)
@@ -61,12 +68,14 @@ def _paginated_disruption_list(view: APIView, request: Request, *, include_close
         at=filters.get("at"),
         period_from=filters.get("periodFrom"),
         period_to=filters.get("periodTo"),
+        clock=default_clock,
     )
     paginator = NewestFirstCursorPagination()
     page = paginator.paginate_queryset(queryset, request, view=view)
+    serializer_context = {"clock": default_clock}
     if page is None:
-        return Response(DisruptionResponseSerializer(queryset, many=True).data)
-    data = DisruptionResponseSerializer(page, many=True).data
+        return Response(DisruptionResponseSerializer(queryset, many=True, context=serializer_context).data)
+    data = DisruptionResponseSerializer(page, many=True, context=serializer_context).data
     return paginator.get_paginated_response(data)
 
 
@@ -116,8 +125,9 @@ class StaffDisruptionListCreateView(APIView):
             trip_ids=scope.get("tripIds", ()),
             source=payload["source"],
             correlation_id=get_correlation_id() or "",
+            clock=default_clock,
         )
-        return Response(DisruptionResponseSerializer(disruption).data, status=status.HTTP_201_CREATED)
+        return _disruption_response(disruption, status_code=status.HTTP_201_CREATED)
 
 
 class StaffDisruptionDetailView(APIView):
@@ -133,7 +143,7 @@ class StaffDisruptionDetailView(APIView):
     )
     def get(self, request: Request, disruption_id: UUID) -> Response:
         disruption = find_disruption(disruption_id)
-        return Response(DisruptionResponseSerializer(disruption).data)
+        return _disruption_response(disruption)
 
     @extend_schema(
         summary="Update disruption details, period, or scope (FR-092)",
@@ -167,8 +177,9 @@ class StaffDisruptionDetailView(APIView):
             stop_ids=scope["stopIds"] if scope is not None else UNSET,
             trip_ids=scope["tripIds"] if scope is not None else UNSET,
             correlation_id=get_correlation_id() or "",
+            clock=default_clock,
         )
-        return Response(DisruptionResponseSerializer(disruption).data)
+        return _disruption_response(disruption)
 
 
 class StaffDisruptionExtendView(APIView):
@@ -195,8 +206,9 @@ class StaffDisruptionExtendView(APIView):
             actor_id=request.user.id,
             effective_to=serializer.validated_data["effectiveTo"],
             correlation_id=get_correlation_id() or "",
+            clock=default_clock,
         )
-        return Response(DisruptionResponseSerializer(disruption).data)
+        return _disruption_response(disruption)
 
 
 class StaffDisruptionCloseView(APIView):
@@ -217,8 +229,9 @@ class StaffDisruptionCloseView(APIView):
             disruption_id=disruption_id,
             actor_id=request.user.id,
             correlation_id=get_correlation_id() or "",
+            clock=default_clock,
         )
-        return Response(DisruptionResponseSerializer(disruption).data)
+        return _disruption_response(disruption)
 
 
 class StaffDisruptionHistoryView(APIView):
@@ -268,4 +281,4 @@ class PassengerDisruptionDetailView(APIView):
     @extend_schema(responses={200: DisruptionResponseSerializer, 404: ErrorResponseSerializer})
     def get(self, request: Request, disruption_id: UUID) -> Response:
         disruption = find_disruption(disruption_id)
-        return Response(DisruptionResponseSerializer(disruption).data)
+        return _disruption_response(disruption)
