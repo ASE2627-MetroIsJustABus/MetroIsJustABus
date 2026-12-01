@@ -54,14 +54,14 @@ def _signed_in_client(*, email: str, role: str) -> APIClient:
     password = "pass-staff-trips-1234"
     create_user_credentials(
         email=email,
-        password=password,
+        raw_password=password,
         full_name="Test Trip Operator",
         role=role,
     )
     client = APIClient()
     login_response = client.post(LOGIN_URL, {"email": email, "password": password}, format="json")
     assert login_response.status_code == 200
-    token = login_response.json()["tokens"]["accessToken"]
+    token = login_response.json()["accessToken"]
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     return client
 
