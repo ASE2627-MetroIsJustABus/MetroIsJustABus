@@ -10,11 +10,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.pagination import LimitCursorPagination
+from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
-from network import selectors
+from network import selectors, services
 from network.api.serializers import (
     LineOrderedStopsResponseSerializer,
     LineResponseSerializer,
+    StaffStopCreateRequestSerializer,
+    StaffStopResponseSerializer,
+    StaffStopUpdateRequestSerializer,
     StopResponseSerializer,
 )
 from network.models import Line, Stop
@@ -60,3 +64,102 @@ class StopListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not 
 
     def get_queryset(self) -> QuerySet[Stop]:
         return selectors.active_stops()
+
+
+class StaffStopListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
+    """Staff stop listing (active + inactive) and creation (FR-070, FR-101)."""
+
+    permission_classes = [IsStaff]
+    serializer_class = StaffStopResponseSerializer
+    pagination_class = LimitCursorPagination
+
+    def get_queryset(self) -> QuerySet[Stop]:
+        return selectors.all_stops()
+
+    @extend_schema(summary="List all stops including inactive for staff (FR-070)")
+    def get(self, request: Request, *args: object, **kwargs: object) -> Response:
+        return super().get(request, *args, **kwargs)
+
+    @extend_schema(
+        summary="Create a stop (FR-070)",
+        request=StaffStopCreateRequestSerializer,
+        responses={
+            201: StaffStopResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = StaffStopCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        stop = services.create_stop(code=data["code"], name=data["name"])
+        return Response(StaffStopResponseSerializer(stop).data, status=201)
+
+
+class StaffStopDetailView(APIView):
+    """Retrieve or edit a stop for operational staff (FR-070, FR-101)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Get stop details for staff (FR-070)",
+        responses={
+            200: StaffStopResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, stop_id: uuid.UUID) -> Response:
+        stop = selectors.find_stop(stop_id)
+        if stop is None:
+            raise NotFound("Stop not found.")
+        return Response(StaffStopResponseSerializer(stop).data)
+
+    @extend_schema(
+        summary="Edit stop details (FR-070)",
+        request=StaffStopUpdateRequestSerializer,
+        responses={
+            200: StaffStopResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, stop_id: uuid.UUID) -> Response:
+        stop = selectors.find_stop(stop_id)
+        if stop is None:
+            raise NotFound("Stop not found.")
+        serializer = StaffStopUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        updated = services.update_stop(stop, code=data.get("code"), name=data.get("name"))
+        return Response(StaffStopResponseSerializer(updated).data)
+
+
+class StaffStopDeactivateView(APIView):
+    """Soft-deactivate a stop while preserving historical references (FR-070, FR-101, FR-103)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Deactivate a stop (FR-070)",
+        request=None,
+        responses={
+            200: StaffStopResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, stop_id: uuid.UUID) -> Response:
+        stop = selectors.find_stop(stop_id)
+        if stop is None:
+            raise NotFound("Stop not found.")
+        deactivated = services.deactivate_stop(stop)
+        return Response(StaffStopResponseSerializer(deactivated).data)
