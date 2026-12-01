@@ -12,12 +12,20 @@ from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
 from disruptions.api.serializers import (
+    DisruptionExtendRequestSerializer,
     DisruptionQuerySerializer,
     DisruptionRegisterRequestSerializer,
     DisruptionResponseSerializer,
+    DisruptionUpdateRequestSerializer,
 )
 from disruptions.selectors import find_disruption, list_disruptions
-from disruptions.services import register_disruption
+from disruptions.services import (
+    UNSET,
+    close_disruption,
+    extend_disruption,
+    register_disruption,
+    update_disruption,
+)
 
 
 class NewestFirstCursorPagination(LimitCursorPagination):
@@ -113,6 +121,91 @@ class StaffDisruptionDetailView(APIView):
     )
     def get(self, request: Request, disruption_id: UUID) -> Response:
         disruption = find_disruption(disruption_id)
+        return Response(DisruptionResponseSerializer(disruption).data)
+
+    @extend_schema(
+        summary="Update disruption details, period, or scope (FR-092)",
+        request=DisruptionUpdateRequestSerializer,
+        responses={
+            200: DisruptionResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, disruption_id: UUID) -> Response:
+        serializer = DisruptionUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payload = serializer.validated_data
+        scope = payload["scope"] if "scope" in payload else None
+
+        disruption = update_disruption(
+            disruption_id=disruption_id,
+            actor_id=request.user.id,
+            disruption_type=payload["type"] if "type" in payload else UNSET,
+            title=payload["title"] if "title" in payload else UNSET,
+            description=payload["description"] if "description" in payload else UNSET,
+            delay_minutes=payload["delayMinutes"] if "delayMinutes" in payload else UNSET,
+            effective_from=payload["effectiveFrom"] if "effectiveFrom" in payload else UNSET,
+            effective_to=payload["effectiveTo"] if "effectiveTo" in payload else UNSET,
+            line_ids=scope["lineIds"] if scope is not None else UNSET,
+            stop_ids=scope["stopIds"] if scope is not None else UNSET,
+            trip_ids=scope["tripIds"] if scope is not None else UNSET,
+            correlation_id=get_correlation_id() or "",
+        )
+        return Response(DisruptionResponseSerializer(disruption).data)
+
+
+class StaffDisruptionExtendView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Extend disruption effective period (FR-092)",
+        request=DisruptionExtendRequestSerializer,
+        responses={
+            200: DisruptionResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, disruption_id: UUID) -> Response:
+        serializer = DisruptionExtendRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        disruption = extend_disruption(
+            disruption_id=disruption_id,
+            actor_id=request.user.id,
+            effective_to=serializer.validated_data["effectiveTo"],
+            correlation_id=get_correlation_id() or "",
+        )
+        return Response(DisruptionResponseSerializer(disruption).data)
+
+
+class StaffDisruptionCloseView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Close a disruption (FR-092)",
+        request=None,
+        responses={
+            200: DisruptionResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, disruption_id: UUID) -> Response:
+        disruption = close_disruption(
+            disruption_id=disruption_id,
+            actor_id=request.user.id,
+            correlation_id=get_correlation_id() or "",
+        )
         return Response(DisruptionResponseSerializer(disruption).data)
 
 

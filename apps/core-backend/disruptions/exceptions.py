@@ -19,3 +19,8 @@ class InvalidDisruptionScopeError(DomainError):
 class DisruptionNotFoundError(DomainError):
     code = "DISRUPTION_NOT_FOUND"
     http_status = 404
+
+
+class DisruptionAlreadyClosedError(DomainError):
+    code = "DISRUPTION_ALREADY_CLOSED"
+    http_status = 409
