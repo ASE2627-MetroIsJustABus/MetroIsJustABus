@@ -4,7 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.clock import to_iso
-from disruptions.models import Disruption, DisruptionScope
+from disruptions.models import Disruption, DisruptionChange, DisruptionScope
 
 
 class DisruptionScopeRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
@@ -132,3 +132,53 @@ class DisruptionResponseSerializer(serializers.Serializer):  # type: ignore[type
             "lines": lines,
             "stops": stops,
         }
+
+
+class DisruptionChangeSnapshotScopeSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF untyped
+    lineIds = serializers.ListField(child=serializers.UUIDField())
+    stopIds = serializers.ListField(child=serializers.UUIDField())
+    tripIds = serializers.ListField(child=serializers.UUIDField())
+
+
+class DisruptionChangeSnapshotSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
+    type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices)
+    status = serializers.ChoiceField(choices=Disruption.Status.choices)
+    title = serializers.CharField()
+    description = serializers.CharField()
+    delayMinutes = serializers.IntegerField(allow_null=True)
+    effectiveFrom = serializers.CharField()
+    effectiveTo = serializers.CharField(allow_null=True)
+    closedAt = serializers.CharField(allow_null=True)
+    source = serializers.ChoiceField(choices=Disruption.Source.choices)
+    version = serializers.IntegerField()
+    scope = DisruptionChangeSnapshotScopeSerializer()
+
+
+class DisruptionChangeResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
+    id = serializers.UUIDField()
+    disruptionId = serializers.UUIDField(source="disruption_id")
+    action = serializers.ChoiceField(choices=DisruptionChange.Action.choices)
+    actorId = serializers.UUIDField(source="actor_id")
+    actorEmail = serializers.SerializerMethodField()
+    actorFullName = serializers.SerializerMethodField()
+    source = serializers.ChoiceField(choices=Disruption.Source.choices)
+    correlationId = serializers.CharField(source="correlation_id")
+    occurredAt = serializers.SerializerMethodField()
+    snapshot = DisruptionChangeSnapshotSerializer()
+
+    def _actor_tuple(self, obj: DisruptionChange) -> tuple[str, str] | None:
+        actors = self.context.get("actors")
+        if isinstance(actors, dict):
+            return actors.get(obj.actor_id)
+        return None
+
+    def get_actorEmail(self, obj: DisruptionChange) -> str | None:
+        actor = self._actor_tuple(obj)
+        return actor[0] if actor is not None else None
+
+    def get_actorFullName(self, obj: DisruptionChange) -> str | None:
+        actor = self._actor_tuple(obj)
+        return actor[1] if actor is not None and actor[1] else None
+
+    def get_occurredAt(self, obj: DisruptionChange) -> str:
+        return to_iso(obj.occurred_at)

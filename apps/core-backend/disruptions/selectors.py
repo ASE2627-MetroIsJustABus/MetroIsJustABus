@@ -1,11 +1,13 @@
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
 from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 from django.utils import timezone
 
+from accounts.models import User
 from disruptions.exceptions import DisruptionNotFoundError, InvalidDisruptionPeriodError
-from disruptions.models import Disruption, DisruptionScope
+from disruptions.models import Disruption, DisruptionChange, DisruptionScope
 
 
 def ensure_aware_datetime(value: datetime, *, field_name: str) -> datetime:
@@ -151,3 +153,24 @@ def find_disruption(disruption_id: UUID) -> Disruption:
         return _with_scopes(Disruption.objects).get(id=disruption_id)
     except Disruption.DoesNotExist as exc:
         raise DisruptionNotFoundError("Disruption not found.") from exc
+
+
+def list_disruption_changes(disruption_id: UUID) -> QuerySet[DisruptionChange]:
+    """Return chronological append-only change records for a disruption or raise 404."""
+    if not Disruption.objects.filter(id=disruption_id).exists():
+        raise DisruptionNotFoundError("Disruption not found.")
+    return DisruptionChange.objects.filter(disruption_id=disruption_id).order_by("occurred_at", "id")
+
+
+def actor_identity_by_id(actor_ids: Sequence[UUID]) -> dict[UUID, tuple[str, str]]:
+    """Resolve actor email and full name in one query for history authorship display."""
+    unique_ids = set(actor_ids)
+    if not unique_ids:
+        return {}
+    users = User.objects.select_related("profile").filter(id__in=unique_ids)
+    result: dict[UUID, tuple[str, str]] = {}
+    for user in users:
+        profile = getattr(user, "profile", None)
+        full_name = profile.full_name if profile is not None else ""
+        result[user.id] = (user.email, full_name)
+    return result

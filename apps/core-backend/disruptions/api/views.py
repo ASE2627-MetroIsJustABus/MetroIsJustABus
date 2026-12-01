@@ -12,13 +12,19 @@ from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
 from disruptions.api.serializers import (
+    DisruptionChangeResponseSerializer,
     DisruptionExtendRequestSerializer,
     DisruptionQuerySerializer,
     DisruptionRegisterRequestSerializer,
     DisruptionResponseSerializer,
     DisruptionUpdateRequestSerializer,
 )
-from disruptions.selectors import find_disruption, list_disruptions
+from disruptions.selectors import (
+    actor_identity_by_id,
+    find_disruption,
+    list_disruption_changes,
+    list_disruptions,
+)
 from disruptions.services import (
     UNSET,
     close_disruption,
@@ -32,6 +38,12 @@ class NewestFirstCursorPagination(LimitCursorPagination):
     """Order disruption listings newest first (conventions.md, API)."""
 
     ordering = ("-created_at", "-id")
+
+
+class DisruptionHistoryCursorPagination(LimitCursorPagination):
+    """Order append-only disruption change history chronologically (FR-095)."""
+
+    ordering = ("occurred_at", "id")
 
 
 def _paginated_disruption_list(view: APIView, request: Request, *, include_closed: bool) -> Response:
@@ -207,6 +219,31 @@ class StaffDisruptionCloseView(APIView):
             correlation_id=get_correlation_id() or "",
         )
         return Response(DisruptionResponseSerializer(disruption).data)
+
+
+class StaffDisruptionHistoryView(APIView):
+    permission_classes = [IsStaff]
+    pagination_class = DisruptionHistoryCursorPagination
+
+    @extend_schema(
+        summary="List disruption change history and authorship (FR-095)",
+        responses={
+            200: DisruptionChangeResponseSerializer(many=True),
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, disruption_id: UUID) -> Response:
+        queryset = list_disruption_changes(disruption_id)
+        paginator = DisruptionHistoryCursorPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        items = page if page is not None else list(queryset)
+        actors = actor_identity_by_id([item.actor_id for item in items])
+        data = DisruptionChangeResponseSerializer(items, many=True, context={"actors": actors}).data
+        if page is not None:
+            return paginator.get_paginated_response(data)
+        return Response(data)
 
 
 class PassengerDisruptionListView(APIView):
