@@ -15,4 +15,14 @@ urlpatterns = [
         views.StaffDisruptionDetailView.as_view(),
         name="staff-disruptions-detail",
     ),
+    path(
+        "staff/disruptions/<uuid:disruption_id>/extend",
+        views.StaffDisruptionExtendView.as_view(),
+        name="staff-disruptions-extend",
+    ),
+    path(
+        "staff/disruptions/<uuid:disruption_id>/close",
+        views.StaffDisruptionCloseView.as_view(),
+        name="staff-disruptions-close",
+    ),
 ]

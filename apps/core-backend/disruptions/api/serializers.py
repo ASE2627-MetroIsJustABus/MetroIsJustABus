@@ -28,6 +28,20 @@ class DisruptionRegisterRequestSerializer(serializers.Serializer):  # type: igno
     scope = DisruptionScopeRequestSerializer(required=False, default=dict)
 
 
+class DisruptionUpdateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
+    type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices, required=False)
+    title = serializers.CharField(max_length=160, required=False)
+    description = serializers.CharField(required=False, allow_blank=True)
+    delayMinutes = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    effectiveFrom = serializers.DateTimeField(required=False)
+    effectiveTo = serializers.DateTimeField(required=False, allow_null=True)
+    scope = DisruptionScopeRequestSerializer(required=False)
+
+
+class DisruptionExtendRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
+    effectiveTo = serializers.DateTimeField()
+
+
 class DisruptionQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
     type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices, required=False)
     status = serializers.ChoiceField(choices=Disruption.Status.choices, required=False)
@@ -68,6 +82,7 @@ class DisruptionResponseSerializer(serializers.Serializer):  # type: ignore[type
     delayMinutes = serializers.IntegerField(allow_null=True, source="delay_minutes")
     effectiveFrom = serializers.SerializerMethodField()
     effectiveTo = serializers.SerializerMethodField()
+    closedAt = serializers.SerializerMethodField()
     source = serializers.ChoiceField(choices=Disruption.Source.choices)
     version = serializers.IntegerField()
     authorId = serializers.UUIDField(source="author_id")
@@ -80,6 +95,9 @@ class DisruptionResponseSerializer(serializers.Serializer):  # type: ignore[type
 
     def get_effectiveTo(self, obj: Disruption) -> str | None:
         return to_iso(obj.effective_to) if obj.effective_to is not None else None
+
+    def get_closedAt(self, obj: Disruption) -> str | None:
+        return to_iso(obj.closed_at) if obj.closed_at is not None else None
 
     def get_createdAt(self, obj: Disruption) -> str:
         return to_iso(obj.created_at)
