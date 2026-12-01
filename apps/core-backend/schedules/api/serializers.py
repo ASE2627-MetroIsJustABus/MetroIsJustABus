@@ -99,6 +99,84 @@ class StaffScheduleVariantUpdateRequestSerializer(serializers.Serializer):  # ty
         return attrs
 
 
+class StaffStopTimeInputSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    patternStopId = serializers.UUIDField()
+    arrivalOffsetMinutes = serializers.IntegerField(min_value=0)
+    departureOffsetMinutes = serializers.IntegerField(min_value=0)
+
+
+class StaffStopTimeResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    patternStopId = serializers.UUIDField(source="pattern_stop_id")
+    position = serializers.IntegerField(source="pattern_stop.position")
+    stopId = serializers.UUIDField(source="pattern_stop.stop_id")
+    stopCode = serializers.CharField(source="pattern_stop.stop.code")
+    stopName = serializers.CharField(source="pattern_stop.stop.name")
+    arrivalOffsetMinutes = serializers.IntegerField(source="arrival_offset_minutes")
+    departureOffsetMinutes = serializers.IntegerField(source="departure_offset_minutes")
+    arrivalTime = serializers.CharField(source="arrival_wall_clock")
+    arrivalDayOffset = serializers.IntegerField(source="arrival_day_offset")
+    departureTime = serializers.CharField(source="departure_wall_clock")
+    departureDayOffset = serializers.IntegerField(source="departure_day_offset")
+
+
+class StaffScheduledTripQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    status = serializers.ChoiceField(choices=NetworkStatus.choices, required=False)
+
+
+class StaffScheduledTripCreateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    patternId = serializers.UUIDField()
+    publicIdentifier = serializers.CharField(max_length=64)
+    startTime = serializers.TimeField()
+    stopTimes = StaffStopTimeInputSerializer(many=True, min_length=1)
+
+    def validate_publicIdentifier(self, value: str) -> str:
+        return _validate_non_blank(value, "Trip publicIdentifier")
+
+
+class StaffScheduledTripUpdateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    patternId = serializers.UUIDField(required=False)
+    publicIdentifier = serializers.CharField(max_length=64, required=False)
+    startTime = serializers.TimeField(required=False)
+    stopTimes = StaffStopTimeInputSerializer(many=True, min_length=1, required=False)
+    status = serializers.ChoiceField(choices=NetworkStatus.choices, required=False)
+
+    def validate_publicIdentifier(self, value: str) -> str:
+        return _validate_non_blank(value, "Trip publicIdentifier")
+
+    def validate(self, attrs: dict[str, object]) -> dict[str, object]:
+        if not attrs:
+            raise serializers.ValidationError("At least one field must be provided.")
+        return attrs
+
+
+class StaffScheduledTripResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    variantId = serializers.UUIDField(source="variant_id")
+    patternId = serializers.UUIDField(source="pattern_id")
+    directionLabel = serializers.CharField(source="pattern.direction_label")
+    publicIdentifier = serializers.CharField(source="public_identifier")
+    startTime = serializers.TimeField(source="start_time")
+    status = serializers.ChoiceField(choices=NetworkStatus.choices)
+    version = serializers.IntegerField()
+    stopTimes = StaffStopTimeResponseSerializer(source="stop_times", many=True)
+    createdAt = serializers.DateTimeField(source="created_at")
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class StaffScheduleVariantSummaryResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    conditionType = serializers.ChoiceField(source="condition_type", choices=ScheduleVariant.ConditionType.choices)
+    status = serializers.ChoiceField(choices=NetworkStatus.choices)
+    weekdays = serializers.ListField(child=serializers.IntegerField())
+    holidayDates = serializers.ListField(source="holiday_dates", child=serializers.CharField())
+    startDate = serializers.DateField(source="start_date", allow_null=True)
+    endDate = serializers.DateField(source="end_date", allow_null=True)
+    version = serializers.IntegerField()
+
+
 class StaffScheduleVariantResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     id = serializers.UUIDField()
     code = serializers.CharField()
@@ -110,6 +188,7 @@ class StaffScheduleVariantResponseSerializer(serializers.Serializer):  # type: i
     startDate = serializers.DateField(source="start_date", allow_null=True)
     endDate = serializers.DateField(source="end_date", allow_null=True)
     version = serializers.IntegerField()
+    trips = StaffScheduledTripResponseSerializer(many=True)
     createdAt = serializers.DateTimeField(source="created_at")
     updatedAt = serializers.DateTimeField(source="updated_at")
 
@@ -186,6 +265,76 @@ class StaffScheduleResolutionResponseSerializer(serializers.Serializer):  # type
     serviceDate = serializers.DateField()
     schedule = StaffScheduleSummaryResponseSerializer(allow_null=True)
     variant = StaffScheduleVariantResponseSerializer(allow_null=True)
+
+
+class ServiceDateQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    serviceDate = serializers.DateField(required=False)
+
+
+class LineScheduleStopTimeResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    patternStopId = serializers.UUIDField()
+    position = serializers.IntegerField()
+    stopId = serializers.UUIDField()
+    stopCode = serializers.CharField()
+    stopName = serializers.CharField()
+    arrivalOffsetMinutes = serializers.IntegerField()
+    departureOffsetMinutes = serializers.IntegerField()
+    arrivalTime = serializers.CharField()
+    arrivalDayOffset = serializers.IntegerField()
+    departureTime = serializers.CharField()
+    departureDayOffset = serializers.IntegerField()
+    scheduledArrivalAt = serializers.DateTimeField()
+    scheduledDepartureAt = serializers.DateTimeField()
+
+
+class LineScheduleTripResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    publicIdentifier = serializers.CharField()
+    patternId = serializers.UUIDField()
+    directionLabel = serializers.CharField()
+    startTime = serializers.CharField()
+    stopTimes = LineScheduleStopTimeResponseSerializer(many=True)
+
+
+class LineScheduleResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    lineId = serializers.UUIDField()
+    lineCode = serializers.CharField()
+    lineName = serializers.CharField()
+    serviceDate = serializers.DateField()
+    schedule = StaffScheduleSummaryResponseSerializer(allow_null=True)
+    variant = StaffScheduleVariantSummaryResponseSerializer(allow_null=True)
+    trips = LineScheduleTripResponseSerializer(many=True)
+
+
+class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    lineId = serializers.UUIDField()
+    lineCode = serializers.CharField()
+    lineName = serializers.CharField()
+    scheduleId = serializers.UUIDField()
+    scheduleRevision = serializers.IntegerField()
+    variantId = serializers.UUIDField()
+    variantCode = serializers.CharField()
+    tripId = serializers.UUIDField()
+    publicIdentifier = serializers.CharField()
+    patternId = serializers.UUIDField()
+    directionLabel = serializers.CharField()
+    patternStopId = serializers.UUIDField()
+    stopPosition = serializers.IntegerField()
+    arrivalTime = serializers.CharField()
+    arrivalDayOffset = serializers.IntegerField()
+    departureTime = serializers.CharField()
+    departureDayOffset = serializers.IntegerField()
+    scheduledArrivalAt = serializers.DateTimeField()
+    scheduledDepartureAt = serializers.DateTimeField()
+
+
+class StopDeparturesResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    stopId = serializers.UUIDField()
+    stopCode = serializers.CharField()
+    stopName = serializers.CharField()
+    serviceDate = serializers.DateField()
+    departures = StopDepartureItemResponseSerializer(many=True)
 
 
 def coerce_variant_fields(data: dict[str, object]) -> dict[str, object]:

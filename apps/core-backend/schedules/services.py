@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 
 import structlog
 from django.db import IntegrityError, transaction
@@ -12,20 +12,24 @@ from metro_common.correlation import get_correlation_id
 
 from common.clock import Clock, default_clock
 from common.errors import DomainError
-from network.models import Line
+from network.models import Line, PatternStop, RoutePattern, Stop
 from schedules.exceptions import (
     DuplicateHolidayError,
+    DuplicateTripIdentifierError,
     DuplicateVariantCodeError,
+    InactiveNetworkReferenceError,
     InactiveScheduleLineError,
     InvalidHolidayDataError,
     InvalidScheduleDataError,
+    InvalidStopTimeOrderError,
+    InvalidTripDataError,
     InvalidVariantConditionError,
     ScheduleNotEditableError,
     SchedulePublishError,
     ScheduleVariantOverlapError,
     ScheduleWindowOverlapError,
 )
-from schedules.models import Holiday, Schedule, ScheduleVariant
+from schedules.models import Holiday, Schedule, ScheduledTrip, ScheduleVariant, StopTime
 
 logger = structlog.get_logger(__name__)
 
@@ -41,6 +45,13 @@ class VariantSpec:
     holiday_dates: Sequence[date] | None = None
     start_date: date | None = None
     end_date: date | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class StopTimeSpec:
+    pattern_stop_id: uuid.UUID
+    arrival_offset_minutes: int
+    departure_offset_minutes: int
 
 
 def _normalize_required_text(value: str, error_cls: type[DomainError]) -> str:
@@ -532,6 +543,24 @@ def publish_schedule(
                 if variants_overlap(first, second):
                     raise ScheduleVariantOverlapError()
 
+        active_trips = list(
+            ScheduledTrip.objects.select_for_update()
+            .filter(variant__in=active_variants, status=ScheduledTrip.Status.ACTIVE)
+            .select_related("pattern")
+            .prefetch_related("stop_times")
+            .order_by("start_time", "public_identifier", "id")
+        )
+        for trip in active_trips:
+            specs = [
+                StopTimeSpec(
+                    pattern_stop_id=item.pattern_stop_id,
+                    arrival_offset_minutes=item.arrival_offset_minutes,
+                    departure_offset_minutes=item.departure_offset_minutes,
+                )
+                for item in trip.stop_times.all()
+            ]
+            _validate_pattern_and_stop_times(locked_schedule, trip.pattern, specs)
+
         overlapping_published = [
             existing
             for existing in Schedule.objects.select_for_update()
@@ -606,22 +635,57 @@ def revise_schedule(source_schedule: Schedule) -> Schedule:
                 status=ScheduleVariant.Status.ACTIVE,
             ).order_by("condition_type", "code", "id")
         )
-        ScheduleVariant.objects.bulk_create(
-            [
-                ScheduleVariant(
-                    schedule=draft,
-                    code=variant.code,
-                    name=variant.name,
-                    condition_type=variant.condition_type,
-                    status=ScheduleVariant.Status.ACTIVE,
-                    weekdays=list(variant.weekdays),
-                    holiday_dates=list(variant.holiday_dates),
-                    start_date=variant.start_date,
-                    end_date=variant.end_date,
-                )
-                for variant in source_variants
-            ]
+        cloned_variants = [
+            ScheduleVariant(
+                id=uuid.uuid4(),
+                schedule=draft,
+                code=variant.code,
+                name=variant.name,
+                condition_type=variant.condition_type,
+                status=ScheduleVariant.Status.ACTIVE,
+                weekdays=list(variant.weekdays),
+                holiday_dates=list(variant.holiday_dates),
+                start_date=variant.start_date,
+                end_date=variant.end_date,
+            )
+            for variant in source_variants
+        ]
+        ScheduleVariant.objects.bulk_create(cloned_variants)
+        variant_map = {source.id: cloned for source, cloned in zip(source_variants, cloned_variants, strict=True)}
+
+        source_trips = list(
+            ScheduledTrip.objects.filter(
+                variant__in=source_variants,
+                status=ScheduledTrip.Status.ACTIVE,
+            )
+            .prefetch_related("stop_times")
+            .order_by("start_time", "public_identifier", "id")
         )
+        cloned_trips: list[ScheduledTrip] = []
+        cloned_stop_times: list[StopTime] = []
+        for trip in source_trips:
+            new_trip = ScheduledTrip(
+                id=uuid.uuid4(),
+                variant=variant_map[trip.variant_id],
+                pattern_id=trip.pattern_id,
+                public_identifier=trip.public_identifier,
+                start_time=trip.start_time,
+                status=ScheduledTrip.Status.ACTIVE,
+            )
+            cloned_trips.append(new_trip)
+            for st in trip.stop_times.all():
+                cloned_stop_times.append(
+                    StopTime(
+                        scheduled_trip=new_trip,
+                        pattern_stop_id=st.pattern_stop_id,
+                        arrival_offset_minutes=st.arrival_offset_minutes,
+                        departure_offset_minutes=st.departure_offset_minutes,
+                    )
+                )
+        if cloned_trips:
+            ScheduledTrip.objects.bulk_create(cloned_trips)
+        if cloned_stop_times:
+            StopTime.objects.bulk_create(cloned_stop_times)
 
     logger.info(
         "schedule_revised",
@@ -631,3 +695,236 @@ def revise_schedule(source_schedule: Schedule) -> Schedule:
         correlation_id=get_correlation_id(),
     )
     return draft
+
+
+def _validate_pattern_and_stop_times(
+    schedule: Schedule,
+    pattern: RoutePattern,
+    stop_times: Sequence[StopTimeSpec],
+) -> list[tuple[PatternStop, int, int]]:
+    """Validate pattern line/status, active stops, full coverage, and monotonic offsets (FR-073, FR-074)."""
+    if pattern.line_id != schedule.line_id:
+        raise InvalidTripDataError("Route pattern must belong to the same line as the schedule.")
+    if pattern.status != RoutePattern.Status.PUBLISHED:
+        raise InactiveNetworkReferenceError("Trips must reference a published route pattern.")
+
+    pattern_stops = list(PatternStop.objects.select_related("stop").filter(pattern=pattern).order_by("position", "id"))
+    if not pattern_stops:
+        raise InvalidTripDataError("Route pattern must contain at least one stop.")
+
+    for pattern_stop in pattern_stops:
+        if pattern_stop.stop.status != Stop.Status.ACTIVE:
+            raise InactiveNetworkReferenceError("Route pattern references an inactive stop.")
+
+    if len(stop_times) != len(pattern_stops):
+        raise InvalidStopTimeOrderError("Stop times must be specified once for each stop in the route pattern.")
+
+    specs_by_ps_id: dict[uuid.UUID, StopTimeSpec] = {}
+    for spec in stop_times:
+        if (
+            isinstance(spec.arrival_offset_minutes, bool)
+            or isinstance(spec.departure_offset_minutes, bool)
+            or spec.arrival_offset_minutes < 0
+            or spec.departure_offset_minutes < spec.arrival_offset_minutes
+        ):
+            raise InvalidStopTimeOrderError("Each stop departure offset must be >= its non-negative arrival offset.")
+        if spec.pattern_stop_id in specs_by_ps_id:
+            raise InvalidStopTimeOrderError("Duplicate patternStopId entries are not allowed for the same trip.")
+        specs_by_ps_id[spec.pattern_stop_id] = spec
+
+    ordered: list[tuple[PatternStop, int, int]] = []
+    previous_departure = -1
+    for pattern_stop in pattern_stops:
+        matched = specs_by_ps_id.get(pattern_stop.id)
+        if matched is None:
+            raise InvalidStopTimeOrderError("Stop times do not match the selected route pattern stops.")
+        if matched.arrival_offset_minutes < previous_departure:
+            raise InvalidStopTimeOrderError("Stop arrival cannot precede the previous stop departure.")
+        previous_departure = matched.departure_offset_minutes
+        ordered.append((pattern_stop, matched.arrival_offset_minutes, matched.departure_offset_minutes))
+    return ordered
+
+
+def create_scheduled_trip(
+    schedule: Schedule,
+    variant: ScheduleVariant,
+    *,
+    pattern: RoutePattern,
+    public_identifier: str,
+    start_time: time,
+    stop_times: Sequence[StopTimeSpec],
+) -> ScheduledTrip:
+    """Create a scheduled trip with validated ordered stop times inside a draft schedule (FR-073, FR-074)."""
+    normalized_id = _normalize_required_text(public_identifier, InvalidTripDataError)
+    with transaction.atomic():
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+
+        locked_variant = ScheduleVariant.objects.select_for_update().get(id=variant.id, schedule=locked_schedule)
+        if locked_variant.status != ScheduleVariant.Status.ACTIVE:
+            raise InvalidTripDataError("Cannot add trips to an inactive schedule variant.")
+
+        locked_pattern = RoutePattern.objects.select_for_update().get(id=pattern.id)
+        ordered_rows = _validate_pattern_and_stop_times(locked_schedule, locked_pattern, stop_times)
+
+        try:
+            trip = ScheduledTrip.objects.create(
+                variant=locked_variant,
+                pattern=locked_pattern,
+                public_identifier=normalized_id,
+                start_time=start_time,
+                status=ScheduledTrip.Status.ACTIVE,
+            )
+        except IntegrityError as exc:
+            raise DuplicateTripIdentifierError() from exc
+
+        StopTime.objects.bulk_create(
+            [
+                StopTime(
+                    scheduled_trip=trip,
+                    pattern_stop=pattern_stop,
+                    arrival_offset_minutes=arr_offset,
+                    departure_offset_minutes=dep_offset,
+                )
+                for pattern_stop, arr_offset, dep_offset in ordered_rows
+            ]
+        )
+
+        locked_variant.version += 1
+        locked_variant.save(update_fields=["version", "updated_at"])
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["version", "updated_at"])
+
+    logger.info(
+        "scheduled_trip_created",
+        trip_id=str(trip.id),
+        variant_id=str(locked_variant.id),
+        schedule_id=str(locked_schedule.id),
+        correlation_id=get_correlation_id(),
+    )
+    return trip
+
+
+def update_scheduled_trip(
+    schedule: Schedule,
+    variant: ScheduleVariant,
+    trip: ScheduledTrip,
+    *,
+    pattern: RoutePattern | None = None,
+    public_identifier: str | None = None,
+    start_time: time | None = None,
+    stop_times: Sequence[StopTimeSpec] | None = None,
+    status: str | None = None,
+) -> ScheduledTrip:
+    """Update trip metadata, route pattern, or stop times on a draft schedule (FR-073, FR-074)."""
+    with transaction.atomic():
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+
+        locked_variant = ScheduleVariant.objects.select_for_update().get(id=variant.id, schedule=locked_schedule)
+        if locked_variant.status != ScheduleVariant.Status.ACTIVE:
+            raise InvalidTripDataError("Cannot edit trips of an inactive schedule variant.")
+
+        locked_trip = ScheduledTrip.objects.select_for_update().get(id=trip.id, variant=locked_variant)
+        changed = False
+
+        if public_identifier is not None:
+            normalized_id = _normalize_required_text(public_identifier, InvalidTripDataError)
+            if normalized_id != locked_trip.public_identifier:
+                locked_trip.public_identifier = normalized_id
+                changed = True
+
+        if start_time is not None and start_time != locked_trip.start_time:
+            locked_trip.start_time = start_time
+            changed = True
+
+        target_pattern = locked_trip.pattern
+        if pattern is not None and pattern.id != locked_trip.pattern_id:
+            if stop_times is None:
+                raise InvalidTripDataError("Changing pattern requires providing updated stopTimes.")
+            target_pattern = RoutePattern.objects.select_for_update().get(id=pattern.id)
+            locked_trip.pattern = target_pattern
+            changed = True
+        else:
+            target_pattern = RoutePattern.objects.select_for_update().get(id=locked_trip.pattern_id)
+
+        if status is not None:
+            if status not in ScheduledTrip.Status.values:
+                raise InvalidTripDataError("Unsupported scheduled trip status.")
+            if status != locked_trip.status:
+                locked_trip.status = status
+                changed = True
+
+        ordered_rows: list[tuple[PatternStop, int, int]] | None = None
+        if stop_times is not None:
+            ordered_rows = _validate_pattern_and_stop_times(locked_schedule, target_pattern, stop_times)
+            changed = True
+        elif locked_trip.status == ScheduledTrip.Status.ACTIVE and changed:
+            existing_specs = [
+                StopTimeSpec(
+                    pattern_stop_id=item.pattern_stop_id,
+                    arrival_offset_minutes=item.arrival_offset_minutes,
+                    departure_offset_minutes=item.departure_offset_minutes,
+                )
+                for item in StopTime.objects.filter(scheduled_trip=locked_trip).select_related("pattern_stop")
+            ]
+            _validate_pattern_and_stop_times(locked_schedule, target_pattern, existing_specs)
+
+        if not changed:
+            return locked_trip
+
+        locked_trip.version += 1
+        try:
+            locked_trip.save()
+        except IntegrityError as exc:
+            raise DuplicateTripIdentifierError() from exc
+
+        if ordered_rows is not None:
+            StopTime.objects.filter(scheduled_trip=locked_trip).delete()
+            StopTime.objects.bulk_create(
+                [
+                    StopTime(
+                        scheduled_trip=locked_trip,
+                        pattern_stop=pattern_stop,
+                        arrival_offset_minutes=arr_offset,
+                        departure_offset_minutes=dep_offset,
+                    )
+                    for pattern_stop, arr_offset, dep_offset in ordered_rows
+                ]
+            )
+
+        locked_variant.version += 1
+        locked_variant.save(update_fields=["version", "updated_at"])
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["version", "updated_at"])
+
+    logger.info(
+        "scheduled_trip_updated",
+        trip_id=str(locked_trip.id),
+        version=locked_trip.version,
+        correlation_id=get_correlation_id(),
+    )
+    return locked_trip
+
+
+def deactivate_scheduled_trip(schedule: Schedule, variant: ScheduleVariant, trip: ScheduledTrip) -> ScheduledTrip:
+    """Soft-deactivate a scheduled trip inside a draft schedule variant (FR-073, FR-103)."""
+    with transaction.atomic():
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+        locked_variant = ScheduleVariant.objects.select_for_update().get(id=variant.id, schedule=locked_schedule)
+        locked_trip = ScheduledTrip.objects.select_for_update().get(id=trip.id, variant=locked_variant)
+        if locked_trip.status == ScheduledTrip.Status.INACTIVE:
+            return locked_trip
+        locked_trip.status = ScheduledTrip.Status.INACTIVE
+        locked_trip.version += 1
+        locked_trip.save(update_fields=["status", "version", "updated_at"])
+
+        locked_variant.version += 1
+        locked_variant.save(update_fields=["version", "updated_at"])
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["version", "updated_at"])
+    return locked_trip

@@ -59,3 +59,27 @@ class ScheduleVariantOverlapError(DomainError):
     code = "SCHEDULE_VARIANT_OVERLAP"
     http_status = 422
     message = "Active schedule variants at the same priority tier cannot cover overlapping dates or weekdays."
+
+
+class InvalidTripDataError(DomainError):
+    code = "INVALID_TRIP_DATA"
+    http_status = 422
+    message = "Invalid scheduled trip or pattern reference."
+
+
+class DuplicateTripIdentifierError(DomainError):
+    code = "TRIP_ALREADY_EXISTS"
+    http_status = 409
+    message = "A trip with this public identifier already exists in the schedule variant."
+
+
+class InvalidStopTimeOrderError(DomainError):
+    code = "INVALID_STOP_TIME_ORDER"
+    http_status = 422
+    message = "Stop times must cover every stop in the route pattern in non-decreasing time order."
+
+
+class InactiveNetworkReferenceError(DomainError):
+    code = "INACTIVE_NETWORK_REFERENCE"
+    http_status = 422
+    message = "Trips and schedules cannot reference inactive or retired network entities."
