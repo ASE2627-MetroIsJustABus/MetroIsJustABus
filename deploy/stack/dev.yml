@@ -4,6 +4,26 @@
 # Secrets are external: create them once on the dev VM (see the list at the bottom).
 
 services:
+  core-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: core
+      POSTGRES_USER: core
+      POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password
+    secrets:
+      - core_db_password
+    volumes:
+      - core-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U core -d core"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
   ticketing-db:
     image: postgres:17
     environment:
@@ -65,11 +85,43 @@ services:
         failure_action: rollback
         monitor: 30s
 
+  core-backend:
+    image: ghcr.io/${REPO}/core-backend:${TAG}
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --access-logfile -
+    environment:
+      SECRET_KEY_FILE: /run/secrets/core_secret_key
+      ALLOWED_HOSTS: '["core-backend","localhost","10.17.0.81","metro.dei.uc.pt"]'
+      POSTGRES_HOST: core-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: core
+      POSTGRES_USER: core
+      POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password
+      JWT_PRIVATE_KEY_FILE: /run/secrets/core_jwt_private_key
+      JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+    secrets:
+      - core_secret_key
+      - core_db_password
+      - core_jwt_private_key
+      - core_jwt_public_key
+    ports:
+      - "8001:8000"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      update_config:
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+
   ticketing-service:
     image: ghcr.io/${REPO}/ticketing-service:${TAG}
     environment:
       SECRET_KEY_FILE: /run/secrets/ticketing_secret_key
-      ALLOWED_HOSTS: '["ticketing-service","localhost"]'
+      ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
       POSTGRES_HOST: ticketing-db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ticketing
@@ -98,7 +150,7 @@ services:
     image: ghcr.io/${REPO}/notification-service:${TAG}
     environment:
       SECRET_KEY_FILE: /run/secrets/notification_secret_key
-      ALLOWED_HOSTS: '["notification-service","localhost"]'
+      ALLOWED_HOSTS: '["notification-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
       POSTGRES_HOST: notification-db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: notification
@@ -121,14 +173,22 @@ services:
         monitor: 30s
 
 volumes:
+  core-db-data:
   ticketing-db-data:
   notification-db-data:
   payment-sim-data:
 
 # Create once on the dev VM (docker swarm init first):
 #   printf '%s' "<value>" | docker secret create <name> -
+# core_jwt_private_key: docker secret create core_jwt_private_key ./private.pem
 # core_jwt_public_key: docker secret create core_jwt_public_key ./public.pem
 secrets:
+  core_secret_key:
+    external: true
+  core_db_password:
+    external: true
+  core_jwt_private_key:
+    external: true
   ticketing_secret_key:
     external: true
   ticketing_db_password:
