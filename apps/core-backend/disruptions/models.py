@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.db import models
 
 from common.models import BaseModel
@@ -121,6 +123,29 @@ class DisruptionScope(BaseModel):
         return f"DisruptionScope(disruption_id={self.disruption_id}, target_type={self.target_type})"
 
 
+class DisruptionChangeQuerySet(models.QuerySet["DisruptionChange"]):
+    """Append-only queryset forbidding updates or deletes on change history."""
+
+    def update(self, **kwargs: Any) -> int:
+        raise ValueError("DisruptionChange records are append-only and cannot be modified.")
+
+    def bulk_update(self, objs: Any, fields: Any, batch_size: int | None = None) -> int:
+        raise ValueError("DisruptionChange records are append-only and cannot be modified.")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise ValueError("DisruptionChange records are append-only and cannot be deleted.")
+
+
+class DisruptionChangeManager(models.Manager["DisruptionChange"]):
+    """Default manager enforcing append-only behavior on disruption changes."""
+
+    def get_queryset(self) -> DisruptionChangeQuerySet:
+        return DisruptionChangeQuerySet(self.model, using=self._db)
+
+    def bulk_update(self, objs: Any, fields: Any, batch_size: int | None = None) -> int:
+        raise ValueError("DisruptionChange records are append-only and cannot be modified.")
+
+
 class DisruptionChange(BaseModel):
     """Append-only disruption change and authorship log (DES-01, FR-095, NFR-057, A-02)."""
 
@@ -137,6 +162,8 @@ class DisruptionChange(BaseModel):
     occurred_at = models.DateTimeField()
     snapshot = models.JSONField()
 
+    objects = DisruptionChangeManager()
+
     class Meta:
         db_table = "disruption_changes"
         constraints = [
@@ -149,6 +176,14 @@ class DisruptionChange(BaseModel):
                 name="ck_disruption_changes_source",
             ),
         ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self._state.adding:
+            raise ValueError("DisruptionChange records are append-only and cannot be modified.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        raise ValueError("DisruptionChange records are append-only and cannot be deleted.")
 
     def __str__(self) -> str:
         return f"DisruptionChange(disruption_id={self.disruption_id}, action={self.action})"

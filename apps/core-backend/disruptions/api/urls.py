@@ -25,4 +25,9 @@ urlpatterns = [
         views.StaffDisruptionCloseView.as_view(),
         name="staff-disruptions-close",
     ),
+    path(
+        "staff/disruptions/<uuid:disruption_id>/history",
+        views.StaffDisruptionHistoryView.as_view(),
+        name="staff-disruptions-history",
+    ),
 ]

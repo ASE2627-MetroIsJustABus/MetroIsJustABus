@@ -96,6 +96,7 @@ SPECTACULAR_SETTINGS = {
             ("OTHER", "Other"),
         ],
         "DisruptionSourceEnum": [("STAFF", "Staff"), ("SIMULATOR", "Simulator")],
+        "DisruptionChangeActionEnum": [("REGISTERED", "Registered"), ("UPDATED", "Updated"), ("CLOSED", "Closed")],
     },
 }
 

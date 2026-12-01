@@ -39,7 +39,7 @@ This matrix defines the access rules enforced at the server boundary in `apps/co
 | `GET/POST /api/core/v1/staff/stops`, `GET/PATCH /api/core/v1/staff/stops/{id}`, `POST /api/core/v1/staff/stops/{id}/deactivate` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`404`/`409`) |
 | `GET/POST /api/core/v1/staff/lines`, `GET/PATCH /api/core/v1/staff/lines/{id}`, `POST /api/core/v1/staff/lines/{id}/deactivate`, `GET/PUT /api/core/v1/staff/lines/{id}/patterns` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`) |
 | `GET /api/core/v1/disruptions`, `GET /api/core/v1/disruptions/{id}` | `AllowAny` | Allow (`200` / `400` / `404`) | Allow (`200` / `400` / `404`) | Allow (`200` / `400` / `404`) |
-| `GET/POST /api/core/v1/staff/disruptions`, `GET /api/core/v1/staff/disruptions/{id}` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`422`) |
+| `GET/POST /api/core/v1/staff/disruptions`, `GET/PATCH /api/core/v1/staff/disruptions/{id}`, `POST /api/core/v1/staff/disruptions/{id}/extend`, `POST /api/core/v1/staff/disruptions/{id}/close`, `GET /api/core/v1/staff/disruptions/{id}/history` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`/`422`) |
 
 ### 3.2 Implemented Downstream Service Operations (`ticketing-service`, `notification-service`)
 

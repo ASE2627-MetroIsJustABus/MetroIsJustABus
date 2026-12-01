@@ -21,9 +21,8 @@ def _login_as(role: str) -> tuple[APIClient, str]:
     password = "secret-password-123"
     user = create_user_credentials(
         email=email,
-        password=password,
+        raw_password=password,
         full_name=f"{role.title()} User",
-        contact_email=email,
         role=role,
     )
     client = APIClient()
@@ -248,7 +247,7 @@ def test_edit_and_extend_validation_and_closed_conflicts() -> None:
         line_ids=[active_line.id],
     )
 
-    assert staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"title": "   "}, format="json").status_code == 422
+    assert staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"title": "   "}, format="json").status_code == 400
     bad_delay = staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"delayMinutes": 5}, format="json")
     assert bad_delay.status_code == 422
 

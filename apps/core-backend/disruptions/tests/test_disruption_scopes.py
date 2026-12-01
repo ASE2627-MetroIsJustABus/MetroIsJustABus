@@ -31,9 +31,8 @@ def _login_staff() -> APIClient:
     password = "secret-password-123"
     create_user_credentials(
         email=email,
-        password=password,
+        raw_password=password,
         full_name="Staff User",
-        contact_email=email,
         role=RoleAssignment.Role.STAFF,
     )
     client = APIClient()
