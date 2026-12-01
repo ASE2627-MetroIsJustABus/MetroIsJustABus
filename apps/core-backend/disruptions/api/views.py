@@ -14,6 +14,7 @@ from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
 from disruptions.api.serializers import (
     DisruptionChangeResponseSerializer,
+    DisruptionCloseRequestSerializer,
     DisruptionExtendRequestSerializer,
     DisruptionQuerySerializer,
     DisruptionRegisterRequestSerializer,
@@ -176,6 +177,7 @@ class StaffDisruptionDetailView(APIView):
             line_ids=scope["lineIds"] if scope is not None else UNSET,
             stop_ids=scope["stopIds"] if scope is not None else UNSET,
             trip_ids=scope["tripIds"] if scope is not None else UNSET,
+            source=payload.get("source"),
             correlation_id=get_correlation_id() or "",
             clock=default_clock,
         )
@@ -205,6 +207,7 @@ class StaffDisruptionExtendView(APIView):
             disruption_id=disruption_id,
             actor_id=request.user.id,
             effective_to=serializer.validated_data["effectiveTo"],
+            source=serializer.validated_data.get("source"),
             correlation_id=get_correlation_id() or "",
             clock=default_clock,
         )
@@ -216,18 +219,25 @@ class StaffDisruptionCloseView(APIView):
 
     @extend_schema(
         summary="Close a disruption (FR-092)",
-        request=None,
+        request=DisruptionCloseRequestSerializer,
         responses={
             200: DisruptionResponseSerializer,
+            400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
             404: ErrorResponseSerializer,
         },
     )
     def post(self, request: Request, disruption_id: UUID) -> Response:
+        source: str | None = None
+        if request.data:
+            serializer = DisruptionCloseRequestSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            source = serializer.validated_data.get("source")
         disruption = close_disruption(
             disruption_id=disruption_id,
             actor_id=request.user.id,
+            source=source,
             correlation_id=get_correlation_id() or "",
             clock=default_clock,
         )

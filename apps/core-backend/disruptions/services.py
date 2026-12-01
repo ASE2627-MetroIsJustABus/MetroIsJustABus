@@ -168,6 +168,13 @@ def _build_scope_rows(
     return rows
 
 
+def _resolve_change_source(source: str | None, *, fallback: str) -> str:
+    candidate = fallback if source is None else source
+    if candidate not in Disruption.Source.values:
+        raise InvalidDisruptionDataError("Unsupported disruption source.")
+    return candidate
+
+
 def register_disruption(
     *,
     author_id: UUID,
@@ -190,8 +197,7 @@ def register_disruption(
         title=title,
         delay_minutes=delay_minutes,
     )
-    if source not in Disruption.Source.values:
-        raise InvalidDisruptionDataError("Unsupported disruption source.")
+    source = _resolve_change_source(source, fallback=Disruption.Source.STAFF)
 
     now = clock.now()
     start_at = ensure_aware_datetime(effective_from, field_name="effectiveFrom") if effective_from is not None else now
@@ -268,6 +274,7 @@ def update_disruption(
     line_ids: Sequence[UUID] | _UnsetType = UNSET,
     stop_ids: Sequence[UUID] | _UnsetType = UNSET,
     trip_ids: Sequence[UUID] | _UnsetType = UNSET,
+    source: str | None = None,
     correlation_id: str = "",
     clock: Clock = default_clock,
 ) -> Disruption:
@@ -279,6 +286,7 @@ def update_disruption(
         disruption = _lock_disruption(disruption_id)
         if disruption.status == Disruption.Status.CLOSED:
             raise DisruptionAlreadyClosedError("Closed disruptions cannot be modified.")
+        change_source = _resolve_change_source(source, fallback=disruption.source)
 
         next_type = disruption.disruption_type if isinstance(disruption_type, _UnsetType) else disruption_type
         raw_title = disruption.title if isinstance(title, _UnsetType) else title
@@ -375,7 +383,7 @@ def update_disruption(
             disruption,
             action=DisruptionChange.Action.UPDATED,
             actor_id=actor_id,
-            source=Disruption.Source.STAFF,
+            source=change_source,
             correlation_id=correlation_id,
             occurred_at=now,
             line_ids=next_line_ids,
@@ -397,6 +405,7 @@ def extend_disruption(
     disruption_id: UUID,
     actor_id: UUID,
     effective_to: datetime,
+    source: str | None = None,
     correlation_id: str = "",
     clock: Clock = default_clock,
 ) -> Disruption:
@@ -408,6 +417,7 @@ def extend_disruption(
         disruption = _lock_disruption(disruption_id)
         if disruption.status == Disruption.Status.CLOSED:
             raise DisruptionAlreadyClosedError("Closed disruptions cannot be extended.")
+        change_source = _resolve_change_source(source, fallback=disruption.source)
         if disruption.effective_to is None:
             raise InvalidDisruptionPeriodError("Open-ended disruptions have no end time to extend.")
         if new_end <= disruption.effective_from:
@@ -430,7 +440,7 @@ def extend_disruption(
             disruption,
             action=DisruptionChange.Action.UPDATED,
             actor_id=actor_id,
-            source=Disruption.Source.STAFF,
+            source=change_source,
             correlation_id=correlation_id,
             occurred_at=now,
             line_ids=cur_line_ids,
@@ -451,6 +461,7 @@ def close_disruption(
     *,
     disruption_id: UUID,
     actor_id: UUID,
+    source: str | None = None,
     correlation_id: str = "",
     clock: Clock = default_clock,
 ) -> Disruption:
@@ -461,6 +472,7 @@ def close_disruption(
         disruption = _lock_disruption(disruption_id)
         if disruption.status == Disruption.Status.CLOSED:
             return find_disruption(disruption.id)
+        change_source = _resolve_change_source(source, fallback=disruption.source)
 
         disruption.status = Disruption.Status.CLOSED
         disruption.closed_at = now
@@ -472,7 +484,7 @@ def close_disruption(
             disruption,
             action=DisruptionChange.Action.CLOSED,
             actor_id=actor_id,
-            source=Disruption.Source.STAFF,
+            source=change_source,
             correlation_id=correlation_id,
             occurred_at=now,
             line_ids=cur_line_ids,

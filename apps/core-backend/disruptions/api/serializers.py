@@ -36,11 +36,17 @@ class DisruptionUpdateRequestSerializer(serializers.Serializer):  # type: ignore
     delayMinutes = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     effectiveFrom = serializers.DateTimeField(required=False)
     effectiveTo = serializers.DateTimeField(required=False, allow_null=True)
+    source = serializers.ChoiceField(choices=Disruption.Source.choices, required=False)
     scope = DisruptionScopeRequestSerializer(required=False)
 
 
 class DisruptionExtendRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
     effectiveTo = serializers.DateTimeField()
+    source = serializers.ChoiceField(choices=Disruption.Source.choices, required=False)
+
+
+class DisruptionCloseRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
+    source = serializers.ChoiceField(choices=Disruption.Source.choices, required=False)
 
 
 class DisruptionQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped

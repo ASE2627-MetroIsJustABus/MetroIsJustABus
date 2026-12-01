@@ -125,6 +125,21 @@ jobs:
         # `|| [ $? -eq 5 ]` tolerates "no tests collected" while the repo has no tests yet.
         # Remove it once tests exist.
 
+  test-disruption-sim:
+    name: Tests (disruption-sim)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run pytest
+        working-directory: simulators/disruption-sim
+        run: uv run --group dev pytest -m "not integration and not system"
+
   test-payment-sim:
     name: Tests (payment-sim)
     runs-on: ubuntu-latest
@@ -235,7 +250,7 @@ jobs:
 
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, secret-scan, test-metro-common, test-payment-sim, test-ticketing, test-core, test-notification]
+    needs: [lint, contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

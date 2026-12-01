@@ -1,0 +1,31 @@
+[project]
+name = "disruption-sim"
+version = "0.1.0"
+description = "Disruption simulator calling core-backend staff APIs for tests and demos (FR-096, A-02)."
+requires-python = ">=3.13"
+dependencies = [
+  "httpx>=0.27",
+  "metro-common",
+  "pydantic-settings>=2.4",
+  "structlog>=24.1",
+]
+
+[project.scripts]
+disruption-sim = "disruption_sim.cli:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.10",
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["disruption_sim"]
+
+[tool.uv.sources]
+metro-common = { path = "../../packages/metro_common", editable = true }
