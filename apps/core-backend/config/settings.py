@@ -85,8 +85,8 @@ SPECTACULAR_SETTINGS = {
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],
     "ENUM_NAME_OVERRIDES": {
-        "UserStatusEnum": ["ACTIVE", "DISABLED"],
-        "NetworkStatusEnum": ["ACTIVE", "INACTIVE"],
+        "UserStatusEnum": [("ACTIVE", "Active"), ("DISABLED", "Disabled")],
+        "NetworkStatusEnum": [("ACTIVE", "Active"), ("INACTIVE", "Inactive")],
     },
 }
 
