@@ -1,6 +1,7 @@
 from django.urls import path
 
 from schedules.api.views import (
+    LineScheduleView,
     StaffHolidayDeactivateView,
     StaffHolidayDetailView,
     StaffHolidayListCreateView,
@@ -13,9 +14,15 @@ from schedules.api.views import (
     StaffScheduleVariantCreateView,
     StaffScheduleVariantDeactivateView,
     StaffScheduleVariantDetailView,
+    StaffScheduleVariantTripDeactivateView,
+    StaffScheduleVariantTripDetailView,
+    StaffScheduleVariantTripListCreateView,
+    StopDeparturesView,
 )
 
 urlpatterns = [
+    path("lines/<uuid:line_id>/schedule", LineScheduleView.as_view(), name="line-schedule"),
+    path("stops/<uuid:stop_id>/departures", StopDeparturesView.as_view(), name="stop-departures"),
     path("staff/holidays", StaffHolidayListCreateView.as_view(), name="staff-holiday-list-create"),
     path("staff/holidays/<uuid:holiday_id>", StaffHolidayDetailView.as_view(), name="staff-holiday-detail"),
     path(
@@ -54,6 +61,21 @@ urlpatterns = [
         "staff/schedules/<uuid:schedule_id>/variants/<uuid:variant_id>/deactivate",
         StaffScheduleVariantDeactivateView.as_view(),
         name="staff-schedule-variant-deactivate",
+    ),
+    path(
+        "staff/schedules/<uuid:schedule_id>/variants/<uuid:variant_id>/trips",
+        StaffScheduleVariantTripListCreateView.as_view(),
+        name="staff-schedule-variant-trip-list-create",
+    ),
+    path(
+        "staff/schedules/<uuid:schedule_id>/variants/<uuid:variant_id>/trips/<uuid:trip_id>",
+        StaffScheduleVariantTripDetailView.as_view(),
+        name="staff-schedule-variant-trip-detail",
+    ),
+    path(
+        "staff/schedules/<uuid:schedule_id>/variants/<uuid:variant_id>/trips/<uuid:trip_id>/deactivate",
+        StaffScheduleVariantTripDeactivateView.as_view(),
+        name="staff-schedule-variant-trip-deactivate",
     ),
     path(
         "staff/lines/<uuid:line_id>/schedule-resolution",

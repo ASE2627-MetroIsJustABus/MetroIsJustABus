@@ -5,6 +5,7 @@ from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,14 +14,21 @@ from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
-from network.selectors import find_line
+from network.models import Stop
+from network.selectors import find_active_line, find_line, find_stop
 from schedules import selectors, services
 from schedules.api.serializers import (
+    LineScheduleResponseSerializer,
+    ServiceDateQuerySerializer,
     StaffHolidayCreateRequestSerializer,
     StaffHolidayQuerySerializer,
     StaffHolidayResponseSerializer,
     StaffHolidayUpdateRequestSerializer,
     StaffScheduleCreateRequestSerializer,
+    StaffScheduledTripCreateRequestSerializer,
+    StaffScheduledTripQuerySerializer,
+    StaffScheduledTripResponseSerializer,
+    StaffScheduledTripUpdateRequestSerializer,
     StaffSchedulePublishRequestSerializer,
     StaffScheduleQuerySerializer,
     StaffScheduleResolutionQuerySerializer,
@@ -31,10 +39,11 @@ from schedules.api.serializers import (
     StaffScheduleVariantInputSerializer,
     StaffScheduleVariantResponseSerializer,
     StaffScheduleVariantUpdateRequestSerializer,
+    StopDeparturesResponseSerializer,
     coerce_variant_fields,
 )
-from schedules.models import Holiday, Schedule, ScheduleVariant
-from schedules.services import VariantSpec
+from schedules.models import Holiday, Schedule, ScheduledTrip, ScheduleVariant
+from schedules.services import StopTimeSpec, VariantSpec
 
 
 def _variant_spec_from_data(item: dict[str, Any]) -> VariantSpec:
@@ -63,9 +72,37 @@ def _get_variant_or_404(schedule: Schedule, variant_id: uuid.UUID) -> ScheduleVa
     return variant
 
 
+def _stop_time_specs_from_data(items: list[dict[str, Any]]) -> list[StopTimeSpec]:
+    return [
+        StopTimeSpec(
+            pattern_stop_id=item["patternStopId"],
+            arrival_offset_minutes=int(item["arrivalOffsetMinutes"]),
+            departure_offset_minutes=int(item["departureOffsetMinutes"]),
+        )
+        for item in items
+    ]
+
+
 def _schedule_response(schedule_id: uuid.UUID, *, status_code: int = 200) -> Response:
     refetched = _get_schedule_or_404(schedule_id)
     return Response(StaffScheduleResponseSerializer(refetched).data, status=status_code)
+
+
+def _variant_response(schedule: Schedule, variant_id: uuid.UUID, *, status_code: int = 200) -> Response:
+    refetched = _get_variant_or_404(schedule, variant_id)
+    return Response(StaffScheduleVariantResponseSerializer(refetched).data, status=status_code)
+
+
+def _get_trip_or_404(variant: ScheduleVariant, trip_id: uuid.UUID) -> ScheduledTrip:
+    trip = selectors.find_scheduled_trip(variant, trip_id)
+    if trip is None:
+        raise NotFound("Scheduled trip not found.")
+    return trip
+
+
+def _trip_response(variant: ScheduleVariant, trip_id: uuid.UUID, *, status_code: int = 200) -> Response:
+    refetched = _get_trip_or_404(variant, trip_id)
+    return Response(StaffScheduledTripResponseSerializer(refetched).data, status=status_code)
 
 
 @extend_schema(summary="List calendar holidays for staff (FR-072, A-01)", parameters=[StaffHolidayQuerySerializer])
@@ -367,7 +404,7 @@ class StaffScheduleVariantCreateView(APIView):
         serializer = StaffScheduleVariantInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         variant = services.add_schedule_variant(schedule, _variant_spec_from_data(serializer.validated_data))
-        return Response(StaffScheduleVariantResponseSerializer(variant).data, status=201)
+        return _variant_response(schedule, variant.id, status_code=201)
 
 
 class StaffScheduleVariantDetailView(APIView):
@@ -395,7 +432,7 @@ class StaffScheduleVariantDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         fields = coerce_variant_fields(serializer.validated_data)
         updated = services.update_schedule_variant(schedule, variant, **fields)
-        return Response(StaffScheduleVariantResponseSerializer(updated).data)
+        return _variant_response(schedule, updated.id)
 
 
 class StaffScheduleVariantDeactivateView(APIView):
@@ -418,7 +455,143 @@ class StaffScheduleVariantDeactivateView(APIView):
         schedule = _get_schedule_or_404(schedule_id)
         variant = _get_variant_or_404(schedule, variant_id)
         deactivated = services.deactivate_schedule_variant(schedule, variant)
-        return Response(StaffScheduleVariantResponseSerializer(deactivated).data)
+        return _variant_response(schedule, deactivated.id)
+
+
+@extend_schema(
+    summary="List scheduled trips of a schedule variant (FR-073)",
+    parameters=[StaffScheduledTripQuerySerializer],
+)
+class StaffScheduleVariantTripListCreateView(ListAPIView):  # type: ignore[type-arg]
+    """List or define scheduled trips and expected stop times in a schedule variant (FR-073)."""
+
+    permission_classes = [IsStaff]
+    serializer_class = StaffScheduledTripResponseSerializer
+    pagination_class = LimitCursorPagination
+
+    def _get_parent_variant(self) -> tuple[Schedule, ScheduleVariant]:
+        schedule = _get_schedule_or_404(self.kwargs["schedule_id"])
+        variant = _get_variant_or_404(schedule, self.kwargs["variant_id"])
+        return (schedule, variant)
+
+    def get_queryset(self) -> QuerySet[ScheduledTrip]:
+        _, variant = self._get_parent_variant()
+        query = StaffScheduledTripQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        return selectors.variant_trips(variant, status=query.validated_data.get("status"))
+
+    @extend_schema(
+        summary="Create a scheduled trip with expected stop times (FR-073, FR-074)",
+        request=StaffScheduledTripCreateRequestSerializer,
+        responses={
+            201: StaffScheduledTripResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID) -> Response:
+        schedule, variant = self._get_parent_variant()
+        serializer = StaffScheduledTripCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        pattern = selectors.find_pattern(data["patternId"])
+        if pattern is None:
+            raise NotFound("Route pattern not found.")
+        trip = services.create_scheduled_trip(
+            schedule,
+            variant,
+            pattern=pattern,
+            public_identifier=data["publicIdentifier"],
+            start_time=data["startTime"],
+            stop_times=_stop_time_specs_from_data(data["stopTimes"]),
+        )
+        return _trip_response(variant, trip.id, status_code=201)
+
+
+class StaffScheduleVariantTripDetailView(APIView):
+    """Retrieve or edit a scheduled trip and its expected stop times (FR-073, FR-074)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Get scheduled trip details and stop times (FR-073)",
+        responses={
+            200: StaffScheduledTripResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID, trip_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        variant = _get_variant_or_404(schedule, variant_id)
+        trip = _get_trip_or_404(variant, trip_id)
+        return Response(StaffScheduledTripResponseSerializer(trip).data)
+
+    @extend_schema(
+        summary="Edit a scheduled trip or its expected stop times (FR-073, FR-074)",
+        request=StaffScheduledTripUpdateRequestSerializer,
+        responses={
+            200: StaffScheduledTripResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID, trip_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        variant = _get_variant_or_404(schedule, variant_id)
+        trip = _get_trip_or_404(variant, trip_id)
+        serializer = StaffScheduledTripUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        pattern = None
+        if "patternId" in data:
+            pattern = selectors.find_pattern(data["patternId"])
+            if pattern is None:
+                raise NotFound("Route pattern not found.")
+        updated = services.update_scheduled_trip(
+            schedule,
+            variant,
+            trip,
+            pattern=pattern,
+            public_identifier=data.get("publicIdentifier"),
+            start_time=data.get("startTime"),
+            stop_times=_stop_time_specs_from_data(data["stopTimes"]) if "stopTimes" in data else None,
+            status=data.get("status"),
+        )
+        return _trip_response(variant, updated.id)
+
+
+class StaffScheduleVariantTripDeactivateView(APIView):
+    """Soft-deactivate a scheduled trip inside a draft schedule variant (FR-073, FR-103)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Deactivate a scheduled trip in a draft schedule variant (FR-073)",
+        request=None,
+        responses={
+            200: StaffScheduledTripResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID, trip_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        variant = _get_variant_or_404(schedule, variant_id)
+        trip = _get_trip_or_404(variant, trip_id)
+        deactivated = services.deactivate_scheduled_trip(schedule, variant, trip)
+        return _trip_response(variant, deactivated.id)
 
 
 class StaffLineScheduleResolutionView(APIView):
@@ -457,3 +630,61 @@ class StaffLineScheduleResolutionView(APIView):
                 "variant": StaffScheduleVariantResponseSerializer(variant).data if variant is not None else None,
             }
         )
+
+
+class LineScheduleView(APIView):
+    """Public resolved schedule and trip timetable for an active line and date (FR-073, A-01)."""
+
+    permission_classes = [AllowAny]  # public on purpose: visitors consult published line schedules (FR-006, FR-024)
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Show published schedule, active variant, and trips of a line (FR-073, A-01)",
+        parameters=[ServiceDateQuerySerializer],
+        responses={
+            200: LineScheduleResponseSerializer,
+            400: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, line_id: uuid.UUID) -> Response:
+        line = find_active_line(line_id)
+        if line is None:
+            raise NotFound("Line not found.")
+        query = ServiceDateQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = selectors.resolve_service_date(
+            query.validated_data.get("serviceDate"),
+            clock=default_clock,
+        )
+        payload = selectors.line_schedule_body(line, service_date=service_date)
+        return Response(LineScheduleResponseSerializer(payload).data)
+
+
+class StopDeparturesView(APIView):
+    """Public planned departures at an active stop for a service date (FR-073, A-01)."""
+
+    permission_classes = [AllowAny]  # public on purpose: visitors consult planned stop departures (FR-024)
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Show planned departures at a stop for a service date (FR-073, A-01)",
+        parameters=[ServiceDateQuerySerializer],
+        responses={
+            200: StopDeparturesResponseSerializer,
+            400: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, stop_id: uuid.UUID) -> Response:
+        stop = find_stop(stop_id)
+        if stop is None or stop.status != Stop.Status.ACTIVE:
+            raise NotFound("Stop not found.")
+        query = ServiceDateQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = selectors.resolve_service_date(
+            query.validated_data.get("serviceDate"),
+            clock=default_clock,
+        )
+        payload = selectors.stop_departures_body(stop, service_date=service_date)
+        return Response(StopDeparturesResponseSerializer(payload).data)

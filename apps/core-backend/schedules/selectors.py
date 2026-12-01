@@ -1,15 +1,40 @@
-"""Read queries and A-01 date-resolution selectors for schedules and variants (FR-072, A-01)."""
+"""Read queries and A-01 date-resolution selectors for schedules, variants, and trips (FR-072, FR-073, A-01)."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any  # Any: nested schedule and departure JSON response structures
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db.models import Prefetch, Q, QuerySet
 
 from common.clock import Clock, default_clock
-from network.models import Line
-from schedules.models import Holiday, Schedule, ScheduleVariant
+from network.models import Line, RoutePattern, Stop
+from schedules.models import Holiday, Schedule, ScheduledTrip, ScheduleVariant, StopTime
+
+
+def _stop_time_prefetch() -> Prefetch:
+    return Prefetch(
+        "stop_times",
+        queryset=StopTime.objects.select_related("scheduled_trip", "pattern_stop__stop").order_by(
+            "pattern_stop__position",
+            "id",
+        ),
+    )
+
+
+def _trip_queryset(*, active_only: bool = False) -> QuerySet[ScheduledTrip]:
+    qs = ScheduledTrip.objects.select_related("pattern").prefetch_related(_stop_time_prefetch())
+    if active_only:
+        qs = qs.filter(status=ScheduledTrip.Status.ACTIVE)
+    return qs.order_by("start_time", "public_identifier", "id")
+
+
+def _variant_queryset(*, active_only: bool = False) -> QuerySet[ScheduleVariant]:
+    qs = ScheduleVariant.objects.prefetch_related(Prefetch("trips", queryset=_trip_queryset(active_only=active_only)))
+    if active_only:
+        return qs.filter(status=ScheduleVariant.Status.ACTIVE).order_by("code", "id")
+    return qs.order_by("condition_type", "code", "id")
 
 
 def operating_today(clock: Clock = default_clock) -> date:
@@ -30,10 +55,7 @@ def find_holiday(holiday_id: uuid.UUID) -> Holiday | None:
 
 def _schedule_queryset() -> QuerySet[Schedule]:
     return Schedule.objects.select_related("line").prefetch_related(
-        Prefetch(
-            "variants",
-            queryset=ScheduleVariant.objects.order_by("condition_type", "code", "id"),
-        )
+        Prefetch("variants", queryset=_variant_queryset(active_only=False))
     )
 
 
@@ -51,7 +73,22 @@ def find_schedule(schedule_id: uuid.UUID) -> Schedule | None:
 
 
 def find_schedule_variant(schedule: Schedule, variant_id: uuid.UUID) -> ScheduleVariant | None:
-    return ScheduleVariant.objects.filter(schedule=schedule, id=variant_id).first()
+    return _variant_queryset(active_only=False).filter(schedule=schedule, id=variant_id).first()
+
+
+def variant_trips(variant: ScheduleVariant, *, status: str | None = None) -> QuerySet[ScheduledTrip]:
+    qs = _trip_queryset(active_only=False).filter(variant=variant)
+    if status:
+        qs = qs.filter(status=status)
+    return qs
+
+
+def find_scheduled_trip(variant: ScheduleVariant, trip_id: uuid.UUID) -> ScheduledTrip | None:
+    return _trip_queryset(active_only=False).filter(variant=variant, id=trip_id).first()
+
+
+def find_pattern(pattern_id: uuid.UUID) -> RoutePattern | None:
+    return RoutePattern.objects.filter(id=pattern_id).first()
 
 
 def schedule_covers_date(schedule: Schedule, service_date: date) -> bool:
@@ -115,12 +152,7 @@ def resolve_schedule_and_variant(
         Schedule.objects.filter(line=line, status=Schedule.Status.PUBLISHED)
         .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=service_date))
         .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=service_date))
-        .prefetch_related(
-            Prefetch(
-                "variants",
-                queryset=ScheduleVariant.objects.filter(status=ScheduleVariant.Status.ACTIVE).order_by("code", "id"),
-            )
-        )
+        .prefetch_related(Prefetch("variants", queryset=_variant_queryset(active_only=True)))
         .order_by("-revision", "-created_at")
         .first()
     )
@@ -153,3 +185,138 @@ def resolve_service_date(value: date | None, *, clock: Clock = default_clock) ->
 def to_service_date(instant: datetime) -> date:
     """Convert a UTC/aware datetime to its local calendar date in OPERATING_TIMEZONE (NFR-033)."""
     return instant.astimezone(ZoneInfo(settings.OPERATING_TIMEZONE)).date()
+
+
+def materialize_service_instant(service_date: date, start_time: time, offset_minutes: int) -> tuple[datetime, str, int]:
+    """Materialize a dated UTC instant and local wall-clock time respecting OPERATING_TIMEZONE and DST (A-01)."""
+    tz = ZoneInfo(settings.OPERATING_TIMEZONE)
+    start_local = datetime.combine(service_date, start_time, tzinfo=tz)
+    instant_utc = start_local.astimezone(timezone.utc) + timedelta(minutes=offset_minutes)
+    local_dt = instant_utc.astimezone(tz)
+    day_offset = (local_dt.date() - service_date).days
+    return (instant_utc, local_dt.time().strftime("%H:%M:%S"), day_offset)
+
+
+def _serialize_stop_time_for_date(
+    trip: ScheduledTrip,
+    stop_time: StopTime,
+    *,
+    service_date: date,
+) -> dict[str, Any]:
+    arr_utc, arr_local, arr_day = materialize_service_instant(
+        service_date,
+        trip.start_time,
+        stop_time.arrival_offset_minutes,
+    )
+    dep_utc, dep_local, dep_day = materialize_service_instant(
+        service_date,
+        trip.start_time,
+        stop_time.departure_offset_minutes,
+    )
+    return {
+        "id": str(stop_time.id),
+        "patternStopId": str(stop_time.pattern_stop_id),
+        "position": stop_time.pattern_stop.position,
+        "stopId": str(stop_time.pattern_stop.stop_id),
+        "stopCode": stop_time.pattern_stop.stop.code,
+        "stopName": stop_time.pattern_stop.stop.name,
+        "arrivalOffsetMinutes": stop_time.arrival_offset_minutes,
+        "departureOffsetMinutes": stop_time.departure_offset_minutes,
+        "arrivalTime": arr_local,
+        "arrivalDayOffset": arr_day,
+        "departureTime": dep_local,
+        "departureDayOffset": dep_day,
+        "scheduledArrivalAt": arr_utc,
+        "scheduledDepartureAt": dep_utc,
+    }
+
+
+def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
+    """Return resolved published schedule, A-01 variant, and dated trips/stop times for a line (FR-073, A-01)."""
+    schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
+    trips_payload: list[dict[str, Any]] = []
+    if variant is not None:
+        for trip in variant.trips.all():
+            trips_payload.append(
+                {
+                    "id": str(trip.id),
+                    "publicIdentifier": trip.public_identifier,
+                    "patternId": str(trip.pattern_id),
+                    "directionLabel": trip.pattern.direction_label,
+                    "startTime": trip.start_time.strftime("%H:%M:%S"),
+                    "stopTimes": [
+                        _serialize_stop_time_for_date(trip, st, service_date=service_date)
+                        for st in trip.stop_times.all()
+                    ],
+                }
+            )
+    return {
+        "lineId": str(line.id),
+        "lineCode": line.code,
+        "lineName": line.name,
+        "serviceDate": service_date.isoformat(),
+        "schedule": schedule,
+        "variant": variant,
+        "trips": trips_payload,
+    }
+
+
+def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
+    """Return ordered planned departures at a stop across active lines for service_date (FR-073, A-01)."""
+    departures: list[dict[str, Any]] = []
+    for line in Line.objects.filter(status=Line.Status.ACTIVE).order_by("code", "id"):
+        schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
+        if schedule is None or variant is None:
+            continue
+        for trip in variant.trips.all():
+            for stop_time in trip.stop_times.all():
+                if stop_time.pattern_stop.stop_id != stop.id:
+                    continue
+                arr_utc, arr_local, arr_day = materialize_service_instant(
+                    service_date,
+                    trip.start_time,
+                    stop_time.arrival_offset_minutes,
+                )
+                dep_utc, dep_local, dep_day = materialize_service_instant(
+                    service_date,
+                    trip.start_time,
+                    stop_time.departure_offset_minutes,
+                )
+                departures.append(
+                    {
+                        "lineId": str(line.id),
+                        "lineCode": line.code,
+                        "lineName": line.name,
+                        "scheduleId": str(schedule.id),
+                        "scheduleRevision": schedule.revision,
+                        "variantId": str(variant.id),
+                        "variantCode": variant.code,
+                        "tripId": str(trip.id),
+                        "publicIdentifier": trip.public_identifier,
+                        "patternId": str(trip.pattern_id),
+                        "directionLabel": trip.pattern.direction_label,
+                        "patternStopId": str(stop_time.pattern_stop_id),
+                        "stopPosition": stop_time.pattern_stop.position,
+                        "arrivalTime": arr_local,
+                        "arrivalDayOffset": arr_day,
+                        "departureTime": dep_local,
+                        "departureDayOffset": dep_day,
+                        "scheduledArrivalAt": arr_utc,
+                        "scheduledDepartureAt": dep_utc,
+                    }
+                )
+    departures.sort(
+        key=lambda item: (
+            item["scheduledDepartureAt"],
+            item["lineCode"],
+            item["publicIdentifier"],
+            item["stopPosition"],
+        )
+    )
+    return {
+        "stopId": str(stop.id),
+        "stopCode": stop.code,
+        "stopName": stop.name,
+        "serviceDate": service_date.isoformat(),
+        "departures": departures,
+    }

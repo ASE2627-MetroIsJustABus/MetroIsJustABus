@@ -1,7 +1,17 @@
+from datetime import time
+
 from django.db import models
 
 from common.models import BaseModel
-from network.models import Line, NetworkStatus
+from network.models import Line, NetworkStatus, PatternStop, RoutePattern
+
+
+def format_offset_wall_clock(start_time: time, offset_minutes: int) -> tuple[str, int]:
+    """Compute local HH:MM:SS timetable string and post-midnight day offset from a trip offset."""
+    total_minutes = start_time.hour * 60 + start_time.minute + offset_minutes
+    day_offset, minute_of_day = divmod(total_minutes, 1440)
+    hours, minutes = divmod(minute_of_day, 60)
+    return (f"{hours:02d}:{minutes:02d}:{start_time.second:02d}", day_offset)
 
 
 class Holiday(BaseModel):
@@ -153,3 +163,87 @@ class ScheduleVariant(BaseModel):
 
     def __str__(self) -> str:
         return f"ScheduleVariant(id={self.id}, code={self.code}, type={self.condition_type}, status={self.status})"
+
+
+class ScheduledTrip(BaseModel):
+    """Recurring scheduled trip template bound to a variant and directional route pattern (DES-01, FR-073)."""
+
+    Status = NetworkStatus
+
+    variant = models.ForeignKey(ScheduleVariant, on_delete=models.PROTECT, related_name="trips")
+    pattern = models.ForeignKey(RoutePattern, on_delete=models.PROTECT, related_name="scheduled_trips")
+    public_identifier = models.CharField(max_length=64)
+    start_time = models.TimeField()
+    status = models.CharField(max_length=16, choices=NetworkStatus.choices, default=NetworkStatus.ACTIVE)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        db_table = "scheduled_trips"
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(public_identifier=""),
+                name="ck_scheduled_trips_identifier_non_empty",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["ACTIVE", "INACTIVE"]),
+                name="ck_scheduled_trips_status",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(version__gte=1),
+                name="ck_scheduled_trips_version_positive",
+            ),
+            models.UniqueConstraint(
+                fields=["variant", "public_identifier"],
+                name="uq_scheduled_trips_variant_identifier",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return (
+            f"ScheduledTrip(id={self.id}, variant_id={self.variant_id}, "
+            f"identifier={self.public_identifier}, start_time={self.start_time})"
+        )
+
+
+class StopTime(BaseModel):
+    """Expected arrival/departure offset at one pattern stop occurrence (DES-01, FR-073, A-01)."""
+
+    scheduled_trip = models.ForeignKey(ScheduledTrip, on_delete=models.PROTECT, related_name="stop_times")
+    pattern_stop = models.ForeignKey(PatternStop, on_delete=models.PROTECT, related_name="stop_times")
+    arrival_offset_minutes = models.PositiveIntegerField()
+    departure_offset_minutes = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = "stop_times"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(departure_offset_minutes__gte=models.F("arrival_offset_minutes")),
+                name="ck_stop_times_arrival_lte_departure",
+            ),
+            models.UniqueConstraint(
+                fields=["scheduled_trip", "pattern_stop"],
+                name="uq_stop_times_trip_pattern_stop",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return (
+            f"StopTime(trip_id={self.scheduled_trip_id}, pattern_stop_id={self.pattern_stop_id}, "
+            f"arr=+{self.arrival_offset_minutes}m, dep=+{self.departure_offset_minutes}m)"
+        )
+
+    @property
+    def arrival_wall_clock(self) -> str:
+        return format_offset_wall_clock(self.scheduled_trip.start_time, self.arrival_offset_minutes)[0]
+
+    @property
+    def arrival_day_offset(self) -> int:
+        return format_offset_wall_clock(self.scheduled_trip.start_time, self.arrival_offset_minutes)[1]
+
+    @property
+    def departure_wall_clock(self) -> str:
+        return format_offset_wall_clock(self.scheduled_trip.start_time, self.departure_offset_minutes)[0]
+
+    @property
+    def departure_day_offset(self) -> int:
+        return format_offset_wall_clock(self.scheduled_trip.start_time, self.departure_offset_minutes)[1]
