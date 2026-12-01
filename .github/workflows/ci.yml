@@ -76,9 +76,37 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: gitleaks/gitleaks-action@v2
+      # Run the open-source gitleaks CLI directly; gitleaks-action@v2 requires a paid license key for GitHub organizations.
+      - name: Install gitleaks CLI
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read-only token under `permissions` above
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$tmp"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}" -o "$tmp/$archive"
+          echo "${GITLEAKS_SHA256}  $tmp/$archive" | sha256sum -c -
+          tar -xzf "$tmp/$archive" -C "$tmp" gitleaks
+          echo "$tmp" >> "$GITHUB_PATH"
+      - name: Run gitleaks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            log_opts="--no-merges ${PR_BASE}..${PR_HEAD}"
+          elif [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+            log_opts="--no-merges ${PUSH_BEFORE}..${PUSH_SHA}"
+          else
+            log_opts="--no-merges HEAD"
+          fi
+          gitleaks git --redact -v --log-opts="$log_opts" .
 
   test-metro-common:
     name: Tests (metro_common)
