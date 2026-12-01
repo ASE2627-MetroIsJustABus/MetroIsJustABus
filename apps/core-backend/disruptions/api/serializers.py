@@ -3,8 +3,9 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from common.clock import to_iso
+from common.clock import Clock, default_clock, to_iso
 from disruptions.models import Disruption, DisruptionChange, DisruptionScope
+from disruptions.selectors import resolve_disruption_status
 
 
 class DisruptionScopeRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped
@@ -89,6 +90,12 @@ class DisruptionResponseSerializer(serializers.Serializer):  # type: ignore[type
     scope = serializers.SerializerMethodField()
     createdAt = serializers.SerializerMethodField()
     updatedAt = serializers.SerializerMethodField()
+
+    def to_representation(self, instance: Any) -> dict[str, Any]:  # Any: matches DRF Serializer signature
+        data: dict[str, Any] = super().to_representation(instance)
+        clock: Clock = self.context.get("clock") or default_clock
+        data["status"] = resolve_disruption_status(instance, clock=clock)
+        return data
 
     def get_effectiveFrom(self, obj: Disruption) -> str:
         return to_iso(obj.effective_from)

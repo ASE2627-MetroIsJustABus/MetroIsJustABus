@@ -6,6 +6,7 @@ from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
+from common.clock import Clock, default_clock
 from disruptions.exceptions import DisruptionNotFoundError, InvalidDisruptionPeriodError
 from disruptions.models import Disruption, DisruptionChange, DisruptionScope
 
@@ -40,6 +41,23 @@ def _with_scopes(queryset: QuerySet[Disruption]) -> QuerySet[Disruption]:
     return queryset.prefetch_related(Prefetch("scopes", queryset=scope_qs))
 
 
+def resolve_disruption_status(
+    disruption: Disruption,
+    *,
+    clock: Clock = default_clock,
+    at: datetime | None = None,
+) -> str:
+    """Resolve effective disruption status at reference time from its operating period (FR-094)."""
+    if disruption.status == Disruption.Status.CLOSED:
+        return Disruption.Status.CLOSED
+    reference_time = ensure_aware_datetime(at, field_name="at") if at is not None else clock.now()
+    if reference_time < disruption.effective_from:
+        return Disruption.Status.PLANNED
+    if disruption.effective_to is not None and reference_time >= disruption.effective_to:
+        return Disruption.Status.CLOSED
+    return Disruption.Status.ACTIVE
+
+
 def disruption_matches_impact(
     disruption: Disruption,
     *,
@@ -50,12 +68,15 @@ def disruption_matches_impact(
     period_from: datetime | None = None,
     period_to: datetime | None = None,
     include_closed: bool = False,
+    clock: Clock = default_clock,
 ) -> bool:
-    """Return whether a disruption impacts the given entities and/or time window (FR-091).
+    """Return whether a disruption impacts the given entities and/or time window (FR-091, FR-094).
 
     Semantics:
     - Operating periods use half-open intervals [effective_from, effective_to): start is inclusive,
       end is exclusive (unbounded when effective_to is None).
+    - When neither 'at' nor a period window is given, checks against clock.now() so planned disruptions
+      do not apply before their effective start.
     - Period overlap checks half-open intersection against [period_from, period_to).
     - Entity matching takes the union across any requested (line_id, stop_id, trip_id) and intersects
       it with the time window; disruptions without entity rows are period-only (network-wide).
@@ -67,6 +88,9 @@ def disruption_matches_impact(
     )
     if not include_closed and disruption.status == Disruption.Status.CLOSED:
         return False
+
+    if aware_at is None and aware_from is None and aware_to is None:
+        aware_at = clock.now()
 
     if aware_at is not None:
         if aware_at < disruption.effective_from:
@@ -106,21 +130,36 @@ def list_disruptions(
     at: datetime | None = None,
     period_from: datetime | None = None,
     period_to: datetime | None = None,
+    clock: Clock = default_clock,
 ) -> QuerySet[Disruption]:
-    """List disruptions newest first using union-of-entities intersected with operating period (FR-091)."""
+    """List disruptions newest first using union-of-entities and effective lifecycle status (FR-091, FR-094)."""
     aware_at, aware_from, aware_to = _validate_time_filter(
         at=at,
         period_from=period_from,
         period_to=period_to,
     )
+    now = clock.now()
 
     queryset = _with_scopes(Disruption.objects.all())
     if not include_closed:
+        if status == Disruption.Status.CLOSED:
+            return queryset.none()
         queryset = queryset.exclude(status=Disruption.Status.CLOSED)
+        if aware_at is None and aware_from is None and aware_to is None and status is None:
+            queryset = queryset.filter(Q(effective_to__isnull=True) | Q(effective_to__gt=now))
     if disruption_type is not None:
         queryset = queryset.filter(disruption_type=disruption_type)
     if status is not None:
-        queryset = queryset.filter(status=status)
+        if status == Disruption.Status.PLANNED:
+            queryset = queryset.exclude(status=Disruption.Status.CLOSED).filter(effective_from__gt=now)
+        elif status == Disruption.Status.ACTIVE:
+            queryset = (
+                queryset.exclude(status=Disruption.Status.CLOSED)
+                .filter(effective_from__lte=now)
+                .filter(Q(effective_to__isnull=True) | Q(effective_to__gt=now))
+            )
+        elif status == Disruption.Status.CLOSED:
+            queryset = queryset.filter(Q(status=Disruption.Status.CLOSED) | Q(effective_to__lte=now))
 
     if aware_at is not None:
         queryset = queryset.filter(effective_from__lte=aware_at).filter(
