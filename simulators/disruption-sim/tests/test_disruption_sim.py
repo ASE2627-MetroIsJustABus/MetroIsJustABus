@@ -82,11 +82,8 @@ class _FakeCoreBackendTransport:
             return httpx.Response(200, json=self._disruption)
 
         if path == "/api/core/v1/disruptions" and request.method == "GET":
-            active = (
-                [self._disruption]
-                if self._disruption is not None and self._disruption["status"] != "CLOSED"
-                else []
-            )
+            is_active = self._disruption is not None and self._disruption["status"] != "CLOSED"
+            active = [self._disruption] if is_active else []
             return httpx.Response(200, json={"results": active})
 
         if path == f"/api/core/v1/staff/disruptions/{self._disruption_id}" and request.method == "PATCH":

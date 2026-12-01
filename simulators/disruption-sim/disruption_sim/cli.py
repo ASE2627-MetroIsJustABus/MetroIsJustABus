@@ -5,6 +5,8 @@ import json
 import sys
 from collections.abc import Sequence
 
+import structlog
+
 from disruption_sim.client import DisruptionScopeInput, DisruptionSimClient
 from disruption_sim.config import SimulatorSettings
 from disruption_sim.scenarios import run_disruption_lifecycle_scenario
@@ -56,6 +58,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None, *, client: DisruptionSimClient | None = None) -> int:
+    # Keep JSON output on stdout clean for piping and tests by routing structured logs to stderr.
+    structlog.configure(logger_factory=structlog.PrintLoggerFactory(file=sys.stderr))
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     settings = SimulatorSettings()
