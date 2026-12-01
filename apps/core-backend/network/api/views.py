@@ -1,4 +1,6 @@
 import uuid
+from datetime import datetime
+from typing import Any, Literal
 
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
@@ -9,13 +11,16 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
+from disruptions.selectors import disruption_impacts_by_target
 from network import selectors, services
 from network.api.serializers import (
     LineOrderedStopsResponseSerializer,
     LineResponseSerializer,
+    NetworkPeriodQuerySerializer,
     StaffLineCreateRequestSerializer,
     StaffLinePatternUpdateRequestSerializer,
     StaffLineResponseSerializer,
@@ -28,7 +33,49 @@ from network.api.serializers import (
 from network.models import Line, Stop
 
 
-@extend_schema(summary="List all active lines (FR-001)")
+def _parse_period_query(request: Request) -> tuple[datetime | None, datetime | None, datetime | None]:
+    query = NetworkPeriodQuerySerializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    params = query.validated_data
+    return params.get("at"), params.get("periodFrom"), params.get("periodTo")
+
+
+def _list_with_disruptions(
+    view: ListAPIView,  # type: ignore[type-arg]
+    request: Request,
+    *,
+    target: Literal["line", "stop"],
+) -> Response:
+    at, period_from, period_to = _parse_period_query(request)
+    queryset = view.filter_queryset(view.get_queryset())
+    page = view.paginate_queryset(queryset)
+    items = list(page) if page is not None else list(queryset)
+    ids = [item.id for item in items]
+    if target == "line":
+        by_line, _ = disruption_impacts_by_target(
+            line_ids=ids,
+            at=at,
+            period_from=period_from,
+            period_to=period_to,
+            clock=default_clock,
+        )
+        context: dict[str, Any] = {"disruptions_by_line": by_line}
+    else:
+        _, by_stop = disruption_impacts_by_target(
+            stop_ids=ids,
+            at=at,
+            period_from=period_from,
+            period_to=period_to,
+            clock=default_clock,
+        )
+        context = {"disruptions_by_stop": by_stop}
+    serializer = view.get_serializer(items, many=True, context=context)
+    if page is not None:
+        return view.get_paginated_response(serializer.data)
+    return Response(serializer.data)
+
+
+@extend_schema(summary="List all active lines (FR-001, FR-010)", parameters=[NetworkPeriodQuerySerializer])
 class LineListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
     permission_classes = [AllowAny]  # public on purpose: any visitor can list lines (FR-001, FR-024)
     authentication_classes = []
@@ -38,28 +85,43 @@ class LineListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not 
     def get_queryset(self) -> QuerySet[Line]:
         return selectors.active_lines()
 
+    def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        return _list_with_disruptions(self, request, target="line")
+
 
 class LineOrderedStopsView(APIView):
-    """Public ordered stop sequence per direction for an active line (FR-002)."""
+    """Public ordered stop sequence per direction for an active line (FR-002, FR-010)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors inspect line stops (FR-002, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show ordered stops of a line (FR-002)",
+        summary="Show ordered stops and affecting disruptions of a line (FR-002, FR-010)",
+        parameters=[NetworkPeriodQuerySerializer],
         responses={
             200: LineOrderedStopsResponseSerializer,
+            400: ErrorResponseSerializer,
             404: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
         },
     )
     def get(self, request: Request, line_id: uuid.UUID) -> Response:
+        at, period_from, period_to = _parse_period_query(request)
         line = selectors.find_active_line(line_id)
         if line is None:
             raise NotFound("Line not found.")
-        return Response(selectors.line_ordered_stops_body(line))
+        return Response(
+            selectors.line_ordered_stops_body(
+                line,
+                at=at,
+                period_from=period_from,
+                period_to=period_to,
+                clock=default_clock,
+            )
+        )
 
 
-@extend_schema(summary="List all active stops (FR-001)")
+@extend_schema(summary="List all active stops (FR-001, FR-010)", parameters=[NetworkPeriodQuerySerializer])
 class StopListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
     permission_classes = [AllowAny]  # public on purpose: any visitor can list stops (FR-001, FR-024)
     authentication_classes = []
@@ -68,6 +130,9 @@ class StopListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not 
 
     def get_queryset(self) -> QuerySet[Stop]:
         return selectors.active_stops()
+
+    def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        return _list_with_disruptions(self, request, target="stop")
 
 
 class StaffStopListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
