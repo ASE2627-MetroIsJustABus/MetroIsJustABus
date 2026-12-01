@@ -38,6 +38,9 @@ def _paginated_disruption_list(view: APIView, request: Request, *, include_close
         line_id=filters.get("lineId"),
         stop_id=filters.get("stopId"),
         trip_id=filters.get("tripId"),
+        at=filters.get("at"),
+        period_from=filters.get("periodFrom"),
+        period_to=filters.get("periodTo"),
     )
     paginator = NewestFirstCursorPagination()
     page = paginator.paginate_queryset(queryset, request, view=view)
@@ -55,8 +58,10 @@ class StaffDisruptionListCreateView(APIView):
         parameters=[DisruptionQuerySerializer],
         responses={
             200: DisruptionResponseSerializer(many=True),
+            400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
         },
     )
     def get(self, request: Request) -> Response:
@@ -117,7 +122,11 @@ class PassengerDisruptionListView(APIView):
 
     @extend_schema(
         parameters=[DisruptionQuerySerializer],
-        responses={200: DisruptionResponseSerializer(many=True), 400: ErrorResponseSerializer},
+        responses={
+            200: DisruptionResponseSerializer(many=True),
+            400: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
     )
     def get(self, request: Request) -> Response:
         return _paginated_disruption_list(self, request, include_closed=False)
