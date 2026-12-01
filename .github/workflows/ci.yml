@@ -291,12 +291,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Deploy stack
+      - name: Pull images and deploy stack
         env:
           TAG: ${{ github.sha }}
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
-          docker stack deploy --with-registry-auth -c deploy/stack/dev.yml metro
+          for svc in core-backend notification-service ticketing-service payment-sim; do
+            docker pull "ghcr.io/${REPO}/${svc}:${TAG}"
+          done
+          docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+      - name: Log out from GHCR
+        if: always()
+        run: docker logout ghcr.io || true
 
   # ---------------------------------------------------------------------------
   # Integration / system tests on the self-hosted runner (dev VM), NFR-095.
