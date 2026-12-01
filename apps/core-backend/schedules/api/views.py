@@ -1,0 +1,459 @@
+import uuid
+from typing import Any
+
+from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema
+from rest_framework.exceptions import NotFound
+from rest_framework.generics import ListAPIView
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from common.clock import default_clock
+from common.pagination import LimitCursorPagination
+from common.permissions import IsStaff
+from common.schema import ErrorResponseSerializer
+from network.selectors import find_line
+from schedules import selectors, services
+from schedules.api.serializers import (
+    StaffHolidayCreateRequestSerializer,
+    StaffHolidayQuerySerializer,
+    StaffHolidayResponseSerializer,
+    StaffHolidayUpdateRequestSerializer,
+    StaffScheduleCreateRequestSerializer,
+    StaffSchedulePublishRequestSerializer,
+    StaffScheduleQuerySerializer,
+    StaffScheduleResolutionQuerySerializer,
+    StaffScheduleResolutionResponseSerializer,
+    StaffScheduleResponseSerializer,
+    StaffScheduleSummaryResponseSerializer,
+    StaffScheduleUpdateRequestSerializer,
+    StaffScheduleVariantInputSerializer,
+    StaffScheduleVariantResponseSerializer,
+    StaffScheduleVariantUpdateRequestSerializer,
+    coerce_variant_fields,
+)
+from schedules.models import Holiday, Schedule, ScheduleVariant
+from schedules.services import VariantSpec
+
+
+def _variant_spec_from_data(item: dict[str, Any]) -> VariantSpec:
+    return VariantSpec(
+        code=str(item["code"]),
+        name=str(item["name"]),
+        condition_type=str(item["conditionType"]),
+        weekdays=item.get("weekdays"),
+        holiday_dates=item.get("holidayDates"),
+        start_date=item.get("startDate"),
+        end_date=item.get("endDate"),
+    )
+
+
+def _get_schedule_or_404(schedule_id: uuid.UUID) -> Schedule:
+    schedule = selectors.find_schedule(schedule_id)
+    if schedule is None:
+        raise NotFound("Schedule not found.")
+    return schedule
+
+
+def _get_variant_or_404(schedule: Schedule, variant_id: uuid.UUID) -> ScheduleVariant:
+    variant = selectors.find_schedule_variant(schedule, variant_id)
+    if variant is None:
+        raise NotFound("Schedule variant not found.")
+    return variant
+
+
+def _schedule_response(schedule_id: uuid.UUID, *, status_code: int = 200) -> Response:
+    refetched = _get_schedule_or_404(schedule_id)
+    return Response(StaffScheduleResponseSerializer(refetched).data, status=status_code)
+
+
+@extend_schema(summary="List calendar holidays for staff (FR-072, A-01)", parameters=[StaffHolidayQuerySerializer])
+class StaffHolidayListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
+    """Staff calendar holiday listing and creation (FR-072, A-01)."""
+
+    permission_classes = [IsStaff]
+    serializer_class = StaffHolidayResponseSerializer
+    pagination_class = LimitCursorPagination
+
+    def get_queryset(self) -> QuerySet[Holiday]:
+        query = StaffHolidayQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        return selectors.all_holidays(status=query.validated_data.get("status"))
+
+    @extend_schema(
+        summary="Create a calendar holiday entry (FR-072, A-01)",
+        request=StaffHolidayCreateRequestSerializer,
+        responses={
+            201: StaffHolidayResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = StaffHolidayCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        holiday = services.create_holiday(service_date=data["serviceDate"], name=data["name"])
+        return Response(StaffHolidayResponseSerializer(holiday).data, status=201)
+
+
+class StaffHolidayDetailView(APIView):
+    """Retrieve or edit a calendar holiday for operational staff (FR-072, A-01)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Get holiday details (FR-072, A-01)",
+        responses={
+            200: StaffHolidayResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, holiday_id: uuid.UUID) -> Response:
+        holiday = selectors.find_holiday(holiday_id)
+        if holiday is None:
+            raise NotFound("Holiday not found.")
+        return Response(StaffHolidayResponseSerializer(holiday).data)
+
+    @extend_schema(
+        summary="Edit holiday details (FR-072, A-01)",
+        request=StaffHolidayUpdateRequestSerializer,
+        responses={
+            200: StaffHolidayResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, holiday_id: uuid.UUID) -> Response:
+        holiday = selectors.find_holiday(holiday_id)
+        if holiday is None:
+            raise NotFound("Holiday not found.")
+        serializer = StaffHolidayUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        updated = services.update_holiday(
+            holiday,
+            service_date=data.get("serviceDate"),
+            name=data.get("name"),
+        )
+        return Response(StaffHolidayResponseSerializer(updated).data)
+
+
+class StaffHolidayDeactivateView(APIView):
+    """Soft-deactivate a calendar holiday entry (FR-072, FR-103)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Deactivate a holiday entry (FR-072)",
+        request=None,
+        responses={
+            200: StaffHolidayResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, holiday_id: uuid.UUID) -> Response:
+        holiday = selectors.find_holiday(holiday_id)
+        if holiday is None:
+            raise NotFound("Holiday not found.")
+        deactivated = services.deactivate_holiday(holiday)
+        return Response(StaffHolidayResponseSerializer(deactivated).data)
+
+
+@extend_schema(
+    summary="List schedules and their variants for staff (FR-072)",
+    parameters=[StaffScheduleQuerySerializer],
+)
+class StaffScheduleListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
+    """Staff schedule listing and draft creation (FR-072)."""
+
+    permission_classes = [IsStaff]
+    serializer_class = StaffScheduleResponseSerializer
+    pagination_class = LimitCursorPagination
+
+    def get_queryset(self) -> QuerySet[Schedule]:
+        query = StaffScheduleQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        return selectors.all_schedules(line_id=params.get("lineId"), status=params.get("status"))
+
+    @extend_schema(
+        summary="Create a draft schedule with optional variants (FR-072)",
+        request=StaffScheduleCreateRequestSerializer,
+        responses={
+            201: StaffScheduleResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = StaffScheduleCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        line = find_line(data["lineId"])
+        if line is None:
+            raise NotFound("Line not found.")
+        variant_specs = [_variant_spec_from_data(item) for item in data.get("variants", ())]
+        schedule = services.create_schedule(
+            line=line,
+            name=data["name"],
+            valid_from=data.get("validFrom"),
+            valid_to=data.get("validTo"),
+            variants=variant_specs,
+        )
+        return _schedule_response(schedule.id, status_code=201)
+
+
+class StaffScheduleDetailView(APIView):
+    """Retrieve or edit a draft schedule (FR-072)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Get schedule details and variants (FR-072)",
+        responses={
+            200: StaffScheduleResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        return Response(StaffScheduleResponseSerializer(schedule).data)
+
+    @extend_schema(
+        summary="Edit draft schedule metadata or validity dates (FR-072)",
+        request=StaffScheduleUpdateRequestSerializer,
+        responses={
+            200: StaffScheduleResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        serializer = StaffScheduleUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        services.update_schedule(
+            schedule,
+            **{
+                key: data[api_key]
+                for api_key, key in (
+                    ("name", "name"),
+                    ("validFrom", "valid_from"),
+                    ("validTo", "valid_to"),
+                )
+                if api_key in data
+            },
+        )
+        return _schedule_response(schedule.id)
+
+
+class StaffSchedulePublishView(APIView):
+    """Publish a draft schedule after validating A-01/FR-074 invariants (FR-072, FR-074)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Publish a draft schedule revision (FR-072, FR-074)",
+        request=StaffSchedulePublishRequestSerializer,
+        responses={
+            200: StaffScheduleResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        serializer = StaffSchedulePublishRequestSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        services.publish_schedule(
+            schedule,
+            supersede_existing=serializer.validated_data["supersedeExisting"],
+            clock=default_clock,
+        )
+        return _schedule_response(schedule.id)
+
+
+class StaffScheduleRetireView(APIView):
+    """Retire a schedule while preserving historical snapshots (FR-072, FR-075)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Retire a schedule revision (FR-072, FR-075)",
+        request=None,
+        responses={
+            200: StaffScheduleResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        services.retire_schedule(schedule, clock=default_clock)
+        return _schedule_response(schedule.id)
+
+
+class StaffScheduleReviseView(APIView):
+    """Clone an existing schedule revision and active variants into a new draft (FR-072, FR-075)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Create an editable draft revision from an existing schedule (FR-072, FR-075)",
+        request=None,
+        responses={
+            201: StaffScheduleResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        draft = services.revise_schedule(schedule)
+        return _schedule_response(draft.id, status_code=201)
+
+
+class StaffScheduleVariantCreateView(APIView):
+    """Add an operating-condition variant to a draft schedule (FR-072, A-01)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Add a schedule variant to a draft schedule (FR-072)",
+        request=StaffScheduleVariantInputSerializer,
+        responses={
+            201: StaffScheduleVariantResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        serializer = StaffScheduleVariantInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        variant = services.add_schedule_variant(schedule, _variant_spec_from_data(serializer.validated_data))
+        return Response(StaffScheduleVariantResponseSerializer(variant).data, status=201)
+
+
+class StaffScheduleVariantDetailView(APIView):
+    """Edit an operating-condition variant on a draft schedule (FR-072, FR-074)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Edit a schedule variant in a draft schedule (FR-072)",
+        request=StaffScheduleVariantUpdateRequestSerializer,
+        responses={
+            200: StaffScheduleVariantResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        variant = _get_variant_or_404(schedule, variant_id)
+        serializer = StaffScheduleVariantUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = coerce_variant_fields(serializer.validated_data)
+        updated = services.update_schedule_variant(schedule, variant, **fields)
+        return Response(StaffScheduleVariantResponseSerializer(updated).data)
+
+
+class StaffScheduleVariantDeactivateView(APIView):
+    """Soft-deactivate a schedule variant inside a draft schedule (FR-072, FR-103)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Deactivate a schedule variant in a draft schedule (FR-072)",
+        request=None,
+        responses={
+            200: StaffScheduleVariantResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            409: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID) -> Response:
+        schedule = _get_schedule_or_404(schedule_id)
+        variant = _get_variant_or_404(schedule, variant_id)
+        deactivated = services.deactivate_schedule_variant(schedule, variant)
+        return Response(StaffScheduleVariantResponseSerializer(deactivated).data)
+
+
+class StaffLineScheduleResolutionView(APIView):
+    """Resolve the active published schedule and winning A-01 variant for a line and date (FR-072, A-01)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Resolve applicable schedule and variant for a line and service date (FR-072, A-01)",
+        parameters=[StaffScheduleResolutionQuerySerializer],
+        responses={
+            200: StaffScheduleResolutionResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, line_id: uuid.UUID) -> Response:
+        line = find_line(line_id)
+        if line is None:
+            raise NotFound("Line not found.")
+        query = StaffScheduleResolutionQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = selectors.resolve_service_date(
+            query.validated_data.get("serviceDate"),
+            clock=default_clock,
+        )
+        schedule, variant = selectors.resolve_schedule_and_variant(line, service_date=service_date)
+        return Response(
+            {
+                "lineId": str(line.id),
+                "lineCode": line.code,
+                "serviceDate": service_date.isoformat(),
+                "schedule": StaffScheduleSummaryResponseSerializer(schedule).data if schedule is not None else None,
+                "variant": StaffScheduleVariantResponseSerializer(variant).data if variant is not None else None,
+            }
+        )
