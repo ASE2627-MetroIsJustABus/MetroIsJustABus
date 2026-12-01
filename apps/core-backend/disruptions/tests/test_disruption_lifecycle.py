@@ -247,7 +247,7 @@ def test_edit_and_extend_validation_and_closed_conflicts() -> None:
         line_ids=[active_line.id],
     )
 
-    assert staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"title": "   "}, format="json").status_code == 422
+    assert staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"title": "   "}, format="json").status_code == 400
     bad_delay = staff.patch(f"{STAFF_DISRUPTIONS_URL}/{bounded.id}", {"delayMinutes": 5}, format="json")
     assert bad_delay.status_code == 422
 

@@ -146,7 +146,7 @@ def test_disruption_change_records_are_append_only_and_support_pagination() -> N
     now = datetime.now(UTC)
 
     disruption = register_disruption(
-        actor_id=synthetic_actor_id,
+        author_id=synthetic_actor_id,
         disruption_type=Disruption.DisruptionType.OTHER,
         title="Platform work",
         effective_from=now - timedelta(minutes=5),
@@ -210,7 +210,7 @@ def test_disruption_history_enforces_staff_rbac_404_and_openapi_schema() -> None
 
     now = datetime.now(UTC)
     disruption = register_disruption(
-        actor_id=uuid.UUID(staff_id),
+        author_id=uuid.UUID(staff_id),
         disruption_type=Disruption.DisruptionType.OTHER,
         title="RBAC history check",
         effective_from=now - timedelta(minutes=5),
