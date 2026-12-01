@@ -84,6 +84,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],
+    "ENUM_NAME_OVERRIDES": {
+        "UserStatusEnum": [("ACTIVE", "Active"), ("DISABLED", "Disabled")],
+        "NetworkStatusEnum": [("ACTIVE", "Active"), ("INACTIVE", "Inactive")],
+    },
 }
 
 structlog.configure(
