@@ -152,9 +152,8 @@ def set_line_pattern_stops(
         raise InvalidPatternDataError()
 
     unique_ids = set(stop_ids)
-    active_stops_by_id = {
-        stop.id: stop for stop in Stop.objects.filter(id__in=unique_ids, status=Stop.Status.ACTIVE)
-    }
+    active_stops = Stop.objects.filter(id__in=unique_ids, status=Stop.Status.ACTIVE)
+    active_stops_by_id = {stop.id: stop for stop in active_stops}
     if len(active_stops_by_id) != len(unique_ids):
         raise InvalidStopReferenceError()
 
@@ -165,27 +164,18 @@ def set_line_pattern_stops(
             status=RoutePattern.Status.PUBLISHED,
         ).update(status=RoutePattern.Status.RETIRED)
 
-        latest_revision = (
-            RoutePattern.objects.filter(line=line, direction_label=normalized_direction).aggregate(
-                max_rev=Max("revision")
-            )["max_rev"]
-            or 0
-        )
+        patterns_qs = RoutePattern.objects.filter(line=line, direction_label=normalized_direction)
+        latest_revision = patterns_qs.aggregate(max_rev=Max("revision"))["max_rev"] or 0
         pattern = RoutePattern.objects.create(
             line=line,
             direction_label=normalized_direction,
             revision=latest_revision + 1,
             status=RoutePattern.Status.PUBLISHED,
         )
-        PatternStop.objects.bulk_create(
-            [
-                PatternStop(
-                    pattern=pattern,
-                    stop=active_stops_by_id[stop_id],
-                    position=position,
-                )
-                for position, stop_id in enumerate(stop_ids, start=1)
-            ]
-        )
+        pattern_stops = [
+            PatternStop(pattern=pattern, stop=active_stops_by_id[stop_id], position=position)
+            for position, stop_id in enumerate(stop_ids, start=1)
+        ]
+        PatternStop.objects.bulk_create(pattern_stops)
 
     return pattern

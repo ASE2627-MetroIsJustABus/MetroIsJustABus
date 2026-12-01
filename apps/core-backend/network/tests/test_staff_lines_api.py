@@ -103,7 +103,7 @@ def test_staff_can_create_edit_and_deactivate_line_and_public_reflects() -> None
 
     public_before = visitor.get(PUBLIC_LINES_URL)
     assert public_before.status_code == 200
-    assert [item["code"] for item in public_before.json()["items"]] == ["L-BLUE"]
+    assert [item["code"] for item in public_before.json()["results"]] == ["L-BLUE"]
 
     patch_resp = staff.patch(
         _staff_line_url(line_id),
@@ -128,15 +128,15 @@ def test_staff_can_create_edit_and_deactivate_line_and_public_reflects() -> None
     # Public line views hide inactive lines, while staff still sees them.
     public_after = visitor.get(PUBLIC_LINES_URL)
     assert public_after.status_code == 200
-    assert public_after.json()["items"] == []
+    assert public_after.json()["results"] == []
 
     public_stops_after = visitor.get(_public_line_stops_url(line_id))
     assert public_stops_after.status_code == 404
 
     staff_list = staff.get(STAFF_LINES_URL)
     assert staff_list.status_code == 200
-    assert len(staff_list.json()["items"]) == 1
-    assert staff_list.json()["items"][0]["status"] == "INACTIVE"
+    assert len(staff_list.json()["results"]) == 1
+    assert staff_list.json()["results"][0]["status"] == "INACTIVE"
 
 
 @pytest.mark.django_db
@@ -248,7 +248,7 @@ def test_staff_line_patterns_reject_invalid_or_inactive_stop_references() -> Non
     assert RoutePattern.objects.filter(line=line).count() == 0
 
 
-@pytest.mark.django_db
+@pytest.mark.unit
 @pytest.mark.req("FR-071")
 def test_staff_lines_openapi_schema_validates_without_warnings() -> None:
     out = StringIO()
