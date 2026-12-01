@@ -162,8 +162,8 @@ def test_active_and_planned_disruptions_only_affect_matching_services_and_period
 
     line_active = Line.objects.create(code="LA-10", name="Active Disrupted Line")
     line_planned = Line.objects.create(code="LP-10", name="Planned Disrupted Line")
-    line_normal = Line.objects.create(code="LN-10", name="Normal Line")
-    stop_a = Stop.objects.create(code="SA-10", name="Normal Stop")
+    Line.objects.create(code="LN-10", name="Normal Line")
+    Stop.objects.create(code="SA-10", name="Normal Stop")
     stop_b = Stop.objects.create(code="SB-10", name="Planned Stop")
 
     active_end = t0 + timedelta(hours=2)
