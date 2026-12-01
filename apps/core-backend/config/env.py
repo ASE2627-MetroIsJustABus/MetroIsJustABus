@@ -33,6 +33,7 @@ class Env(BaseSettings):
     jwt_issuer: str | None = None
     jwt_access_ttl_seconds: int = 3600
     jwt_key_id: str = "core-rs256-v1"
+    operating_timezone: str = "Europe/Lisbon"
 
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

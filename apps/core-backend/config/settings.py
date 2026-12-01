@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "common",
     "accounts",
     "network",
+    "schedules",
     "disruptions",
 ]
 
@@ -61,6 +62,7 @@ PASSWORD_HASHERS = [
 
 USE_TZ = True
 TIME_ZONE = "UTC"
+OPERATING_TIMEZONE = env.operating_timezone
 USE_I18N = False
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -97,6 +99,12 @@ SPECTACULAR_SETTINGS = {
         ],
         "DisruptionSourceEnum": [("STAFF", "Staff"), ("SIMULATOR", "Simulator")],
         "DisruptionChangeActionEnum": [("REGISTERED", "Registered"), ("UPDATED", "Updated"), ("CLOSED", "Closed")],
+        "ScheduleStatusEnum": [("DRAFT", "Draft"), ("PUBLISHED", "Published"), ("RETIRED", "Retired")],
+        "ScheduleVariantConditionEnum": [
+            ("WEEKLY", "Weekly"),
+            ("HOLIDAY", "Holiday"),
+            ("SPECIAL_DATE", "Special Date"),
+        ],
     },
 }
 

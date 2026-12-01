@@ -1,0 +1,638 @@
+"""Staff schedule, variant, and calendar holiday services (FR-072, FR-074, A-01)."""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+
+import structlog
+from django.db import IntegrityError, transaction
+from django.db.models import Max
+from metro_common.correlation import get_correlation_id
+
+from common.clock import Clock, default_clock
+from common.errors import DomainError
+from network.models import Line
+from schedules.exceptions import (
+    DuplicateHolidayError,
+    DuplicateVariantCodeError,
+    InactiveScheduleLineError,
+    InvalidHolidayDataError,
+    InvalidScheduleDataError,
+    InvalidVariantConditionError,
+    ScheduleNotEditableError,
+    SchedulePublishError,
+    ScheduleVariantOverlapError,
+    ScheduleWindowOverlapError,
+)
+from schedules.models import Holiday, Schedule, ScheduleVariant
+
+logger = structlog.get_logger(__name__)
+
+_UNSET = object()
+
+
+@dataclass(frozen=True, slots=True)
+class VariantSpec:
+    code: str
+    name: str
+    condition_type: str
+    weekdays: Sequence[int] | None = None
+    holiday_dates: Sequence[date] | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+
+
+def _normalize_required_text(value: str, error_cls: type[DomainError]) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise error_cls()
+    return stripped
+
+
+def _validate_validity_window(valid_from: date | None, valid_to: date | None) -> None:
+    if valid_from is not None and valid_to is not None and valid_to < valid_from:
+        raise InvalidScheduleDataError("validTo must be on or after validFrom.")
+
+
+def windows_overlap(
+    start_a: date | None,
+    end_a: date | None,
+    start_b: date | None,
+    end_b: date | None,
+) -> bool:
+    """Return whether two closed/open-ended date windows share at least one calendar day."""
+    if end_a is not None and start_b is not None and end_a < start_b:
+        return False
+    if end_b is not None and start_a is not None and end_b < start_a:
+        return False
+    return True
+
+
+def _validate_and_normalize_condition(
+    *,
+    condition_type: str,
+    weekdays: Sequence[int] | None,
+    holiday_dates: Sequence[date] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> tuple[list[int], list[str], date | None, date | None]:
+    if condition_type not in ScheduleVariant.ConditionType.values:
+        raise InvalidVariantConditionError("Unsupported variant condition type.")
+
+    if condition_type == ScheduleVariant.ConditionType.WEEKLY:
+        if holiday_dates or start_date is not None or end_date is not None:
+            raise InvalidVariantConditionError("WEEKLY variants accept only weekdays.")
+        if not weekdays:
+            raise InvalidVariantConditionError("WEEKLY variants require at least one weekday (1-7).")
+        normalized_days: list[int] = []
+        for day in weekdays:
+            if isinstance(day, bool) or not isinstance(day, int) or day < 1 or day > 7:
+                raise InvalidVariantConditionError("Weekdays must be ISO integers between 1 (Mon) and 7 (Sun).")
+            if day not in normalized_days:
+                normalized_days.append(day)
+        normalized_days.sort()
+        return (normalized_days, [], None, None)
+
+    if condition_type == ScheduleVariant.ConditionType.HOLIDAY:
+        if weekdays or start_date is not None or end_date is not None:
+            raise InvalidVariantConditionError("HOLIDAY variants accept only optional holidayDates.")
+        iso_dates = sorted({day.isoformat() for day in (holiday_dates or ())})
+        return ([], iso_dates, None, None)
+
+    # SPECIAL_DATE
+    if weekdays or holiday_dates:
+        raise InvalidVariantConditionError("SPECIAL_DATE variants accept only startDate and endDate.")
+    if start_date is None:
+        raise InvalidVariantConditionError("SPECIAL_DATE variants require startDate.")
+    effective_end = end_date if end_date is not None else start_date
+    if effective_end < start_date:
+        raise InvalidVariantConditionError("SPECIAL_DATE endDate must be on or after startDate.")
+    return ([], [], start_date, effective_end)
+
+
+def variants_overlap(first: ScheduleVariant, second: ScheduleVariant) -> bool:
+    """Return True if two variants at the same A-01 priority tier can match the same date (FR-074)."""
+    if first.condition_type != second.condition_type:
+        return False
+
+    if first.condition_type == ScheduleVariant.ConditionType.WEEKLY:
+        return bool(set(first.weekdays) & set(second.weekdays))
+
+    if first.condition_type == ScheduleVariant.ConditionType.SPECIAL_DATE:
+        if (
+            first.start_date is None
+            or first.end_date is None
+            or second.start_date is None
+            or second.end_date is None
+        ):
+            return False
+        return first.start_date <= second.end_date and second.start_date <= first.end_date
+
+    # HOLIDAY: empty holiday_dates means catch-all for every active calendar holiday.
+    if not first.holiday_dates or not second.holiday_dates:
+        return True
+    return bool(set(first.holiday_dates) & set(second.holiday_dates))
+
+
+def _assert_no_same_tier_overlap(
+    schedule: Schedule,
+    candidate: ScheduleVariant,
+    *,
+    exclude_id: uuid.UUID | None = None,
+) -> None:
+    if candidate.status != ScheduleVariant.Status.ACTIVE:
+        return
+    peers = ScheduleVariant.objects.filter(
+        schedule=schedule,
+        status=ScheduleVariant.Status.ACTIVE,
+        condition_type=candidate.condition_type,
+    )
+    if exclude_id is not None:
+        peers = peers.exclude(id=exclude_id)
+    for peer in peers:
+        if variants_overlap(candidate, peer):
+            raise ScheduleVariantOverlapError()
+
+
+def create_holiday(*, service_date: date, name: str) -> Holiday:
+    """Register an explicit calendar holiday date for HOLIDAY variants (FR-072, A-01)."""
+    normalized_name = _normalize_required_text(name, InvalidHolidayDataError)
+    try:
+        with transaction.atomic():
+            return Holiday.objects.create(
+                service_date=service_date,
+                name=normalized_name,
+                status=Holiday.Status.ACTIVE,
+            )
+    except IntegrityError as exc:
+        raise DuplicateHolidayError() from exc
+
+
+def update_holiday(
+    holiday: Holiday,
+    *,
+    service_date: date | None = None,
+    name: str | None = None,
+) -> Holiday:
+    """Update holiday date or name cleanly while preserving uniqueness."""
+    changed_fields: list[str] = []
+
+    if service_date is not None and service_date != holiday.service_date:
+        holiday.service_date = service_date
+        changed_fields.append("service_date")
+
+    if name is not None:
+        normalized_name = _normalize_required_text(name, InvalidHolidayDataError)
+        if normalized_name != holiday.name:
+            holiday.name = normalized_name
+            changed_fields.append("name")
+
+    if not changed_fields:
+        return holiday
+
+    changed_fields.append("updated_at")
+    try:
+        with transaction.atomic():
+            holiday.save(update_fields=changed_fields)
+    except IntegrityError as exc:
+        raise DuplicateHolidayError() from exc
+
+    return holiday
+
+
+def deactivate_holiday(holiday: Holiday) -> Holiday:
+    """Soft-deactivate a holiday entry while preserving audit history (FR-103)."""
+    if holiday.status == Holiday.Status.INACTIVE:
+        return holiday
+    holiday.status = Holiday.Status.INACTIVE
+    holiday.save(update_fields=["status", "updated_at"])
+    return holiday
+
+
+def _create_variant_locked(schedule: Schedule, spec: VariantSpec) -> ScheduleVariant:
+    code = _normalize_required_text(spec.code, InvalidVariantConditionError)
+    name = _normalize_required_text(spec.name, InvalidVariantConditionError)
+    weekdays, holiday_dates, start_date, end_date = _validate_and_normalize_condition(
+        condition_type=spec.condition_type,
+        weekdays=spec.weekdays,
+        holiday_dates=spec.holiday_dates,
+        start_date=spec.start_date,
+        end_date=spec.end_date,
+    )
+    candidate = ScheduleVariant(
+        schedule=schedule,
+        code=code,
+        name=name,
+        condition_type=spec.condition_type,
+        status=ScheduleVariant.Status.ACTIVE,
+        weekdays=weekdays,
+        holiday_dates=holiday_dates,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    _assert_no_same_tier_overlap(schedule, candidate)
+    try:
+        candidate.save()
+    except IntegrityError as exc:
+        raise DuplicateVariantCodeError() from exc
+    return candidate
+
+
+def create_schedule(
+    *,
+    line: Line,
+    name: str,
+    valid_from: date | None = None,
+    valid_to: date | None = None,
+    variants: Sequence[VariantSpec] = (),
+) -> Schedule:
+    """Create a new draft schedule revision (and optional initial variants) for an active line (FR-072)."""
+    normalized_name = _normalize_required_text(name, InvalidScheduleDataError)
+    _validate_validity_window(valid_from, valid_to)
+
+    with transaction.atomic():
+        locked_line = Line.objects.select_for_update().get(id=line.id)
+        if locked_line.status != Line.Status.ACTIVE:
+            raise InactiveScheduleLineError()
+
+        latest_revision = Schedule.objects.filter(line=locked_line).aggregate(max_rev=Max("revision"))["max_rev"] or 0
+        schedule = Schedule.objects.create(
+            line=locked_line,
+            name=normalized_name,
+            revision=latest_revision + 1,
+            status=Schedule.Status.DRAFT,
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+        for spec in variants:
+            _create_variant_locked(schedule, spec)
+
+    logger.info(
+        "schedule_created",
+        schedule_id=str(schedule.id),
+        line_id=str(locked_line.id),
+        revision=schedule.revision,
+        correlation_id=get_correlation_id(),
+    )
+    return schedule
+
+
+def update_schedule(
+    schedule: Schedule,
+    *,
+    name: object = _UNSET,
+    valid_from: object = _UNSET,
+    valid_to: object = _UNSET,
+) -> Schedule:
+    """Edit metadata or validity dates on a draft schedule (FR-072)."""
+    with transaction.atomic():
+        locked = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+
+        changed_fields: list[str] = []
+        if name is not _UNSET:
+            if not isinstance(name, str):
+                raise InvalidScheduleDataError()
+            normalized_name = _normalize_required_text(name, InvalidScheduleDataError)
+            if normalized_name != locked.name:
+                locked.name = normalized_name
+                changed_fields.append("name")
+
+        if valid_from is not _UNSET:
+            new_from = valid_from if isinstance(valid_from, date) or valid_from is None else _UNSET
+            if new_from is _UNSET:
+                raise InvalidScheduleDataError()
+            if new_from != locked.valid_from:
+                locked.valid_from = new_from
+                changed_fields.append("valid_from")
+
+        if valid_to is not _UNSET:
+            new_to = valid_to if isinstance(valid_to, date) or valid_to is None else _UNSET
+            if new_to is _UNSET:
+                raise InvalidScheduleDataError()
+            if new_to != locked.valid_to:
+                locked.valid_to = new_to
+                changed_fields.append("valid_to")
+
+        _validate_validity_window(locked.valid_from, locked.valid_to)
+
+        if not changed_fields:
+            return locked
+
+        locked.version += 1
+        changed_fields.extend(["version", "updated_at"])
+        locked.save(update_fields=changed_fields)
+
+    logger.info(
+        "schedule_updated",
+        schedule_id=str(locked.id),
+        version=locked.version,
+        correlation_id=get_correlation_id(),
+    )
+    return locked
+
+
+def add_schedule_variant(schedule: Schedule, spec: VariantSpec) -> ScheduleVariant:
+    """Add an active operating-condition variant to a draft schedule (FR-072, FR-074)."""
+    with transaction.atomic():
+        locked = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+        variant = _create_variant_locked(locked, spec)
+        locked.version += 1
+        locked.save(update_fields=["version", "updated_at"])
+    return variant
+
+
+def _coerce_weekdays(value: object) -> list[int] | None:
+    if value is None:
+        return None
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise InvalidVariantConditionError("Weekdays must be a list of integers between 1 and 7.")
+    days: list[int] = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, int):
+            raise InvalidVariantConditionError("Weekdays must be ISO integers between 1 (Mon) and 7 (Sun).")
+        days.append(item)
+    return days
+
+
+def _coerce_holiday_dates(value: object) -> list[date] | None:
+    if value is None:
+        return None
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise InvalidVariantConditionError("holidayDates must be a list of ISO dates.")
+    parsed: list[date] = []
+    for item in value:
+        if isinstance(item, date):
+            parsed.append(item)
+        elif isinstance(item, str):
+            parsed.append(date.fromisoformat(item))
+        else:
+            raise InvalidVariantConditionError("holidayDates must contain valid ISO dates.")
+    return parsed
+
+
+def _coerce_optional_date(value: object, field_name: str) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, date):
+        return value
+    raise InvalidVariantConditionError(f"{field_name} must be a valid date.")
+
+
+def update_schedule_variant(
+    schedule: Schedule,
+    variant: ScheduleVariant,
+    *,
+    code: object = _UNSET,
+    name: object = _UNSET,
+    condition_type: object = _UNSET,
+    weekdays: object = _UNSET,
+    holiday_dates: object = _UNSET,
+    start_date: object = _UNSET,
+    end_date: object = _UNSET,
+    status: object = _UNSET,
+) -> ScheduleVariant:
+    """Update a variant inside a draft schedule and re-check FR-074 overlap rules."""
+    with transaction.atomic():
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+
+        locked_variant = ScheduleVariant.objects.select_for_update().get(id=variant.id, schedule=locked_schedule)
+        changed = False
+
+        if code is not _UNSET:
+            if not isinstance(code, str):
+                raise InvalidVariantConditionError()
+            normalized_code = _normalize_required_text(code, InvalidVariantConditionError)
+            if normalized_code != locked_variant.code:
+                locked_variant.code = normalized_code
+                changed = True
+
+        if name is not _UNSET:
+            if not isinstance(name, str):
+                raise InvalidVariantConditionError()
+            normalized_name = _normalize_required_text(name, InvalidVariantConditionError)
+            if normalized_name != locked_variant.name:
+                locked_variant.name = normalized_name
+                changed = True
+
+        target_condition = condition_type if isinstance(condition_type, str) else locked_variant.condition_type
+        condition_changed = target_condition != locked_variant.condition_type
+
+        next_weekdays = (
+            (None if condition_changed else list(locked_variant.weekdays))
+            if weekdays is _UNSET
+            else _coerce_weekdays(weekdays)
+        )
+        next_holidays = (
+            (None if condition_changed else [date.fromisoformat(item) for item in locked_variant.holiday_dates])
+            if holiday_dates is _UNSET
+            else _coerce_holiday_dates(holiday_dates)
+        )
+        next_start = (
+            (None if condition_changed else locked_variant.start_date)
+            if start_date is _UNSET
+            else _coerce_optional_date(start_date, "startDate")
+        )
+        next_end = (
+            (None if condition_changed else locked_variant.end_date)
+            if end_date is _UNSET
+            else _coerce_optional_date(end_date, "endDate")
+        )
+
+        norm_days, norm_holidays, norm_start, norm_end = _validate_and_normalize_condition(
+            condition_type=target_condition,
+            weekdays=next_weekdays,
+            holiday_dates=next_holidays,
+            start_date=next_start,
+            end_date=next_end,
+        )
+
+        if (
+            locked_variant.condition_type != target_condition
+            or locked_variant.weekdays != norm_days
+            or locked_variant.holiday_dates != norm_holidays
+            or locked_variant.start_date != norm_start
+            or locked_variant.end_date != norm_end
+        ):
+            locked_variant.condition_type = target_condition
+            locked_variant.weekdays = norm_days
+            locked_variant.holiday_dates = norm_holidays
+            locked_variant.start_date = norm_start
+            locked_variant.end_date = norm_end
+            changed = True
+
+        if status is not _UNSET:
+            if status not in ScheduleVariant.Status.values:
+                raise InvalidVariantConditionError("Unsupported variant status.")
+            if status != locked_variant.status:
+                locked_variant.status = str(status)
+                changed = True
+
+        if not changed:
+            return locked_variant
+
+        _assert_no_same_tier_overlap(locked_schedule, locked_variant, exclude_id=locked_variant.id)
+        locked_variant.version += 1
+        try:
+            locked_variant.save()
+        except IntegrityError as exc:
+            raise DuplicateVariantCodeError() from exc
+
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["version", "updated_at"])
+        return locked_variant
+
+
+def deactivate_schedule_variant(schedule: Schedule, variant: ScheduleVariant) -> ScheduleVariant:
+    """Soft-deactivate a variant inside a draft schedule (FR-072, FR-103)."""
+    with transaction.atomic():
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise ScheduleNotEditableError()
+        locked_variant = ScheduleVariant.objects.select_for_update().get(id=variant.id, schedule=locked_schedule)
+        if locked_variant.status == ScheduleVariant.Status.INACTIVE:
+            return locked_variant
+        locked_variant.status = ScheduleVariant.Status.INACTIVE
+        locked_variant.version += 1
+        locked_variant.save(update_fields=["status", "version", "updated_at"])
+
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["version", "updated_at"])
+        return locked_variant
+
+
+def publish_schedule(
+    schedule: Schedule,
+    *,
+    supersede_existing: bool = False,
+    clock: Clock = default_clock,
+) -> Schedule:
+    """Validate FR-074/A-01 invariants and publish a draft schedule revision (FR-072)."""
+    now = clock.now()
+    with transaction.atomic():
+        locked_line = Line.objects.select_for_update().get(id=schedule.line_id)
+        if locked_line.status != Line.Status.ACTIVE:
+            raise InactiveScheduleLineError()
+
+        locked_schedule = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked_schedule.status != Schedule.Status.DRAFT:
+            raise SchedulePublishError("Only draft schedules can be published.")
+
+        active_variants = list(
+            ScheduleVariant.objects.select_for_update()
+            .filter(schedule=locked_schedule, status=ScheduleVariant.Status.ACTIVE)
+            .order_by("condition_type", "code", "id")
+        )
+        if not active_variants:
+            raise SchedulePublishError("A schedule must have at least one active variant before publishing.")
+
+        for idx, first in enumerate(active_variants):
+            for second in active_variants[idx + 1 :]:
+                if variants_overlap(first, second):
+                    raise ScheduleVariantOverlapError()
+
+        overlapping_published = [
+            existing
+            for existing in Schedule.objects.select_for_update()
+            .filter(line=locked_line, status=Schedule.Status.PUBLISHED)
+            .exclude(id=locked_schedule.id)
+            if windows_overlap(
+                locked_schedule.valid_from,
+                locked_schedule.valid_to,
+                existing.valid_from,
+                existing.valid_to,
+            )
+        ]
+        if overlapping_published:
+            if not supersede_existing:
+                raise ScheduleWindowOverlapError()
+            for existing in overlapping_published:
+                existing.status = Schedule.Status.RETIRED
+                existing.retired_at = now
+                existing.version += 1
+                existing.save(update_fields=["status", "retired_at", "version", "updated_at"])
+
+        locked_schedule.status = Schedule.Status.PUBLISHED
+        locked_schedule.published_at = now
+        locked_schedule.version += 1
+        locked_schedule.save(update_fields=["status", "published_at", "version", "updated_at"])
+
+    logger.info(
+        "schedule_published",
+        schedule_id=str(locked_schedule.id),
+        line_id=str(locked_line.id),
+        revision=locked_schedule.revision,
+        superseded_count=len(overlapping_published),
+        correlation_id=get_correlation_id(),
+    )
+    return locked_schedule
+
+
+def retire_schedule(schedule: Schedule, *, clock: Clock = default_clock) -> Schedule:
+    """Retire a draft or published schedule while preserving historical snapshots (FR-075, FR-103)."""
+    now = clock.now()
+    with transaction.atomic():
+        locked = Schedule.objects.select_for_update().get(id=schedule.id)
+        if locked.status == Schedule.Status.RETIRED:
+            return locked
+        locked.status = Schedule.Status.RETIRED
+        locked.retired_at = now
+        locked.version += 1
+        locked.save(update_fields=["status", "retired_at", "version", "updated_at"])
+    return locked
+
+
+def revise_schedule(source_schedule: Schedule) -> Schedule:
+    """Clone an existing schedule revision and its active variants into a new editable DRAFT revision (FR-072)."""
+    with transaction.atomic():
+        locked_line = Line.objects.select_for_update().get(id=source_schedule.line_id)
+        if locked_line.status != Line.Status.ACTIVE:
+            raise InactiveScheduleLineError()
+
+        locked_source = Schedule.objects.select_for_update().get(id=source_schedule.id)
+        latest_revision = Schedule.objects.filter(line=locked_line).aggregate(max_rev=Max("revision"))["max_rev"] or 0
+        draft = Schedule.objects.create(
+            line=locked_line,
+            name=locked_source.name,
+            revision=latest_revision + 1,
+            status=Schedule.Status.DRAFT,
+            valid_from=locked_source.valid_from,
+            valid_to=locked_source.valid_to,
+        )
+        source_variants = list(
+            ScheduleVariant.objects.filter(
+                schedule=locked_source,
+                status=ScheduleVariant.Status.ACTIVE,
+            ).order_by("condition_type", "code", "id")
+        )
+        ScheduleVariant.objects.bulk_create(
+            [
+                ScheduleVariant(
+                    schedule=draft,
+                    code=variant.code,
+                    name=variant.name,
+                    condition_type=variant.condition_type,
+                    status=ScheduleVariant.Status.ACTIVE,
+                    weekdays=list(variant.weekdays),
+                    holiday_dates=list(variant.holiday_dates),
+                    start_date=variant.start_date,
+                    end_date=variant.end_date,
+                )
+                for variant in source_variants
+            ]
+        )
+
+    logger.info(
+        "schedule_revised",
+        source_schedule_id=str(locked_source.id),
+        draft_schedule_id=str(draft.id),
+        revision=draft.revision,
+        correlation_id=get_correlation_id(),
+    )
+    return draft
