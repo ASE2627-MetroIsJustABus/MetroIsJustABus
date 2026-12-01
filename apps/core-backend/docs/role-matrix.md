@@ -35,6 +35,8 @@ This matrix defines the access rules enforced at the server boundary in `apps/co
 | `GET /api/core/v1/auth/jwks` | `AllowAny` | Allow (`200`) | Allow (`200`) | Allow (`200`) |
 | `GET /api/core/v1/auth/session` | `IsAuthenticatedRole` | `401 NOT_AUTHENTICATED` | Allow (`200`) | Allow (`200`) |
 | `POST /api/core/v1/auth/logout` | `IsAuthenticatedRole` | `401 NOT_AUTHENTICATED` | Allow (`204`) | Allow (`204`) |
+| `GET /api/core/v1/lines`, `GET /api/core/v1/lines/{id}/stops`, `GET /api/core/v1/stops` | `AllowAny` | Allow (`200` / `404`) | Allow (`200` / `404`) | Allow (`200` / `404`) |
+| `GET/POST /api/core/v1/staff/stops`, `GET/PATCH /api/core/v1/staff/stops/{id}`, `POST /api/core/v1/staff/stops/{id}/deactivate` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`404`/`409`) |
 
 ### 3.2 Implemented Downstream Service Operations (`ticketing-service`, `notification-service`)
 
