@@ -120,12 +120,7 @@ def variants_overlap(first: ScheduleVariant, second: ScheduleVariant) -> bool:
         return bool(set(first.weekdays) & set(second.weekdays))
 
     if first.condition_type == ScheduleVariant.ConditionType.SPECIAL_DATE:
-        if (
-            first.start_date is None
-            or first.end_date is None
-            or second.start_date is None
-            or second.end_date is None
-        ):
+        if first.start_date is None or first.end_date is None or second.start_date is None or second.end_date is None:
             return False
         return first.start_date <= second.end_date and second.start_date <= first.end_date
 

@@ -205,9 +205,7 @@ def coerce_variant_fields(data: dict[str, object]) -> dict[str, object]:
         if src_key in data:
             value = data[src_key]
             if src_key == "holidayDates" and isinstance(value, list):
-                coerced[dst_key] = [
-                    item if isinstance(item, date) else date.fromisoformat(str(item)) for item in value
-                ]
+                coerced[dst_key] = [item if isinstance(item, date) else date.fromisoformat(str(item)) for item in value]
             else:
                 coerced[dst_key] = value
     return coerced
