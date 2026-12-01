@@ -20,9 +20,8 @@ def _login_staff(*, label: str, full_name: str) -> tuple[APIClient, str, str]:
     password = "secret-password-123"
     user = create_user_credentials(
         email=email,
-        password=password,
+        raw_password=password,
         full_name=full_name,
-        contact_email=email,
         role=RoleAssignment.Role.STAFF,
     )
     client = APIClient()
@@ -38,9 +37,8 @@ def _login_passenger() -> APIClient:
     password = "secret-password-123"
     create_user_credentials(
         email=email,
-        password=password,
+        raw_password=password,
         full_name="Passenger User",
-        contact_email=email,
         role=RoleAssignment.Role.PASSENGER,
     )
     client = APIClient()
