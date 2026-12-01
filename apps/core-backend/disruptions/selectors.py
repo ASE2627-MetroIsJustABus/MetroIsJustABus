@@ -1,12 +1,13 @@
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
-from common.clock import Clock, default_clock
+from common.clock import Clock, default_clock, to_iso
 from disruptions.exceptions import DisruptionNotFoundError, InvalidDisruptionPeriodError
 from disruptions.models import Disruption, DisruptionChange, DisruptionScope
 
@@ -184,6 +185,87 @@ def list_disruptions(
         queryset = queryset.filter(Exists(has_matching_scope) | ~Exists(has_any_scope))
 
     return queryset.order_by("-created_at", "-id")
+
+
+def serialize_disruption_summary(
+    disruption: Disruption,
+    *,
+    clock: Clock = default_clock,
+    at: datetime | None = None,
+) -> dict[str, Any]:
+    """Serialize compact passenger-facing disruption metadata for network views (FR-010)."""
+    return {
+        "id": str(disruption.id),
+        "type": disruption.disruption_type,
+        "status": resolve_disruption_status(disruption, clock=clock, at=at),
+        "title": disruption.title,
+        "description": disruption.description,
+        "delayMinutes": disruption.delay_minutes,
+        "effectiveFrom": to_iso(disruption.effective_from),
+        "effectiveTo": to_iso(disruption.effective_to) if disruption.effective_to is not None else None,
+    }
+
+
+def disruption_impacts_by_target(
+    *,
+    line_ids: Sequence[UUID] = (),
+    stop_ids: Sequence[UUID] = (),
+    at: datetime | None = None,
+    period_from: datetime | None = None,
+    period_to: datetime | None = None,
+    clock: Clock = default_clock,
+) -> tuple[dict[UUID, list[dict[str, Any]]], dict[UUID, list[dict[str, Any]]]]:
+    """Load non-closed active and planned disruptions mapped to requested lines and stops in one query (FR-010)."""
+    unique_lines = list(dict.fromkeys(line_ids))
+    unique_stops = list(dict.fromkeys(stop_ids))
+    by_line: dict[UUID, list[dict[str, Any]]] = {line_id: [] for line_id in unique_lines}
+    by_stop: dict[UUID, list[dict[str, Any]]] = {stop_id: [] for stop_id in unique_stops}
+    if not unique_lines and not unique_stops:
+        _validate_time_filter(at=at, period_from=period_from, period_to=period_to)
+        return by_line, by_stop
+
+    queryset = list_disruptions(
+        include_closed=False,
+        at=at,
+        period_from=period_from,
+        period_to=period_to,
+        clock=clock,
+    )
+    target_q = Q()
+    if unique_lines:
+        target_q |= Q(line_id__in=unique_lines)
+    if unique_stops:
+        target_q |= Q(stop_id__in=unique_stops)
+    has_any_scope = DisruptionScope.objects.filter(disruption_id=OuterRef("pk"))
+    has_target_scope = DisruptionScope.objects.filter(disruption_id=OuterRef("pk")).filter(target_q)
+    queryset = queryset.filter(Exists(has_target_scope) | ~Exists(has_any_scope))
+
+    for disruption in queryset:
+        summary = serialize_disruption_summary(disruption, clock=clock, at=at)
+        scopes = list(disruption.scopes.all())
+        if not scopes:
+            for line_id in unique_lines:
+                by_line[line_id].append(summary)
+            for stop_id in unique_stops:
+                by_stop[stop_id].append(summary)
+            continue
+
+        matched_lines = {
+            item.line_id
+            for item in scopes
+            if item.target_type == DisruptionScope.TargetType.LINE and item.line_id in by_line
+        }
+        matched_stops = {
+            item.stop_id
+            for item in scopes
+            if item.target_type == DisruptionScope.TargetType.STOP and item.stop_id in by_stop
+        }
+        for line_id in matched_lines:
+            by_line[line_id].append(summary)
+        for stop_id in matched_stops:
+            by_stop[stop_id].append(summary)
+
+    return by_line, by_stop
 
 
 def find_disruption(disruption_id: UUID) -> Disruption:

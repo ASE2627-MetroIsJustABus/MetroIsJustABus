@@ -1,20 +1,57 @@
+from typing import Any
+
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from network.models import NetworkStatus
+from disruptions.models import Disruption
+from network.models import Line, NetworkStatus, Stop
 
 # DRF serializers are not generic at runtime, hence the type-arg ignores below.
+
+
+class NetworkPeriodQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    at = serializers.DateTimeField(required=False)
+    periodFrom = serializers.DateTimeField(required=False)
+    periodTo = serializers.DateTimeField(required=False)
+
+
+class NetworkDisruptionSummarySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices)
+    status = serializers.ChoiceField(choices=[Disruption.Status.ACTIVE, Disruption.Status.PLANNED])
+    title = serializers.CharField()
+    description = serializers.CharField()
+    delayMinutes = serializers.IntegerField(allow_null=True)
+    effectiveFrom = serializers.CharField()
+    effectiveTo = serializers.CharField(allow_null=True)
 
 
 class LineResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     id = serializers.UUIDField()
     code = serializers.CharField()
     name = serializers.CharField()
+    disruptions = serializers.SerializerMethodField()
+
+    @extend_schema_field(NetworkDisruptionSummarySerializer(many=True))
+    def get_disruptions(self, obj: Line) -> list[dict[str, Any]]:
+        mapping = self.context.get("disruptions_by_line")
+        if isinstance(mapping, dict):
+            return list(mapping.get(obj.id, ()))
+        return []
 
 
 class StopResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     id = serializers.UUIDField()
     code = serializers.CharField()
     name = serializers.CharField()
+    disruptions = serializers.SerializerMethodField()
+
+    @extend_schema_field(NetworkDisruptionSummarySerializer(many=True))
+    def get_disruptions(self, obj: Stop) -> list[dict[str, Any]]:
+        mapping = self.context.get("disruptions_by_stop")
+        if isinstance(mapping, dict):
+            return list(mapping.get(obj.id, ()))
+        return []
 
 
 class OrderedStopResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
@@ -22,6 +59,7 @@ class OrderedStopResponseSerializer(serializers.Serializer):  # type: ignore[typ
     stopId = serializers.UUIDField()
     code = serializers.CharField()
     name = serializers.CharField()
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
 
 
 class RoutePatternResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
@@ -35,6 +73,7 @@ class LineOrderedStopsResponseSerializer(serializers.Serializer):  # type: ignor
     lineId = serializers.UUIDField()
     lineCode = serializers.CharField()
     lineName = serializers.CharField()
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
     patterns = RoutePatternResponseSerializer(many=True)
 
 
