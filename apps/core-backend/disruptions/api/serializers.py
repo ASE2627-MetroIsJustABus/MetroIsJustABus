@@ -34,6 +34,9 @@ class DisruptionQuerySerializer(serializers.Serializer):  # type: ignore[type-ar
     lineId = serializers.UUIDField(required=False)
     stopId = serializers.UUIDField(required=False)
     tripId = serializers.UUIDField(required=False)
+    at = serializers.DateTimeField(required=False)
+    periodFrom = serializers.DateTimeField(required=False)
+    periodTo = serializers.DateTimeField(required=False)
 
 
 class DisruptionAffectedLineSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped

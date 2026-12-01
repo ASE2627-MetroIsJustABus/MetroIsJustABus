@@ -4,7 +4,6 @@ from uuid import UUID
 
 import structlog
 from django.db import transaction
-from django.utils import timezone
 
 from common.clock import Clock, default_clock, to_iso
 from disruptions.exceptions import (
@@ -13,18 +12,12 @@ from disruptions.exceptions import (
     InvalidDisruptionScopeError,
 )
 from disruptions.models import Disruption, DisruptionChange, DisruptionScope
-from disruptions.selectors import find_disruption
+from disruptions.selectors import ensure_aware_datetime, find_disruption
 from network.models import Line, Stop
 
 logger = structlog.get_logger(__name__)
 
 _MAX_TITLE_LENGTH = 160
-
-
-def _ensure_aware(value: datetime, *, field_name: str) -> datetime:
-    if timezone.is_naive(value):
-        raise InvalidDisruptionPeriodError(f"{field_name} must include a timezone offset.")
-    return value
 
 
 def _build_snapshot(
@@ -105,8 +98,8 @@ def register_disruption(
             raise InvalidDisruptionDataError("delayMinutes is only valid for DELAY disruptions.")
 
     now = clock.now()
-    start_at = _ensure_aware(effective_from, field_name="effectiveFrom") if effective_from is not None else now
-    end_at = _ensure_aware(effective_to, field_name="effectiveTo") if effective_to is not None else None
+    start_at = ensure_aware_datetime(effective_from, field_name="effectiveFrom") if effective_from is not None else now
+    end_at = ensure_aware_datetime(effective_to, field_name="effectiveTo") if effective_to is not None else None
     if end_at is not None and end_at <= start_at:
         raise InvalidDisruptionPeriodError("effectiveTo must be after effectiveFrom.")
 
