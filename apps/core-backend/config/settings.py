@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "common",
     "accounts",
     "network",
+    "disruptions",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,14 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "UserStatusEnum": [("ACTIVE", "Active"), ("DISABLED", "Disabled")],
         "NetworkStatusEnum": [("ACTIVE", "Active"), ("INACTIVE", "Inactive")],
+        "DisruptionStatusEnum": [("PLANNED", "Planned"), ("ACTIVE", "Active"), ("CLOSED", "Closed")],
+        "DisruptionTypeEnum": [
+            ("DELAY", "Delay"),
+            ("CANCELLATION", "Cancellation"),
+            ("DIVERSION", "Diversion"),
+            ("OTHER", "Other"),
+        ],
+        "DisruptionSourceEnum": [("STAFF", "Staff"), ("SIMULATOR", "Simulator")],
     },
 }
 
