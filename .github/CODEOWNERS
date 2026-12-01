@@ -1,26 +1,27 @@
-# Active reviewers handle all paths. Combined with branch protection ("Require review from Code Owners"),
+# Everyone on the team does a bit of everything, so every owner is listed on
+# every path. Combined with branch protection ("Require review from Code Owners"),
 # any change needs approval from one owner who is NOT the PR author.
 # The last matching pattern wins, so keep the specific rules below the catch-all.
 
 # Default: the whole repository
-*                                   @alexwfaustino @jpx2026
+*                                   @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
 
 # Security-sensitive: CI/CD, ownership rules, and anything that can run code on our runner
-/.github/workflows/                 @alexwfaustino @jpx2026
-/.github/CODEOWNERS                 @alexwfaustino @jpx2026
-/.github/actions/                   @alexwfaustino @jpx2026
-/**/Dockerfile*                     @alexwfaustino @jpx2026
-/deploy/                            @alexwfaustino @jpx2026
+/.github/workflows/                 @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/.github/CODEOWNERS                 @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/.github/actions/                   @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/**/Dockerfile*                     @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/deploy/                            @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
 
 # Contracts and data (breaking changes affect other components)
-/contracts/                         @alexwfaustino @jpx2026
-**/migrations/                      @alexwfaustino @jpx2026
-/packages/metro_common/             @alexwfaustino @jpx2026
+/contracts/                         @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+**/migrations/                      @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/packages/metro_common/             @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
 
 # Services
-/apps/ticketing-service/            @alexwfaustino @jpx2026
-/simulators/payment-sim/            @alexwfaustino @jpx2026
+/apps/ticketing-service/            @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/simulators/payment-sim/            @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
 
 # Specs, steering docs and agent instructions
-/.ai/                               @alexwfaustino @jpx2026
-/AGENTS.md                          @alexwfaustino @jpx2026
+/.ai/                               @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
+/AGENTS.md                          @judigive-prog @Lostirsan @alexwfaustino @jpx2026 @Eevuskha
