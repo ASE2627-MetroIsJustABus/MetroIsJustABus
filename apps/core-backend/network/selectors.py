@@ -16,6 +16,14 @@ def active_stops() -> QuerySet[Stop]:
     return Stop.objects.filter(status=Stop.Status.ACTIVE)
 
 
+def all_lines() -> QuerySet[Line]:
+    return Line.objects.all()
+
+
+def find_line(line_id: uuid.UUID) -> Line | None:
+    return Line.objects.filter(id=line_id).first()
+
+
 def all_stops() -> QuerySet[Stop]:
     return Stop.objects.all()
 

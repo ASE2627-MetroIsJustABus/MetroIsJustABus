@@ -80,3 +80,48 @@ class StaffStopResponseSerializer(serializers.Serializer):  # type: ignore[type-
     version = serializers.IntegerField()
     createdAt = serializers.DateTimeField(source="created_at")
     updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class StaffLineCreateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    code = serializers.CharField(max_length=50)
+    name = serializers.CharField(max_length=200)
+
+    def validate_code(self, value: str) -> str:
+        return _validate_non_blank(value, "Line code")
+
+    def validate_name(self, value: str) -> str:
+        return _validate_non_blank(value, "Line name")
+
+
+class StaffLineUpdateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    code = serializers.CharField(max_length=50, required=False)
+    name = serializers.CharField(max_length=200, required=False)
+
+    def validate_code(self, value: str) -> str:
+        return _validate_non_blank(value, "Line code")
+
+    def validate_name(self, value: str) -> str:
+        return _validate_non_blank(value, "Line name")
+
+    def validate(self, attrs: dict[str, str]) -> dict[str, str]:
+        if not attrs:
+            raise serializers.ValidationError("At least one field must be provided.")
+        return attrs
+
+
+class StaffLineResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    status = serializers.ChoiceField(choices=NetworkStatus.choices)
+    version = serializers.IntegerField()
+    createdAt = serializers.DateTimeField(source="created_at")
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class StaffLinePatternUpdateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    directionLabel = serializers.CharField(max_length=100)
+    stopIds = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
+
+    def validate_directionLabel(self, value: str) -> str:
+        return _validate_non_blank(value, "Direction label")
