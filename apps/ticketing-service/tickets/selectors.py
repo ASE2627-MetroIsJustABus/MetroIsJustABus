@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from django.db.models import QuerySet
 
@@ -13,6 +14,21 @@ def get_validator(validator_id: uuid.UUID) -> Validator | None:
 def get_ticket_by_id(ticket_id: uuid.UUID) -> Ticket | None:
     """Return a ticket by its identifier, or None if it does not exist (FR-040)."""
     return Ticket.objects.filter(id=ticket_id).first()
+
+
+def count_accepted_validations(ticket: Ticket) -> int:
+    """Return the count of prior accepted validation attempts for a ticket (FR-041)."""
+    return ticket.validation_attempts.filter(result=ValidationAttempt.Result.ACCEPTED).count()
+
+
+def get_first_accepted_validation_time(ticket: Ticket) -> datetime | None:
+    """Return the earliest decided_at timestamp of prior accepted validations, or None (FR-041)."""
+    first_attempt = (
+        ticket.validation_attempts.filter(result=ValidationAttempt.Result.ACCEPTED)
+        .order_by("decided_at", "created_at")
+        .first()
+    )
+    return first_attempt.decided_at if first_attempt is not None else None
 
 
 def list_passenger_tickets(passenger_id: uuid.UUID) -> QuerySet[Ticket]:

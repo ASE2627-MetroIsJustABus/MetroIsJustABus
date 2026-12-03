@@ -1,4 +1,4 @@
-"""Validation request intake and stop derivation services (FR-040, A-05, A-13)."""
+"""Validation request intake, stop derivation, and validity evaluation services (FR-040, FR-041, A-05, A-13)."""
 
 import uuid
 from dataclasses import dataclass
@@ -11,6 +11,7 @@ from common.clock import Clock, default_clock
 from tickets import selectors
 from tickets.exceptions import ValidatorInactive, ValidatorNotFound
 from tickets.models import Ticket, ValidationAttempt, Validator
+from tickets.validity import TicketValidityContext, evaluate_ticket_validity
 
 
 @dataclass(frozen=True)
@@ -64,11 +65,20 @@ def derive_stop_id(validator: Validator) -> uuid.UUID:
     return validator.stop_id
 
 
-def evaluate_ticket_presence(ticket: Ticket | None) -> tuple[str, str | None]:
-    """Return initial intake decision based on whether the presented ticket exists."""
+def build_validity_context(ticket: Ticket | None) -> TicketValidityContext:
+    """Build a pure validity context from the ticket state, terms snapshot, and validation history."""
     if ticket is None:
-        return ValidationAttempt.Result.REJECTED, ValidationAttempt.Reason.UNKNOWN_TICKET
-    return ValidationAttempt.Result.ACCEPTED, None
+        return TicketValidityContext(exists=False)
+    return TicketValidityContext(
+        exists=True,
+        status=ticket.status,
+        terms=ticket.terms_snapshot,
+        remaining_journeys=ticket.remaining_journeys,
+        activated_at=ticket.activated_at,
+        valid_until=ticket.valid_until,
+        accepted_validation_count=selectors.count_accepted_validations(ticket),
+        first_accepted_at=selectors.get_first_accepted_validation_time(ticket),
+    )
 
 
 def record_validation_attempt(
@@ -119,8 +129,9 @@ def accept_validation_request(
     validator = require_active_validator(data.validator_id)
     stop_id = derive_stop_id(validator)
     ticket = selectors.get_ticket_by_id(data.ticket_id)
-    result, reason = evaluate_ticket_presence(ticket)
     decided_at = now or clock.now()
+    decision = evaluate_ticket_validity(build_validity_context(ticket), decided_at)
+    result, reason = decision.result, decision.reason
     attempt = record_validation_attempt(
         validator=validator,
         stop_id=stop_id,
