@@ -371,11 +371,83 @@
           "result"
         ],
         "type": "object"
+      },
+      "ValidationRequest": {
+        "properties": {
+          "ticketId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "usedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validatorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticketId",
+          "usedAt",
+          "validatorId"
+        ],
+        "type": "object"
+      },
+      "ValidationResponse": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResultEnum"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ticketId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "usedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validatorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "decidedAt",
+          "reason",
+          "result",
+          "stopId",
+          "ticketId",
+          "usedAt",
+          "validatorId"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
       "bearerAuth": {
         "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "validatorBearerAuth": {
         "scheme": "bearer",
         "type": "http"
       }
@@ -791,6 +863,92 @@
         "summary": "Retrieve passenger ticket and validation history (FR-034)",
         "tags": [
           "tickets"
+        ]
+      }
+    },
+    "/api/ticketing/v1/validations": {
+      "post": {
+        "operationId": "validations_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "validatorBearerAuth": []
+          }
+        ],
+        "summary": "Accept a ticket validation request (FR-040)",
+        "tags": [
+          "validations"
         ]
       }
     }

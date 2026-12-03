@@ -1,0 +1,31 @@
+[project]
+name = "validator-sim"
+version = "0.1.0"
+description = "Fixed entrance validator simulator calling ticketing-service validation APIs (FR-040, A-05, A-13)."
+requires-python = ">=3.13"
+dependencies = [
+  "httpx>=0.27",
+  "metro-common",
+  "pydantic-settings>=2.4",
+  "structlog>=24.1",
+]
+
+[project.scripts]
+validator-sim = "validator_sim.cli:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.10",
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["validator_sim"]
+
+[tool.uv.sources]
+metro-common = { path = "../../packages/metro_common", editable = true }

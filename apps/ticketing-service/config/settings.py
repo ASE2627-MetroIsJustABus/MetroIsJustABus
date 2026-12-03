@@ -55,6 +55,7 @@ JWT_ISSUER = env.jwt_issuer or None
 
 PAYMENT_SIM_URL = env.payment_sim_url
 PAYMENT_SIM_TOKEN = read_secret(env.payment_sim_token_file, default="") if env.payment_sim_token_file else ""
+VALIDATOR_TOKEN = read_secret(env.validator_token_file, default="") if env.validator_token_file else ""
 
 PURCHASE_LEASE_SECONDS = env.purchase_lease_seconds
 PURCHASE_RETRY_AFTER_SECONDS = env.purchase_retry_after_seconds

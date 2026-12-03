@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 PASSENGER = "passenger"
+VALIDATOR_DEVICE = "validator"
 
 
 class DenyAll(BasePermission):
@@ -19,6 +20,16 @@ class DenyAll(BasePermission):
 
 
 class IsPassenger(BasePermission):
+    """Allow only authenticated human passengers."""
+
     def has_permission(self, request: Request, view: APIView) -> bool:
         user = request.user
         return bool(user and user.is_authenticated and getattr(user, "role", None) == PASSENGER)
+
+
+class IsValidatorDevice(BasePermission):
+    """Allow only authenticated fixed validator devices or simulators (A-05, NFR-053)."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        user = request.user
+        return bool(user and user.is_authenticated and getattr(user, "role", None) == VALIDATOR_DEVICE)

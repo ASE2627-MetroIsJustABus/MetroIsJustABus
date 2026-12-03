@@ -40,3 +40,22 @@ class TicketResponseSerializer(serializers.Serializer):  # type: ignore[type-arg
     createdAt = serializers.DateTimeField(source="created_at")
     validationHistory = ValidationHistoryItemSerializer(source="validation_attempts", many=True)
     stateChanges = TicketStateChangeSerializer(source="state_changes", many=True, required=False)
+
+
+# Entrance validation request payload without line or trip identifiers (FR-040, A-13).
+class ValidationRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    ticketId = serializers.UUIDField()
+    validatorId = serializers.UUIDField()
+    usedAt = serializers.DateTimeField()
+
+
+# Validation intake response containing the derived stop and recorded decision (FR-040).
+class ValidationResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    attemptId = serializers.UUIDField(source="attempt_id")
+    result = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])
+    reason = serializers.CharField(allow_null=True)
+    ticketId = serializers.UUIDField(source="ticket_id")
+    validatorId = serializers.UUIDField(source="validator_id")
+    stopId = serializers.UUIDField(source="stop_id")
+    usedAt = serializers.DateTimeField(source="used_at")
+    decidedAt = serializers.DateTimeField(source="decided_at")
