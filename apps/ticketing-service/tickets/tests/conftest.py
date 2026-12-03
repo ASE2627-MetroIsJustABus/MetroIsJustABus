@@ -10,6 +10,7 @@ from django.conf import LazySettings
 from rest_framework.test import APIClient
 
 from ticket_types.models import TicketType
+from tickets.models import Validator
 
 
 @pytest.fixture(scope="session")
@@ -85,4 +86,23 @@ def period_ticket_type() -> TicketType:
         price_cents=600,
         currency="EUR",
         terms={"period_minutes": 1440},
+    )
+
+
+@pytest.fixture
+def validator_client(settings: LazySettings) -> APIClient:
+    """Return an APIClient authenticated as a fixed validator device (A-05, NFR-053)."""
+    settings.VALIDATOR_TOKEN = "test-validator-device-token"
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION="Bearer test-validator-device-token")
+    return client
+
+
+@pytest.fixture
+def active_validator() -> Validator:
+    """Create an active fixed entrance validator tied to a stop (FR-040)."""
+    return Validator.objects.create(
+        stop_id=uuid.uuid4(),
+        status=Validator.Status.ACTIVE,
+        code=f"VAL-{uuid.uuid4().hex[:8]}",
     )

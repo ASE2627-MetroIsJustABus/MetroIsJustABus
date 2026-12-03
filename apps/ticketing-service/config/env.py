@@ -33,6 +33,7 @@ class Env(BaseSettings):
 
     payment_sim_url: str = "http://localhost:8001"
     payment_sim_token_file: Path | None = None
+    validator_token_file: Path | None = None
 
     purchase_lease_seconds: int = 30
     purchase_retry_after_seconds: int = 5

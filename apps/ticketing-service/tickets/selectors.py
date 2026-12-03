@@ -2,7 +2,17 @@ import uuid
 
 from django.db.models import QuerySet
 
-from tickets.models import Ticket, ValidationAttempt
+from tickets.models import Ticket, ValidationAttempt, Validator
+
+
+def get_validator(validator_id: uuid.UUID) -> Validator | None:
+    """Return a validator by its identifier, or None if it does not exist (FR-040)."""
+    return Validator.objects.filter(id=validator_id).first()
+
+
+def get_ticket_by_id(ticket_id: uuid.UUID) -> Ticket | None:
+    """Return a ticket by its identifier, or None if it does not exist (FR-040)."""
+    return Ticket.objects.filter(id=ticket_id).first()
 
 
 def list_passenger_tickets(passenger_id: uuid.UUID) -> QuerySet[Ticket]:
