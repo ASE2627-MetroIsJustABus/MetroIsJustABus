@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from network.models import Line, RoutePattern, Stop
 from network.services import set_line_pattern_stops
-from schedules.models import Schedule, ScheduleVariant, ScheduledTrip
+from schedules.models import Schedule, ScheduledTrip, ScheduleVariant
 from schedules.selectors import materialize_service_instant
 from schedules.services import (
     StopTimeSpec,
@@ -39,13 +39,11 @@ def _create_line_with_bidirectional_patterns() -> tuple[
     ]
     outbound = set_line_pattern_stops(
         line,
-        direction=RoutePattern.Direction.OUTBOUND,
         direction_label="Central -> Harbor",
         stop_ids=[s.id for s in stops],
     )
     inbound = set_line_pattern_stops(
         line,
-        direction=RoutePattern.Direction.INBOUND,
         direction_label="Harbor -> Central",
         stop_ids=[s.id for s in reversed(stops)],
     )
@@ -101,7 +99,9 @@ def _assert_trip_matches_persisted(
     assert displayed_trip["directionLabel"] == persisted_trip.pattern.direction_label
     assert displayed_trip["startTime"] == persisted_trip.start_time.strftime("%H:%M:%S")
 
-    persisted_stop_times = list(persisted_trip.stop_times.select_related("pattern_stop__stop").all())
+    persisted_stop_times = list(
+        persisted_trip.stop_times.select_related("pattern_stop__stop").order_by("pattern_stop__position", "id")
+    )
     assert len(displayed_trip["stopTimes"]) == len(persisted_stop_times)
     for displayed_st, persisted_st in zip(displayed_trip["stopTimes"], persisted_stop_times, strict=True):
         _assert_stop_time_matches_persisted(
@@ -129,7 +129,11 @@ def _assert_schedule_matches_persisted(
     assert body["variant"] is not None
     assert body["variant"]["id"] == str(variant.id)
 
-    persisted_trips = list(variant.trips.select_related("pattern").all())
+    persisted_trips = list(
+        variant.trips.filter(status=ScheduledTrip.Status.ACTIVE)
+        .select_related("pattern")
+        .order_by("start_time", "public_identifier", "id")
+    )
     assert len(body["trips"]) == len(persisted_trips)
     for displayed_trip, persisted_trip in zip(body["trips"], persisted_trips, strict=True):
         _assert_trip_matches_persisted(displayed_trip, persisted_trip, service_date=service_date)
@@ -143,17 +147,23 @@ def test_published_schedule_shows_every_trip_and_stop_time_matching_persisted_fi
     service_date = date(2026, 6, 8)  # Monday in Europe/Lisbon (UTC+1)
 
     schedule = create_schedule(
-        line,
+        line=line,
         name="Summer Service",
         valid_from=date(2026, 6, 1),
         valid_to=date(2026, 8, 31),
         variants=[
-            VariantSpec(name="Weekday", variant_type=ScheduleVariant.VariantType.WEEKLY, weekdays=[0, 1, 2, 3, 4])
+            VariantSpec(
+                code="WEEKDAYS",
+                name="Weekday",
+                condition_type=ScheduleVariant.ConditionType.WEEKLY,
+                weekdays=[1, 2, 3, 4, 5],
+            )
         ],
     )
     variant = schedule.variants.get()
 
     create_scheduled_trip(
+        schedule,
         variant,
         pattern=outbound,
         public_identifier="FR4-0800",
@@ -165,6 +175,7 @@ def test_published_schedule_shows_every_trip_and_stop_time_matching_persisted_fi
         ],
     )
     create_scheduled_trip(
+        schedule,
         variant,
         pattern=inbound,
         public_identifier="FR4-2350",
@@ -202,16 +213,22 @@ def test_unpublished_draft_revision_never_leaks_and_changed_service_updates_disp
     service_date = date(2026, 6, 9)  # Tuesday
 
     rev1 = create_schedule(
-        line,
+        line=line,
         name="Baseline Service",
         valid_from=date(2026, 6, 1),
         valid_to=date(2026, 8, 31),
         variants=[
-            VariantSpec(name="Weekday", variant_type=ScheduleVariant.VariantType.WEEKLY, weekdays=[0, 1, 2, 3, 4])
+            VariantSpec(
+                code="WEEKDAYS",
+                name="Weekday",
+                condition_type=ScheduleVariant.ConditionType.WEEKLY,
+                weekdays=[1, 2, 3, 4, 5],
+            )
         ],
     )
     rev1_variant = rev1.variants.get()
     create_scheduled_trip(
+        rev1,
         rev1_variant,
         pattern=outbound,
         public_identifier="FR4-REV1",
@@ -254,7 +271,7 @@ def test_unpublished_draft_revision_never_leaks_and_changed_service_updates_disp
     assert [t["publicIdentifier"] for t in while_draft_body["trips"]] == ["FR4-REV1"]
 
     # Publish the changed service and confirm every displayed trip/stop time matches revision 2.
-    rev2_published = publish_schedule(rev2_draft)
+    rev2_published = publish_schedule(rev2_draft, supersede_existing=True)
     after_publish = anonymous.get(f"{_line_schedule_url(line.id)}?serviceDate={service_date.isoformat()}")
     assert after_publish.status_code == 200
     after_publish_body = after_publish.json()
