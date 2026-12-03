@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from rest_framework.views import APIView
 
 PASSENGER = "passenger"
+STAFF = "staff"
 VALIDATOR_DEVICE = "validator"
 
 
@@ -25,6 +26,14 @@ class IsPassenger(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         user = request.user
         return bool(user and user.is_authenticated and getattr(user, "role", None) == PASSENGER)
+
+
+class IsStaff(BasePermission):
+    """Allow only authenticated operational staff (FR-101, A-07)."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        user = request.user
+        return bool(user and user.is_authenticated and getattr(user, "role", None) == STAFF)
 
 
 class IsValidatorDevice(BasePermission):

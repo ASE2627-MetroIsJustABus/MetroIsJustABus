@@ -38,17 +38,21 @@ This matrix defines the access rules enforced at the server boundary in `apps/co
 | `GET /api/core/v1/lines`, `GET /api/core/v1/lines/{id}/stops`, `GET /api/core/v1/stops` | `AllowAny` | Allow (`200` / `404`) | Allow (`200` / `404`) | Allow (`200` / `404`) |
 | `GET/POST /api/core/v1/staff/stops`, `GET/PATCH /api/core/v1/staff/stops/{id}`, `POST /api/core/v1/staff/stops/{id}/deactivate` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`404`/`409`) |
 | `GET/POST /api/core/v1/staff/lines`, `GET/PATCH /api/core/v1/staff/lines/{id}`, `POST /api/core/v1/staff/lines/{id}/deactivate`, `GET/PUT /api/core/v1/staff/lines/{id}/patterns` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`) |
+| `GET/POST /api/core/v1/staff/holidays`, `GET/PATCH /api/core/v1/staff/holidays/{id}`, `POST /api/core/v1/staff/holidays/{id}/deactivate` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`) |
+| `GET/POST /api/core/v1/staff/schedules`, `GET/PATCH /api/core/v1/staff/schedules/{id}`, `POST /api/core/v1/staff/schedules/{id}/publish\|retire\|revise`, `GET /api/core/v1/staff/lines/{id}/schedule-resolution` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`) |
+| `POST /api/core/v1/staff/schedules/{id}/variants`, `PATCH /variants/{vid}`, `POST /variants/{vid}/deactivate`, `GET/POST /variants/{vid}/trips`, `GET/PATCH /trips/{tid}`, `POST /trips/{tid}/deactivate` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`) |
 | `GET /api/core/v1/disruptions`, `GET /api/core/v1/disruptions/{id}` | `AllowAny` | Allow (`200` / `400` / `404`) | Allow (`200` / `400` / `404`) | Allow (`200` / `400` / `404`) |
 | `GET/POST /api/core/v1/staff/disruptions`, `GET/PATCH /api/core/v1/staff/disruptions/{id}`, `POST /api/core/v1/staff/disruptions/{id}/extend`, `POST /api/core/v1/staff/disruptions/{id}/close`, `GET /api/core/v1/staff/disruptions/{id}/history` | `IsStaff` | `401 NOT_AUTHENTICATED` | `403 PERMISSION_DENIED` | Allow (`200`/`201`/`400`/`404`/`409`/`422`) |
 
 ### 3.2 Implemented Downstream Service Operations (`ticketing-service`, `notification-service`)
 
-All downstream services decode RS256 JWTs issued by `core-backend` (`sub`, `role`, `exp`, `iss`) and enforce the same `DenyAll` / `IsPassenger` / `IsStaff` permission model:
+All downstream services decode RS256 JWTs issued by `core-backend` (`sub`, `role`, `exp`, `iss`) and enforce the same `DenyAll` / `IsPassenger` / `IsStaff` permission model (with `IsStaff` defined in both services ready for `FR-080`–`FR-082` and staff operations):
 
 | Service & Operations | Permission Class | `visitor` | `passenger` | `staff` |
 |---|---|---|---|---|
 | `ticketing`: `GET /api/ticketing/v1/ticket-types` | `AllowAny` | Allow (`200`) | Allow (`200`) | Allow (`200`) |
-| `ticketing`: `POST /api/ticketing/v1/purchases`, `GET /api/ticketing/v1/purchases/{id}` | `IsPassenger` | `401` | Allow (owner-isolated) | `403 PERMISSION_DENIED` |
+| `ticketing`: `POST /api/ticketing/v1/purchases`, `GET /api/ticketing/v1/purchases/{id}`, `GET /api/ticketing/v1/tickets`, `GET /api/ticketing/v1/tickets/{id}` | `IsPassenger` | `401` | Allow (owner-isolated) | `403 PERMISSION_DENIED` |
+| `ticketing`: `POST /api/ticketing/v1/validations` | `IsValidatorDevice` | `401` | `401` (validator token only) | `401` (validator token only) |
 | `notifications`: `GET/POST /api/notifications/v1/subscriptions`, `PATCH/DELETE /subscriptions/{id}` | `IsPassenger` | `401` | Allow (owner-isolated) | `403 PERMISSION_DENIED` |
 | `notifications`: `GET/PUT /api/notifications/v1/preferences`, `PUT/PATCH /preferences/{channel}` | `IsPassenger` | `401` | Allow (owner-isolated) | `403 PERMISSION_DENIED` |
 | `notifications`: `GET /api/notifications/v1/inbox`, `POST/PATCH /inbox/{id}/read`, `POST /inbox/read-all` | `IsPassenger` | `401` | Allow (owner-isolated) | `403 PERMISSION_DENIED` |
