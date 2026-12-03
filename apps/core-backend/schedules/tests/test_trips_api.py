@@ -368,3 +368,87 @@ def test_openapi_schema_includes_trip_schedule_and_departure_endpoints() -> None
     assert "201" in schema["paths"][trips_path]["post"]["responses"]
     assert "200" in schema["paths"]["/api/core/v1/lines/{line_id}/schedule"]["get"]["responses"]
     assert "200" in schema["paths"]["/api/core/v1/stops/{stop_id}/departures"]["get"]["responses"]
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-074")
+def test_trip_edit_and_inactive_stop_rejections_preserve_persisted_state() -> None:
+    """Verify invalid trip updates and inactive stop references fail atomically without partial writes."""
+    _, pattern, stops, ps_ids, schedule_id, variant_id = _create_draft_schedule_with_pattern()
+    staff = _signed_in_client(email="staff-trips-rollback@example.com", role=RoleAssignment.Role.STAFF)
+    trips_url = _staff_trips_url(schedule_id, variant_id)
+
+    valid_payload = {
+        "patternId": str(pattern.id),
+        "publicIdentifier": "T-ORIG",
+        "startTime": "08:00:00",
+        "stopTimes": [
+            {"patternStopId": str(ps_ids[0]), "arrivalOffsetMinutes": 0, "departureOffsetMinutes": 0},
+            {"patternStopId": str(ps_ids[1]), "arrivalOffsetMinutes": 10, "departureOffsetMinutes": 11},
+            {"patternStopId": str(ps_ids[2]), "arrivalOffsetMinutes": 20, "departureOffsetMinutes": 20},
+        ],
+    }
+    create_resp = staff.post(trips_url, valid_payload, format="json")
+    assert create_resp.status_code == 201
+    trip = ScheduledTrip.objects.get(id=uuid.UUID(create_resp.json()["id"]))
+    initial_version = trip.version
+
+    # PATCH with unordered stop times is rejected and leaves persisted trip & stop times intact.
+    bad_patch = staff.patch(
+        _staff_trip_detail_url(schedule_id, variant_id, trip.id),
+        {
+            "startTime": "08:30:00",
+            "stopTimes": [
+                {"patternStopId": str(ps_ids[0]), "arrivalOffsetMinutes": 0, "departureOffsetMinutes": 5},
+                {"patternStopId": str(ps_ids[1]), "arrivalOffsetMinutes": 15, "departureOffsetMinutes": 15},
+                {"patternStopId": str(ps_ids[2]), "arrivalOffsetMinutes": 12, "departureOffsetMinutes": 12},
+            ],
+        },
+        format="json",
+    )
+    assert bad_patch.status_code == 422
+    assert bad_patch.json()["error"]["code"] == "INVALID_STOP_TIME_ORDER"
+    trip.refresh_from_db()
+    assert trip.version == initial_version
+    assert trip.start_time == time(8, 0)
+    persisted_offsets = list(
+        StopTime.objects.filter(scheduled_trip=trip)
+        .order_by("pattern_stop__position")
+        .values_list("arrival_offset_minutes", "departure_offset_minutes")
+    )
+    assert persisted_offsets == [(0, 0), (10, 11), (20, 20)]
+
+    # Deactivate a stop referenced by the pattern; creating, editing, and publishing must all reject cleanly.
+    deactivate_stop(stops[1])
+
+    inactive_create = staff.post(
+        trips_url,
+        {
+            "patternId": str(pattern.id),
+            "publicIdentifier": "T-INACTIVE",
+            "startTime": "09:00:00",
+            "stopTimes": valid_payload["stopTimes"],
+        },
+        format="json",
+    )
+    assert inactive_create.status_code == 422
+    assert inactive_create.json()["error"]["code"] == "INACTIVE_NETWORK_REFERENCE"
+    assert ScheduledTrip.objects.filter(variant_id=variant_id).count() == 1
+
+    inactive_patch = staff.patch(
+        _staff_trip_detail_url(schedule_id, variant_id, trip.id),
+        {"startTime": "08:15:00"},
+        format="json",
+    )
+    assert inactive_patch.status_code == 422
+    assert inactive_patch.json()["error"]["code"] == "INACTIVE_NETWORK_REFERENCE"
+    trip.refresh_from_db()
+    assert trip.version == initial_version
+    assert trip.start_time == time(8, 0)
+
+    pub_blocked = staff.post(_staff_schedule_publish_url(schedule_id), {}, format="json")
+    assert pub_blocked.status_code == 422
+    assert pub_blocked.json()["error"]["code"] == "INACTIVE_NETWORK_REFERENCE"
+    schedule = Schedule.objects.get(id=schedule_id)
+    assert schedule.status == Schedule.Status.DRAFT
+    assert schedule.published_at is None
