@@ -1,10 +1,45 @@
 import uuid
+from collections.abc import Iterator
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from django.urls import URLPattern, URLResolver, get_resolver
 
 from common.auth import AuthenticatedUser, AuthenticatedValidatorDevice
 from common.permissions import DenyAll, IsPassenger, IsStaff, IsValidatorDevice
+
+
+def _iter_url_routes(patterns: list[Any], prefix: str = "") -> Iterator[tuple[str, Any]]:
+    """Recursively yield `(route_pattern, callback)` pairs for all Django URL patterns."""
+    for entry in patterns:
+        if isinstance(entry, URLResolver):
+            yield from _iter_url_routes(entry.url_patterns, f"{prefix}{entry.pattern}")
+        elif isinstance(entry, URLPattern):
+            yield f"{prefix}{entry.pattern}", entry.callback
+
+
+@pytest.mark.unit
+@pytest.mark.req("FR-102")
+def test_all_private_ticketing_routes_declare_is_passenger_permission() -> None:
+    """Ensure every passenger-private ticket and purchase route enforces `IsPassenger`."""
+    private_prefixes = ("api/ticketing/v1/tickets", "api/ticketing/v1/purchases")
+    discovered: dict[str, type[Any]] = {}
+    for route, callback in _iter_url_routes(get_resolver().url_patterns):
+        if route.startswith(private_prefixes):
+            discovered[route] = getattr(callback, "view_class", None)
+
+    assert set(discovered.keys()) == {
+        "api/ticketing/v1/tickets",
+        "api/ticketing/v1/tickets/<uuid:ticket_id>",
+        "api/ticketing/v1/purchases",
+        "api/ticketing/v1/purchases/<uuid:purchase_id>",
+    }
+    for route, view_class in discovered.items():
+        assert view_class is not None
+        assert list(getattr(view_class, "permission_classes", [])) == [IsPassenger], (
+            f"Route {route} must enforce IsPassenger."
+        )
 
 
 @pytest.mark.unit

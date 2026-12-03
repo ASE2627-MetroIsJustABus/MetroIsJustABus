@@ -46,7 +46,7 @@ This matrix defines the access rules enforced at the server boundary in `apps/co
 
 ### 3.2 Implemented Downstream Service Operations (`ticketing-service`, `notification-service`)
 
-All downstream services decode RS256 JWTs issued by `core-backend` (`sub`, `role`, `exp`, `iss`) and enforce the same `DenyAll` / `IsPassenger` / `IsStaff` permission model (with `IsStaff` defined in both services ready for `FR-080`–`FR-082` and staff operations):
+All downstream services decode RS256 JWTs issued by `core-backend` (`sub`, `role`, `exp`, `iss`) and enforce the same `DenyAll` / `IsPassenger` / `IsStaff` permission model (with `IsStaff` defined in both services ready for `FR-080`–`FR-082` and staff operations). Every `IsPassenger` endpoint scopes reads and mutations strictly by `request.user.id` (`FR-102`) and ignores any client-supplied passenger identifiers:
 
 | Service & Operations | Permission Class | `visitor` | `passenger` | `staff` |
 |---|---|---|---|---|
