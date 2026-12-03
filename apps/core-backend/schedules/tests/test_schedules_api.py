@@ -553,3 +553,82 @@ def test_openapi_schema_includes_schedule_endpoints_without_warnings() -> None:
     assert "201" in schema["paths"][STAFF_SCHEDULES_URL]["post"]["responses"]
     assert "200" in schema["paths"]["/api/core/v1/staff/schedules/{schedule_id}/publish"]["post"]["responses"]
     assert "200" in schema["paths"]["/api/core/v1/staff/lines/{line_id}/schedule-resolution"]["get"]["responses"]
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-074")
+def test_schedule_edit_rollbacks_leave_no_partial_or_inconsistent_variants() -> None:
+    """Verify invalid variant creation, PATCH overlap, and reactivation leave persisted data intact."""
+    staff = _signed_in_client(email="staff-fr074-rollback@example.com", role=RoleAssignment.Role.STAFF)
+    line = Line.objects.create(code="L-ROLLBACK", name="Rollback Line")
+
+    # Creating a schedule with overlapping inline variants rolls back the entire schedule.
+    bad_create = staff.post(
+        STAFF_SCHEDULES_URL,
+        {
+            "lineId": str(line.id),
+            "name": "Atomic Rollback",
+            "variants": [
+                {"code": "WK-A", "name": "Mon-Wed", "conditionType": "WEEKLY", "weekdays": [1, 2, 3]},
+                {"code": "WK-B", "name": "Wed-Fri", "conditionType": "WEEKLY", "weekdays": [3, 4, 5]},
+            ],
+        },
+        format="json",
+    )
+    assert bad_create.status_code == 422
+    assert bad_create.json()["error"]["code"] == "SCHEDULE_VARIANT_OVERLAP"
+    assert Schedule.objects.filter(line=line).count() == 0
+    assert ScheduleVariant.objects.filter(schedule__line=line).count() == 0
+
+    # Create a valid draft schedule with two disjoint WEEKLY variants.
+    draft_resp = staff.post(
+        STAFF_SCHEDULES_URL,
+        {
+            "lineId": str(line.id),
+            "name": "Valid Draft",
+            "variants": [
+                {"code": "WK-MON", "name": "Mon-Tue", "conditionType": "WEEKLY", "weekdays": [1, 2]},
+                {"code": "WK-THU", "name": "Thu-Fri", "conditionType": "WEEKLY", "weekdays": [4, 5]},
+            ],
+        },
+        format="json",
+    )
+    assert draft_resp.status_code == 201
+    draft_id = uuid.UUID(draft_resp.json()["id"])
+    thu_variant = ScheduleVariant.objects.get(schedule_id=draft_id, code="WK-THU")
+    initial_schedule_version = Schedule.objects.get(id=draft_id).version
+    initial_variant_version = thu_variant.version
+
+    # PATCHing WK-THU to overlap WK-MON is rejected and preserves persisted weekdays/versions.
+    overlap_patch = staff.patch(
+        _staff_schedule_variant_url(draft_id, thu_variant.id),
+        {"weekdays": [2, 4, 5]},
+        format="json",
+    )
+    assert overlap_patch.status_code == 422
+    assert overlap_patch.json()["error"]["code"] == "SCHEDULE_VARIANT_OVERLAP"
+    thu_variant.refresh_from_db()
+    assert thu_variant.weekdays == [4, 5]
+    assert thu_variant.version == initial_variant_version
+    assert Schedule.objects.get(id=draft_id).version == initial_schedule_version
+
+    # Deactivate WK-THU, add WK-ALL covering Thursday, then verify reactivating WK-THU is rejected.
+    deact_resp = staff.post(_staff_schedule_variant_deactivate_url(draft_id, thu_variant.id), {}, format="json")
+    assert deact_resp.status_code == 200
+    assert (
+        staff.post(
+            _staff_schedule_variants_url(draft_id),
+            {"code": "WK-ALL", "name": "Wed-Sun", "conditionType": "WEEKLY", "weekdays": [3, 4, 5, 6, 7]},
+            format="json",
+        ).status_code
+        == 201
+    )
+    reactivate_overlap = staff.patch(
+        _staff_schedule_variant_url(draft_id, thu_variant.id),
+        {"status": "ACTIVE"},
+        format="json",
+    )
+    assert reactivate_overlap.status_code == 422
+    assert reactivate_overlap.json()["error"]["code"] == "SCHEDULE_VARIANT_OVERLAP"
+    thu_variant.refresh_from_db()
+    assert thu_variant.status == ScheduleVariant.Status.INACTIVE
