@@ -1,11 +1,13 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from rest_framework.test import APIClient
 
+from common.clock import Clock
 from purchases.models import Purchase
 from ticket_types.models import TicketType
+from tickets import services
 from tickets.models import Ticket, ValidationAttempt, Validator
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -13,15 +15,25 @@ pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 VALIDATIONS_URL = "/api/ticketing/v1/validations"
 
 
-def _create_issued_ticket(passenger_id: uuid.UUID, ticket_type: TicketType) -> Ticket:
-    """Create a minimal issued ticket for validation intake tests."""
+def _create_issued_ticket(
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+    *,
+    status: str = Ticket.Status.ISSUED,
+    remaining_journeys: int | None = None,
+    activated_at: datetime | None = None,
+    valid_until: datetime | None = None,
+    terms_snapshot: dict[str, object] | None = None,
+) -> Ticket:
+    """Create a ticket for validation intake and validity tests."""
     now = datetime.now(UTC)
+    snapshot = ticket_type.terms if terms_snapshot is None else terms_snapshot
     purchase = Purchase.objects.create(
         passenger_id=passenger_id,
         idempotency_key=uuid.uuid4(),
         request_fingerprint="validation-test-fp",
         ticket_type=ticket_type,
-        terms_snapshot=ticket_type.terms,
+        terms_snapshot=snapshot,
         price_cents=ticket_type.price_cents,
         currency=ticket_type.currency,
         payment_method_token="tok_test",
@@ -40,8 +52,11 @@ def _create_issued_ticket(passenger_id: uuid.UUID, ticket_type: TicketType) -> T
         terms_snapshot=purchase.terms_snapshot,
         price_cents=purchase.price_cents,
         currency=purchase.currency,
-        status=Ticket.Status.ISSUED,
+        status=status,
         issued_at=now,
+        remaining_journeys=remaining_journeys,
+        activated_at=activated_at,
+        valid_until=valid_until,
     )
 
 
@@ -203,3 +218,177 @@ def test_validation_requires_validator_device_token(
 
     wrong_actor = passenger.post(VALIDATIONS_URL, data=payload, format="json")
     assert wrong_actor.status_code == 401
+
+
+class _FixedClock(Clock):
+    """Deterministic clock for FR-041 time-boundary tests."""
+
+    def __init__(self, fixed_now: datetime) -> None:
+        self._fixed_now = fixed_now
+
+    def now(self) -> datetime:
+        return self._fixed_now
+
+
+@pytest.mark.req("FR-041")
+def test_reject_cancelled_ticket_even_with_remaining_journeys(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    ticket = _create_issued_ticket(passenger_id, ticket_type, status=Ticket.Status.CANCELLED)
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime.now(UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "REJECTED"
+    assert body["reason"] == "CANCELLED"
+
+
+@pytest.mark.req("FR-041")
+def test_reject_used_up_ticket_with_no_journeys_left(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    ticket = _create_issued_ticket(
+        passenger_id,
+        ticket_type,
+        status=Ticket.Status.USED_UP,
+        remaining_journeys=0,
+    )
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime.now(UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "REJECTED"
+    assert body["reason"] == "NO_JOURNEYS_LEFT"
+
+
+@pytest.mark.req("FR-041")
+def test_reject_single_journey_ticket_when_prior_accepted_validation_exists(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+) -> None:
+    single_type = TicketType.objects.create(
+        code=f"SINGLE-{uuid.uuid4().hex[:6]}",
+        name="Single Journey",
+        description="One journey on any line.",
+        price_cents=150,
+        currency="EUR",
+        terms={"journeys": 1},
+    )
+    ticket = _create_issued_ticket(passenger_id, single_type, status=Ticket.Status.ACTIVE)
+    ValidationAttempt.objects.create(
+        validator=active_validator,
+        stop_id=active_validator.stop_id,
+        presented_ticket_id=ticket.id,
+        ticket=ticket,
+        result=ValidationAttempt.Result.ACCEPTED,
+        decided_at=datetime.now(UTC) - timedelta(minutes=5),
+    )
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime.now(UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "REJECTED"
+    assert body["reason"] == "NO_JOURNEYS_LEFT"
+
+
+@pytest.mark.req("FR-041")
+def test_period_pass_accepts_within_window_and_rejects_at_expiry_boundary(
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    period_ticket_type: TicketType,
+) -> None:
+    activated_at = datetime(2026, 11, 20, 8, 0, 0, tzinfo=UTC)
+    ticket = _create_issued_ticket(
+        passenger_id,
+        period_ticket_type,
+        status=Ticket.Status.ACTIVE,
+        activated_at=activated_at,
+        valid_until=activated_at + timedelta(hours=24),
+    )
+
+    within_window = services.accept_validation_request(
+        services.ValidationInput(
+            ticket_id=ticket.id,
+            validator_id=active_validator.id,
+            used_at=activated_at + timedelta(hours=10),
+        ),
+        clock=_FixedClock(activated_at + timedelta(hours=10)),
+    )
+    assert within_window.result == "ACCEPTED"
+    assert within_window.reason is None
+
+    # Device time is 2 hours behind, but authoritative server clock is at exact expiry boundary.
+    at_expiry = services.accept_validation_request(
+        services.ValidationInput(
+            ticket_id=ticket.id,
+            validator_id=active_validator.id,
+            used_at=activated_at + timedelta(hours=22),
+        ),
+        clock=_FixedClock(activated_at + timedelta(hours=24)),
+    )
+    assert at_expiry.result == "REJECTED"
+    assert at_expiry.reason == "EXPIRED"
+    assert at_expiry.decided_at == activated_at + timedelta(hours=24)
+
+
+@pytest.mark.req("FR-041")
+def test_accept_valid_ticket_at_different_entrance_stop_without_line_context(
+    validator_client: APIClient,
+    passenger_id: uuid.UUID,
+    period_ticket_type: TicketType,
+) -> None:
+    other_stop_validator = Validator.objects.create(
+        stop_id=uuid.uuid4(),
+        status=Validator.Status.ACTIVE,
+        code=f"VAL-STOP2-{uuid.uuid4().hex[:6]}",
+    )
+    ticket = _create_issued_ticket(passenger_id, period_ticket_type, status=Ticket.Status.ISSUED)
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(other_stop_validator.id),
+            "usedAt": datetime.now(UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "ACCEPTED"
+    assert body["stopId"] == str(other_stop_validator.stop_id)
