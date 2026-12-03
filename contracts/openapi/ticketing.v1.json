@@ -409,7 +409,7 @@
             "type": "string"
           },
           "result": {
-            "": "#/components/schemas/ResultEnum"
+            "$ref": "#/components/schemas/ResultEnum"
           },
           "stopId": {
             "format": "uuid",
@@ -444,6 +444,10 @@
     "securitySchemes": {
       "bearerAuth": {
         "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "validatorBearerAuth": {
         "scheme": "bearer",
         "type": "http"
       }
@@ -864,13 +868,12 @@
     },
     "/api/ticketing/v1/validations": {
       "post": {
-        "description": "Validate the request payload, derive the stop from the validator, and record the attempt.",
-        "operationId": "api_ticketing_v1_validations_create",
+        "operationId": "validations_create",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "": "#/components/schemas/ValidationRequest"
+                "$ref": "#/components/schemas/ValidationRequest"
               }
             }
           },
@@ -881,7 +884,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ValidationResponse"
+                  "$ref": "#/components/schemas/ValidationResponse"
                 }
               }
             },
@@ -891,7 +894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -901,7 +904,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -911,7 +914,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -921,7 +924,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -931,13 +934,18 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
             "description": ""
           }
         },
+        "security": [
+          {
+            "validatorBearerAuth": []
+          }
+        ],
         "summary": "Accept a ticket validation request (FR-040)",
         "tags": [
           "validations"

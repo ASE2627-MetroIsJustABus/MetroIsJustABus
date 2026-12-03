@@ -29,14 +29,18 @@ def build_parser() -> argparse.ArgumentParser:
     validate_cmd.add_argument("--validator-id", required=True)
     validate_cmd.add_argument("--used-at", default=None)
 
-    scenario_cmd = subparsers.add_parser("run-scenario", help="Run valid, unknown-ticket, and unknown-validator checks.")
+    scenario_cmd = subparsers.add_parser(
+        "run-scenario", help="Run valid, unknown-ticket, and unknown-validator checks."
+    )
     scenario_cmd.add_argument("--ticket-id", required=True)
     scenario_cmd.add_argument("--validator-id", required=True)
 
     return parser
 
 
-def resolve_token(args: argparse.Namespace, settings: ValidatorSimulatorSettings, parser: argparse.ArgumentParser) -> str:
+def resolve_token(
+    args: argparse.Namespace, settings: ValidatorSimulatorSettings, parser: argparse.ArgumentParser
+) -> str:
     """Resolve the validator bearer token or fail with a clear CLI error."""
     token = args.token or settings.resolve_token()
     if not token:

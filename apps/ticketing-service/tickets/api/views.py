@@ -60,9 +60,8 @@ class TicketDetailView(APIView):
         return Response(serializer.data)
 
 
+# Accept entrance validation requests from fixed validators (FR-040, A-05, A-13).
 class ValidationCreateView(APIView):
-    """Accept entrance validation requests from fixed validators (FR-040, A-05, A-13)."""
-
     authentication_classes = [ValidatorTokenAuthentication]
     permission_classes = [IsValidatorDevice]
 
@@ -79,7 +78,7 @@ class ValidationCreateView(APIView):
         },
     )
     def post(self, request: Request) -> Response:
-        """Validate the request payload, derive the stop from the validator, and record the attempt."""
+        # Validate the request payload, derive the stop from the validator, and record the attempt.
         serializer = ValidationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

@@ -7,7 +7,7 @@ from typing import Any
 
 from django.db import transaction
 
-from common import clock
+from common.clock import Clock, default_clock
 from tickets import selectors
 from tickets.exceptions import ValidatorInactive, ValidatorNotFound
 from tickets.models import Ticket, ValidationAttempt, Validator
@@ -109,7 +109,12 @@ def record_validation_attempt(
 
 
 @transaction.atomic
-def accept_validation_request(data: ValidationInput, *, now: datetime | None = None) -> ValidationOutcome:
+def accept_validation_request(
+    data: ValidationInput,
+    *,
+    now: datetime | None = None,
+    clock: Clock = default_clock,
+) -> ValidationOutcome:
     """Accept an entrance validation request, derive the stop, and record the attempt."""
     validator = require_active_validator(data.validator_id)
     stop_id = derive_stop_id(validator)
