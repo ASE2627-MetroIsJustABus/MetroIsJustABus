@@ -208,6 +208,7 @@ def _serialize_stop_time_for_date(
     *,
     service_date: date,
 ) -> dict[str, Any]:
+    """Serialize one stop time of a trip materialized for service_date (FR-004, FR-073)."""
     arr_utc, arr_local, arr_day = materialize_service_instant(
         service_date,
         trip.start_time,
@@ -236,25 +237,29 @@ def _serialize_stop_time_for_date(
     }
 
 
+def _serialize_trip_for_date(trip: ScheduledTrip, *, service_date: date) -> dict[str, Any]:
+    """Serialize one scheduled trip with its ordered materialized stop times for service_date (FR-004)."""
+    return {
+        "id": str(trip.id),
+        "publicIdentifier": trip.public_identifier,
+        "patternId": str(trip.pattern_id),
+        "directionLabel": trip.pattern.direction_label,
+        "startTime": trip.start_time.strftime("%H:%M:%S"),
+        "stopTimes": [
+            _serialize_stop_time_for_date(trip, st, service_date=service_date)
+            for st in trip.stop_times.all()
+        ],
+    }
+
+
 def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
-    """Return resolved published schedule, A-01 variant, and dated trips/stop times for a line (FR-073, A-01)."""
+    """Return resolved published schedule, A-01 variant, and dated trips/stop times for a line (FR-004, FR-073)."""
     schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
-    trips_payload: list[dict[str, Any]] = []
-    if variant is not None:
-        for trip in variant.trips.all():
-            trips_payload.append(
-                {
-                    "id": str(trip.id),
-                    "publicIdentifier": trip.public_identifier,
-                    "patternId": str(trip.pattern_id),
-                    "directionLabel": trip.pattern.direction_label,
-                    "startTime": trip.start_time.strftime("%H:%M:%S"),
-                    "stopTimes": [
-                        _serialize_stop_time_for_date(trip, st, service_date=service_date)
-                        for st in trip.stop_times.all()
-                    ],
-                }
-            )
+    trips_payload = (
+        [_serialize_trip_for_date(trip, service_date=service_date) for trip in variant.trips.all()]
+        if variant is not None
+        else []
+    )
     return {
         "lineId": str(line.id),
         "lineCode": line.code,
