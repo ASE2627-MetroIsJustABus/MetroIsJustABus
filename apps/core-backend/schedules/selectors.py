@@ -92,6 +92,7 @@ def find_pattern(pattern_id: uuid.UUID) -> RoutePattern | None:
 
 
 def schedule_covers_date(schedule: Schedule, service_date: date) -> bool:
+    """Return True when service_date falls within the schedule's inclusive validity window."""
     if schedule.valid_from is not None and service_date < schedule.valid_from:
         return False
     if schedule.valid_to is not None and service_date > schedule.valid_to:
@@ -100,6 +101,7 @@ def schedule_covers_date(schedule: Schedule, service_date: date) -> bool:
 
 
 def _match_special_date(variants: list[ScheduleVariant], service_date: date) -> ScheduleVariant | None:
+    """Return the active SPECIAL_DATE variant whose inclusive date range covers service_date."""
     for variant in variants:
         if variant.condition_type != ScheduleVariant.ConditionType.SPECIAL_DATE:
             continue
@@ -115,6 +117,7 @@ def _match_holiday(
     *,
     is_calendar_holiday: bool,
 ) -> ScheduleVariant | None:
+    """Return the active HOLIDAY variant matching an explicit date or an active calendar holiday."""
     iso_date = service_date.isoformat()
     holiday_variants = [v for v in variants if v.condition_type == ScheduleVariant.ConditionType.HOLIDAY]
     for variant in holiday_variants:
@@ -129,6 +132,7 @@ def _match_holiday(
 
 
 def _match_weekly(variants: list[ScheduleVariant], service_date: date) -> ScheduleVariant | None:
+    """Return the active WEEKLY variant matching service_date's ISO weekday (1=Mon .. 7=Sun)."""
     iso_weekday = service_date.isoweekday()
     for variant in variants:
         if variant.condition_type == ScheduleVariant.ConditionType.WEEKLY and iso_weekday in variant.weekdays:
@@ -141,7 +145,7 @@ def resolve_schedule_and_variant(
     *,
     service_date: date,
 ) -> tuple[Schedule | None, ScheduleVariant | None]:
-    """Resolve published schedule and single winning variant for a line and service date (FR-072, A-01).
+    """Resolve published schedule and single winning variant for a line and service date (FR-006, FR-072, A-01).
 
     Precedence strictly follows A-01: SPECIAL_DATE > HOLIDAY > WEEKLY, with no fallback invention.
     """
@@ -177,6 +181,7 @@ def resolve_schedule_and_variant(
 
 
 def resolve_service_date(value: date | None, *, clock: Clock = default_clock) -> date:
+    """Return value when provided, otherwise the current local service date in OPERATING_TIMEZONE."""
     if value is not None:
         return value
     return operating_today(clock)
