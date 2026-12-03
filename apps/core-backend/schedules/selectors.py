@@ -246,8 +246,7 @@ def _serialize_trip_for_date(trip: ScheduledTrip, *, service_date: date) -> dict
         "directionLabel": trip.pattern.direction_label,
         "startTime": trip.start_time.strftime("%H:%M:%S"),
         "stopTimes": [
-            _serialize_stop_time_for_date(trip, st, service_date=service_date)
-            for st in trip.stop_times.all()
+            _serialize_stop_time_for_date(trip, st, service_date=service_date) for st in trip.stop_times.all()
         ],
     }
 
