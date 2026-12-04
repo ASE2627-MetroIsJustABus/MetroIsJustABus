@@ -16,7 +16,20 @@ from tickets.api.serializers import (
     ValidationRequestSerializer,
     ValidationResponseSerializer,
 )
-from tickets.exceptions import TicketNotFound
+from tickets.exceptions import TicketNotFound, ValidationIdempotencyKeyInvalid
+
+IDEMPOTENCY_HEADER = "Idempotency-Key"
+
+
+def extract_optional_idempotency_key(request: Request) -> uuid.UUID | None:
+    """Parse the optional Idempotency-Key UUID header from a validation request (FR-045)."""
+    raw = request.headers.get(IDEMPOTENCY_HEADER)
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(raw)
+    except ValueError as exc:
+        raise ValidationIdempotencyKeyInvalid() from exc
 
 
 class TicketPagination(LimitCursorPagination):
@@ -79,6 +92,7 @@ class ValidationCreateView(APIView):
     )
     def post(self, request: Request) -> Response:
         # Validate the request payload, derive the stop from the validator, and record the attempt.
+        idempotency_key = extract_optional_idempotency_key(request)
         serializer = ValidationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -87,6 +101,7 @@ class ValidationCreateView(APIView):
                 ticket_id=data["ticketId"],
                 validator_id=data["validatorId"],
                 used_at=data["usedAt"],
+                idempotency_key=idempotency_key,
             )
         )
         return Response(ValidationResponseSerializer(outcome).data, status=200)

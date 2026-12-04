@@ -99,6 +99,13 @@ class ValidationAttempt(BaseModel):
     class Meta:
         db_table = "validation_attempts"
         ordering = ["-decided_at", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["validator", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="uq_validation_attempts_validator_idempotency_key",
+            ),
+        ]
 
 
 class TicketStateChange(BaseModel):
