@@ -111,3 +111,67 @@ def list_failed_validations(
     if until is not None:
         qs = qs.filter(decided_at__lt=until)
     return qs
+
+
+def _apply_period_filter(
+    qs: QuerySet[ValidationAttempt],
+    *,
+    start: datetime | None,
+    end: datetime | None,
+) -> QuerySet[ValidationAttempt]:
+    """Filter validation attempts to the half-open [start, end) period (FR-082)."""
+    if start is not None:
+        qs = qs.filter(decided_at__gte=start)
+    if end is not None:
+        qs = qs.filter(decided_at__lt=end)
+    return qs
+
+
+def _apply_location_filter(
+    qs: QuerySet[ValidationAttempt],
+    *,
+    stop_id: uuid.UUID | None,
+    validator_id: uuid.UUID | None,
+) -> QuerySet[ValidationAttempt]:
+    """Filter validation attempts by derived stop or validator device (FR-082)."""
+    if stop_id is not None:
+        qs = qs.filter(stop_id=stop_id)
+    if validator_id is not None:
+        qs = qs.filter(validator_id=validator_id)
+    return qs
+
+
+def _apply_ticket_type_filter(
+    qs: QuerySet[ValidationAttempt],
+    *,
+    ticket_type_id: uuid.UUID | None,
+    ticket_type_code: str | None,
+) -> QuerySet[ValidationAttempt]:
+    """Filter validation attempts by the associated ticket's type ID or code (FR-082)."""
+    if ticket_type_id is not None:
+        qs = qs.filter(ticket__ticket_type_id=ticket_type_id)
+    if ticket_type_code is not None:
+        qs = qs.filter(ticket__ticket_type__code=ticket_type_code)
+    return qs
+
+
+def list_validation_activity(
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    stop_id: uuid.UUID | None = None,
+    validator_id: uuid.UUID | None = None,
+    ticket_type_id: uuid.UUID | None = None,
+    ticket_type_code: str | None = None,
+    result: str | None = None,
+) -> QuerySet[ValidationAttempt]:
+    """Query ticket usage and validation activity by period, stop/validator, ticket type, and result (FR-082)."""
+    qs = ValidationAttempt.objects.select_related("validator", "ticket", "ticket__ticket_type").order_by(
+        "-decided_at", "-created_at"
+    )
+    qs = _apply_period_filter(qs, start=start, end=end)
+    qs = _apply_location_filter(qs, stop_id=stop_id, validator_id=validator_id)
+    qs = _apply_ticket_type_filter(qs, ticket_type_id=ticket_type_id, ticket_type_code=ticket_type_code)
+    if result is not None:
+        qs = qs.filter(result=result)
+    return qs

@@ -501,6 +501,102 @@ def summarize_failed_validations(
     return dict(counts)
 
 
+@dataclass(frozen=True)
+class ValidationActivityFilter:
+    """Filter criteria for staff ticket usage and validation activity queries (FR-082)."""
+
+    start: datetime | None = None
+    end: datetime | None = None
+    stop_id: uuid.UUID | None = None
+    validator_id: uuid.UUID | None = None
+    ticket_type_id: uuid.UUID | None = None
+    ticket_type_code: str | None = None
+    result: str | None = None
+
+
+@dataclass(frozen=True)
+class ValidationActivityRecord:
+    """Staff-facing validation activity entry without fabricated line or trip fields (FR-082, A-13)."""
+
+    attempt_id: uuid.UUID
+    result: str
+    reason: str | None
+    decided_at: datetime
+    used_at: datetime | None
+    stop_id: uuid.UUID | None
+    validator_id: uuid.UUID | None
+    validator_code: str | None
+    ticket_id: uuid.UUID | None
+    presented_ticket_id: uuid.UUID | None
+    ticket_type_id: uuid.UUID | None
+    ticket_type_code: str | None
+
+
+@dataclass(frozen=True)
+class ValidationActivitySummary:
+    """Aggregated validation activity counts matching a filter scope without line/trip stats (FR-082, A-13)."""
+
+    total_attempts: int
+    accepted_count: int
+    rejected_count: int
+    by_reason: dict[str, int]
+    by_ticket_type_code: dict[str, int]
+    by_stop_id: dict[str, int]
+
+
+def build_validation_activity_record(attempt: ValidationAttempt) -> ValidationActivityRecord:
+    """Map a ValidationAttempt model instance to a ValidationActivityRecord without line/trip data (FR-082)."""
+    ticket = attempt.ticket
+    ticket_type = ticket.ticket_type if ticket is not None else None
+    validator = attempt.validator
+    return ValidationActivityRecord(
+        attempt_id=attempt.id,
+        result=attempt.result,
+        reason=attempt.reason,
+        decided_at=attempt.decided_at,
+        used_at=attempt.device_time,
+        stop_id=attempt.stop_id,
+        validator_id=attempt.validator_id,
+        validator_code=validator.code if validator is not None else None,
+        ticket_id=attempt.ticket_id,
+        presented_ticket_id=attempt.presented_ticket_id,
+        ticket_type_id=ticket_type.id if ticket_type is not None else None,
+        ticket_type_code=ticket_type.code if ticket_type is not None else None,
+    )
+
+
+def query_validation_activity(filters: ValidationActivityFilter) -> list[ValidationActivityRecord]:
+    """Query ticket usage and validation activity matching individual or combined staff filters (FR-082)."""
+    attempts = selectors.list_validation_activity(
+        start=filters.start,
+        end=filters.end,
+        stop_id=filters.stop_id,
+        validator_id=filters.validator_id,
+        ticket_type_id=filters.ticket_type_id,
+        ticket_type_code=filters.ticket_type_code,
+        result=filters.result,
+    )
+    return [build_validation_activity_record(attempt) for attempt in attempts]
+
+
+def summarize_validation_activity(filters: ValidationActivityFilter) -> ValidationActivitySummary:
+    """Aggregate accepted/rejected counts, reasons, ticket types, and stops for a filter scope (FR-082)."""
+    records = query_validation_activity(filters)
+    accepted_count = sum(1 for r in records if r.result == ValidationAttempt.Result.ACCEPTED)
+    rejected_count = sum(1 for r in records if r.result == ValidationAttempt.Result.REJECTED)
+    by_reason = dict(Counter(r.reason for r in records if r.reason is not None))
+    by_ticket_type_code = dict(Counter(r.ticket_type_code for r in records if r.ticket_type_code is not None))
+    by_stop_id = dict(Counter(str(r.stop_id) for r in records if r.stop_id is not None))
+    return ValidationActivitySummary(
+        total_attempts=len(records),
+        accepted_count=accepted_count,
+        rejected_count=rejected_count,
+        by_reason=by_reason,
+        by_ticket_type_code=by_ticket_type_code,
+        by_stop_id=by_stop_id,
+    )
+
+
 def accept_validation_request(
     data: ValidationInput,
     *,
