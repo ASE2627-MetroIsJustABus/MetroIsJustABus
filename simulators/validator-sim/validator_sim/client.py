@@ -12,6 +12,7 @@ from metro_common.correlation import get_correlation_id
 logger = structlog.get_logger(__name__)
 
 VALIDATIONS_PATH = "/api/ticketing/v1/validations"
+IDEMPOTENCY_HEADER = "Idempotency-Key"
 
 
 class ValidatorSimulatorError(RuntimeError):
@@ -98,14 +99,17 @@ class ValidatorSimClient:
         """Return the active correlation ID for outbound requests."""
         return get_correlation_id() or self._default_correlation_id
 
-    def _headers(self) -> dict[str, str]:
-        """Build authorization and correlation headers for a validator request."""
+    def _headers(self, *, idempotency_key: str | None = None) -> dict[str, str]:
+        """Build authorization, correlation, and optional idempotency headers for a validator request."""
         if not self._token:
             raise AuthenticationError("Validator device token is required.")
-        return {
+        headers = {
             "Authorization": f"Bearer {self._token}",
             CORRELATION_HEADER: self.correlation_id,
         }
+        if idempotency_key is not None:
+            headers[IDEMPOTENCY_HEADER] = idempotency_key
+        return headers
 
     def validate_ticket(
         self,
@@ -113,6 +117,7 @@ class ValidatorSimClient:
         ticket_id: str,
         validator_id: str,
         used_at: datetime | str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Submit an entrance validation request and return the parsed decision."""
         timestamp = used_at if used_at is not None else datetime.now(UTC)
@@ -121,7 +126,11 @@ class ValidatorSimClient:
             validator_id=validator_id,
             used_at=timestamp,
         )
-        response = self._client.post(VALIDATIONS_PATH, json=payload, headers=self._headers())
+        response = self._client.post(
+            VALIDATIONS_PATH,
+            json=payload,
+            headers=self._headers(idempotency_key=idempotency_key),
+        )
         if response.status_code == 401:
             _, message = extract_error_details(response)
             raise AuthenticationError(message)

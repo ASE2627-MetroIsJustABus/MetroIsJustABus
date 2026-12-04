@@ -149,3 +149,26 @@ def test_cli_validate_outputs_json_with_derived_stop(capsys: pytest.CaptureFixtu
     stdout_payload = json.loads(capsys.readouterr().out)
     assert stdout_payload["result"] == "ACCEPTED"
     assert stdout_payload["stopId"] == stop_id
+
+
+@pytest.mark.unit
+@pytest.mark.req("E2E-03", "FR-045")
+def test_client_forwards_optional_idempotency_key_header() -> None:
+    ticket_id = str(uuid.uuid4())
+    validator_id = str(uuid.uuid4())
+    idem_key = str(uuid.uuid4())
+    fake = _FakeTicketingTransport(
+        known_ticket_id=ticket_id,
+        known_validator_id=validator_id,
+        stop_id=str(uuid.uuid4()),
+    )
+    client = ValidatorSimClient(
+        "http://ticketing.test",
+        token="sim-device-token",
+        transport=httpx.MockTransport(fake.handler),
+    )
+
+    client.validate_ticket(ticket_id=ticket_id, validator_id=validator_id, idempotency_key=idem_key)
+
+    assert len(fake.calls) == 1
+    assert fake.calls[0]["headers"]["idempotency-key"] == idem_key
