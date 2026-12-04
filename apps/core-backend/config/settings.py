@@ -73,6 +73,11 @@ JWT_ISSUER = env.jwt_issuer or None
 JWT_ACCESS_TTL_SECONDS = env.jwt_access_ttl_seconds
 JWT_KEY_ID = env.jwt_key_id
 
+RABBITMQ_HOST = env.rabbitmq_host
+RABBITMQ_PORT = env.rabbitmq_port
+RABBITMQ_USER = env.rabbitmq_user
+RABBITMQ_PASSWORD = read_secret(env.rabbitmq_password_file, default="") if env.rabbitmq_password_file else ""
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["common.auth.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["common.permissions.DenyAll"],
