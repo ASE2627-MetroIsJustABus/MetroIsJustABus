@@ -329,6 +329,12 @@ class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: igno
     departureDayOffset = serializers.IntegerField()
     scheduledArrivalAt = serializers.DateTimeField()
     scheduledDepartureAt = serializers.DateTimeField()
+    expectedArrivalTime = serializers.CharField(allow_null=True)
+    expectedArrivalDayOffset = serializers.IntegerField(allow_null=True)
+    expectedDepartureTime = serializers.CharField(allow_null=True)
+    expectedDepartureDayOffset = serializers.IntegerField(allow_null=True)
+    expectedArrivalAt = serializers.DateTimeField(allow_null=True)
+    expectedDepartureAt = serializers.DateTimeField(allow_null=True)
     operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
     delayMinutes = serializers.IntegerField(allow_null=True)
 

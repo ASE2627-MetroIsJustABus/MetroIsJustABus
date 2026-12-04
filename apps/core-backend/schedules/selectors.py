@@ -333,10 +333,36 @@ def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
     }
 
 
+def _expected_stop_instants(
+    *,
+    service_date: date,
+    start_time: time,
+    arrival_offset_minutes: int,
+    departure_offset_minutes: int,
+    operational_status: str,
+    delay_minutes: int | None,
+    planned_arrival: tuple[datetime, str, int],
+    planned_departure: tuple[datetime, str, int],
+) -> tuple[datetime | None, str | None, int | None, datetime | None, str | None, int | None, datetime]:
+    """Compute expected arrival/departure fields and chronological sort instant for a departure (FR-005)."""
+    if operational_status == "CANCELLED":
+        return (None, None, None, None, None, None, planned_departure[0])
+    if operational_status == "DELAYED" and delay_minutes:
+        exp_arr = materialize_service_instant(service_date, start_time, arrival_offset_minutes + delay_minutes)
+        exp_dep = materialize_service_instant(service_date, start_time, departure_offset_minutes + delay_minutes)
+        return (*exp_arr, *exp_dep, exp_dep[0])
+    return (*planned_arrival, *planned_departure, planned_departure[0])
+
+
 def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
-    """Return ordered planned departures at a stop across active lines for service_date (FR-011, FR-073, A-01)."""
+    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-073, A-01)."""
     matches: list[tuple[Line, Schedule, ScheduleVariant, ScheduledTrip, StopTime, tuple[datetime, datetime]]] = []
-    for line in Line.objects.filter(status=Line.Status.ACTIVE).order_by("code", "id"):
+    serving_lines = (
+        Line.objects.filter(status=Line.Status.ACTIVE, route_patterns__pattern_stops__stop=stop)
+        .distinct()
+        .order_by("code", "id")
+    )
+    for line in serving_lines:
         schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
         if schedule is None or variant is None:
             continue
@@ -351,7 +377,7 @@ def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
 
     disruptions = _load_candidate_disruptions([item[5] for item in matches])
     trip_statuses: dict[uuid.UUID, tuple[str, int | None]] = {}
-    departures: list[dict[str, Any]] = []
+    rows: list[tuple[tuple[datetime, bool, str, str, int], dict[str, Any]]] = []
     for line, schedule, variant, trip, stop_time, trip_window in matches:
         if trip.id not in trip_statuses:
             trip_statuses[trip.id] = _trip_operational_status(
@@ -361,53 +387,82 @@ def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
                 disruptions=disruptions,
             )
         op_status, delay_minutes = trip_statuses[trip.id]
-        arr_utc, arr_local, arr_day = materialize_service_instant(
+        planned_arr = materialize_service_instant(
             service_date,
             trip.start_time,
             stop_time.arrival_offset_minutes,
         )
-        dep_utc, dep_local, dep_day = materialize_service_instant(
+        planned_dep = materialize_service_instant(
             service_date,
             trip.start_time,
             stop_time.departure_offset_minutes,
         )
-        departures.append(
-            {
-                "lineId": str(line.id),
-                "lineCode": line.code,
-                "lineName": line.name,
-                "scheduleId": str(schedule.id),
-                "scheduleRevision": schedule.revision,
-                "variantId": str(variant.id),
-                "variantCode": variant.code,
-                "tripId": str(trip.id),
-                "publicIdentifier": trip.public_identifier,
-                "patternId": str(trip.pattern_id),
-                "directionLabel": trip.pattern.direction_label,
-                "patternStopId": str(stop_time.pattern_stop_id),
-                "stopPosition": stop_time.pattern_stop.position,
-                "arrivalTime": arr_local,
-                "arrivalDayOffset": arr_day,
-                "departureTime": dep_local,
-                "departureDayOffset": dep_day,
-                "scheduledArrivalAt": arr_utc,
-                "scheduledDepartureAt": dep_utc,
-                "operationalStatus": op_status,
-                "delayMinutes": delay_minutes,
-            }
+        arr_utc, arr_local, arr_day = planned_arr
+        dep_utc, dep_local, dep_day = planned_dep
+        (
+            exp_arr_utc,
+            exp_arr_local,
+            exp_arr_day,
+            exp_dep_utc,
+            exp_dep_local,
+            exp_dep_day,
+            sort_at,
+        ) = _expected_stop_instants(
+            service_date=service_date,
+            start_time=trip.start_time,
+            arrival_offset_minutes=stop_time.arrival_offset_minutes,
+            departure_offset_minutes=stop_time.departure_offset_minutes,
+            operational_status=op_status,
+            delay_minutes=delay_minutes,
+            planned_arrival=planned_arr,
+            planned_departure=planned_dep,
         )
-    departures.sort(
-        key=lambda item: (
-            item["scheduledDepartureAt"],
-            item["lineCode"],
-            item["publicIdentifier"],
-            item["stopPosition"],
+        sort_key = (
+            sort_at,
+            op_status == "CANCELLED",
+            line.code,
+            trip.public_identifier,
+            stop_time.pattern_stop.position,
         )
-    )
+        rows.append(
+            (
+                sort_key,
+                {
+                    "lineId": str(line.id),
+                    "lineCode": line.code,
+                    "lineName": line.name,
+                    "scheduleId": str(schedule.id),
+                    "scheduleRevision": schedule.revision,
+                    "variantId": str(variant.id),
+                    "variantCode": variant.code,
+                    "tripId": str(trip.id),
+                    "publicIdentifier": trip.public_identifier,
+                    "patternId": str(trip.pattern_id),
+                    "directionLabel": trip.pattern.direction_label,
+                    "patternStopId": str(stop_time.pattern_stop_id),
+                    "stopPosition": stop_time.pattern_stop.position,
+                    "arrivalTime": arr_local,
+                    "arrivalDayOffset": arr_day,
+                    "departureTime": dep_local,
+                    "departureDayOffset": dep_day,
+                    "scheduledArrivalAt": arr_utc,
+                    "scheduledDepartureAt": dep_utc,
+                    "expectedArrivalTime": exp_arr_local,
+                    "expectedArrivalDayOffset": exp_arr_day,
+                    "expectedDepartureTime": exp_dep_local,
+                    "expectedDepartureDayOffset": exp_dep_day,
+                    "expectedArrivalAt": exp_arr_utc,
+                    "expectedDepartureAt": exp_dep_utc,
+                    "operationalStatus": op_status,
+                    "delayMinutes": delay_minutes,
+                },
+            )
+        )
+    rows.sort(key=lambda pair: pair[0])
     return {
         "stopId": str(stop.id),
         "stopCode": stop.code,
         "stopName": stop.name,
         "serviceDate": service_date.isoformat(),
-        "departures": departures,
+        "departures": [item for _, item in rows],
     }
