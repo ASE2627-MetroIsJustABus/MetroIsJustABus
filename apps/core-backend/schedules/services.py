@@ -13,6 +13,7 @@ from metro_common.correlation import get_correlation_id
 from common.clock import Clock, default_clock
 from common.errors import DomainError
 from network.models import Line, PatternStop, RoutePattern, Stop
+from schedules.events import emit_schedule_changed
 from schedules.exceptions import (
     DuplicateHolidayError,
     DuplicateTripIdentifierError,
@@ -651,6 +652,7 @@ def _resolve_overlapping_published_schedules(
         existing.retired_at = now
         existing.version += 1
         existing.save(update_fields=["status", "retired_at", "version", "updated_at"])
+        emit_schedule_changed(existing, action="SUPERSEDED", occurred_at=now)
     return len(overlapping_published)
 
 
@@ -684,6 +686,7 @@ def publish_schedule(
         locked_schedule.published_at = now
         locked_schedule.version += 1
         locked_schedule.save(update_fields=["status", "published_at", "version", "updated_at"])
+        emit_schedule_changed(locked_schedule, action="PUBLISHED", occurred_at=now)
 
     logger.info(
         "schedule_published",
@@ -703,10 +706,13 @@ def retire_schedule(schedule: Schedule, *, clock: Clock = default_clock) -> Sche
         locked = Schedule.objects.select_for_update().get(id=schedule.id)
         if locked.status == Schedule.Status.RETIRED:
             return locked
+        was_published = locked.status == Schedule.Status.PUBLISHED
         locked.status = Schedule.Status.RETIRED
         locked.retired_at = now
         locked.version += 1
         locked.save(update_fields=["status", "retired_at", "version", "updated_at"])
+        if was_published:
+            emit_schedule_changed(locked, action="RETIRED", occurred_at=now)
     return locked
 
 
