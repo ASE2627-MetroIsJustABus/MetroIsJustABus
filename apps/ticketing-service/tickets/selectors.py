@@ -54,3 +54,20 @@ def get_passenger_ticket(ticket_id: uuid.UUID, passenger_id: uuid.UUID) -> Ticke
 def get_ticket_validation_history(ticket: Ticket) -> QuerySet[ValidationAttempt]:
     """Return validation attempts for a ticket ordered newest first (FR-034)."""
     return ticket.validation_attempts.all().order_by("-decided_at", "-created_at")
+
+
+def get_validation_attempt(attempt_id: uuid.UUID) -> ValidationAttempt | None:
+    """Return a validation attempt by its identifier, or None if not found (FR-043)."""
+    return ValidationAttempt.objects.filter(id=attempt_id).first()
+
+
+def get_successful_validation(attempt_id: uuid.UUID) -> ValidationAttempt | None:
+    """Return an accepted validation attempt by ID, excluding rejected attempts (FR-043)."""
+    return ValidationAttempt.objects.filter(id=attempt_id, result=ValidationAttempt.Result.ACCEPTED).first()
+
+
+def list_successful_validations(ticket: Ticket) -> QuerySet[ValidationAttempt]:
+    """Return only accepted validation attempts for a ticket, ordered newest first (FR-043)."""
+    return ticket.validation_attempts.filter(result=ValidationAttempt.Result.ACCEPTED).order_by(
+        "-decided_at", "-created_at"
+    )

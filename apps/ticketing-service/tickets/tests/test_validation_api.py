@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 from common.clock import Clock
 from purchases.models import Purchase
 from ticket_types.models import TicketType
-from tickets import services
+from tickets import selectors, services
 from tickets.models import Ticket, ValidationAttempt, Validator
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
@@ -392,3 +392,169 @@ def test_accept_valid_ticket_at_different_entrance_stop_without_line_context(
     body = response.json()
     assert body["result"] == "ACCEPTED"
     assert body["stopId"] == str(other_stop_validator.stop_id)
+
+
+@pytest.mark.req("FR-043")
+def test_successful_validation_persists_and_reconciles_with_store_and_ticket_api(
+    validator_client: APIClient,
+    passenger: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Reconcile accepted validation in both authoritative store and passenger ticket API (FR-043 AC-1, AC-2, AC-3)."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+    used_at = datetime(2026, 12, 4, 9, 30, 0, tzinfo=UTC)
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": used_at.isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "ACCEPTED"
+    assert body["reason"] is None
+    attempt_id = uuid.UUID(body["attemptId"])
+
+    # Reconcile against authoritative store via FR-043 selectors.
+    stored = selectors.get_successful_validation(attempt_id)
+    assert stored is not None
+    assert stored.ticket_id == ticket.id
+    assert stored.presented_ticket_id == ticket.id
+    assert stored.validator_id == active_validator.id
+    assert stored.stop_id == active_validator.stop_id
+    assert stored.device_time == used_at
+    assert stored.decided_at == datetime.fromisoformat(body["decidedAt"])
+    assert stored.result == ValidationAttempt.Result.ACCEPTED
+    assert stored.reason is None
+
+    # Reconcile against supported passenger API (GET /api/ticketing/v1/tickets/{ticket_id}).
+    ticket_response = passenger.get(f"/api/ticketing/v1/tickets/{ticket.id}")
+    assert ticket_response.status_code == 200
+    history = ticket_response.json()["validationHistory"]
+    assert len(history) == 1
+    entry = history[0]
+    assert entry["id"] == str(attempt_id)
+    assert entry["result"] == "ACCEPTED"
+    assert entry["reason"] is None
+    assert entry["validatorId"] == str(active_validator.id)
+    assert entry["stopId"] == str(active_validator.stop_id)
+    assert datetime.fromisoformat(entry["deviceTime"]) == used_at
+    assert datetime.fromisoformat(entry["decidedAt"]) == stored.decided_at
+
+
+@pytest.mark.req("FR-043")
+def test_multiple_successful_validations_record_distinct_entries_and_exclude_failures(
+    validator_client: APIClient,
+    passenger: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    period_ticket_type: TicketType,
+) -> None:
+    """Every successful validation is recorded distinctly; rejected attempts are never recorded as accepted (FR-043)."""
+    ticket = _create_issued_ticket(passenger_id, period_ticket_type, status=Ticket.Status.ISSUED)
+    second_validator = Validator.objects.create(
+        stop_id=uuid.uuid4(),
+        status=Validator.Status.ACTIVE,
+        code=f"VAL-SECOND-{uuid.uuid4().hex[:6]}",
+    )
+    first_used_at = datetime(2026, 12, 4, 8, 0, 0, tzinfo=UTC)
+    second_used_at = datetime(2026, 12, 4, 8, 45, 0, tzinfo=UTC)
+
+    first_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": first_used_at.isoformat(),
+        },
+        format="json",
+    )
+    second_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(second_validator.id),
+            "usedAt": second_used_at.isoformat(),
+        },
+        format="json",
+    )
+
+    assert first_res.status_code == 200
+    assert second_res.status_code == 200
+    first_id = uuid.UUID(first_res.json()["attemptId"])
+    second_id = uuid.UUID(second_res.json()["attemptId"])
+    assert first_id != second_id
+
+    # Simulate a subsequent failed attempt on a cancelled ticket; must not appear as successful.
+    ticket.status = Ticket.Status.CANCELLED
+    ticket.save(update_fields=["status", "updated_at"])
+    rejected_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 9, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert rejected_res.status_code == 200
+    assert rejected_res.json()["result"] == "REJECTED"
+    rejected_id = uuid.UUID(rejected_res.json()["attemptId"])
+
+    assert selectors.get_successful_validation(rejected_id) is None
+    successful = list(selectors.list_successful_validations(ticket))
+    assert {item.id for item in successful} == {first_id, second_id}
+    assert all(item.result == ValidationAttempt.Result.ACCEPTED for item in successful)
+
+    ticket_response = passenger.get(f"/api/ticketing/v1/tickets/{ticket.id}")
+    assert ticket_response.status_code == 200
+    accepted_history = [item for item in ticket_response.json()["validationHistory"] if item["result"] == "ACCEPTED"]
+    assert len(accepted_history) == 2
+    assert {item["stopId"] for item in accepted_history} == {
+        str(active_validator.stop_id),
+        str(second_validator.stop_id),
+    }
+
+
+@pytest.mark.req("FR-043")
+def test_failed_validation_attempts_are_never_recorded_as_successful(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Unknown or cancelled ticket attempts are rejected and never stored as ACCEPTED (FR-043 AC-2)."""
+    cancelled_ticket = _create_issued_ticket(passenger_id, ticket_type, status=Ticket.Status.CANCELLED)
+
+    unknown_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(uuid.uuid4()),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 10, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    cancelled_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(cancelled_ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 10, 5, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert unknown_res.status_code == 200
+    assert cancelled_res.status_code == 200
+    assert ValidationAttempt.objects.filter(result=ValidationAttempt.Result.ACCEPTED).count() == 0
+    assert selectors.get_successful_validation(uuid.UUID(unknown_res.json()["attemptId"])) is None
+    assert selectors.get_successful_validation(uuid.UUID(cancelled_res.json()["attemptId"])) is None
+    assert list(selectors.list_successful_validations(cancelled_ticket)) == []
