@@ -2,6 +2,7 @@ from datetime import date
 
 from rest_framework import serializers
 
+from network.api.serializers import NetworkDisruptionSummarySerializer
 from network.models import NetworkStatus
 from schedules.models import Schedule, ScheduleVariant, TripOperationalStatus
 
@@ -296,6 +297,7 @@ class LineScheduleTripResponseSerializer(serializers.Serializer):  # type: ignor
     startTime = serializers.CharField()
     operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
     delayMinutes = serializers.IntegerField(allow_null=True)
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
     stopTimes = LineScheduleStopTimeResponseSerializer(many=True)
 
 
@@ -304,6 +306,7 @@ class LineScheduleResponseSerializer(serializers.Serializer):  # type: ignore[ty
     lineCode = serializers.CharField()
     lineName = serializers.CharField()
     serviceDate = serializers.DateField()
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
     schedule = StaffScheduleSummaryResponseSerializer(allow_null=True)
     variant = StaffScheduleVariantSummaryResponseSerializer(allow_null=True)
     trips = LineScheduleTripResponseSerializer(many=True)
@@ -337,6 +340,7 @@ class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: igno
     expectedDepartureAt = serializers.DateTimeField(allow_null=True)
     operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
     delayMinutes = serializers.IntegerField(allow_null=True)
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
 
 
 class StopDeparturesResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
@@ -344,6 +348,7 @@ class StopDeparturesResponseSerializer(serializers.Serializer):  # type: ignore[
     stopCode = serializers.CharField()
     stopName = serializers.CharField()
     serviceDate = serializers.DateField()
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
     departures = StopDepartureItemResponseSerializer(many=True)
 
 

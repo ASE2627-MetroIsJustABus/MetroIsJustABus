@@ -633,13 +633,13 @@ class StaffLineScheduleResolutionView(APIView):
 
 
 class LineScheduleView(APIView):
-    """Public resolved schedule and trip timetable for an active line and date (FR-004, FR-073, A-01)."""
+    """Public resolved schedule and trip timetable for an active line and date (FR-004, FR-011, FR-012, FR-073, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult published line schedules (FR-004, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show published schedule, active variant, and trips of a line (FR-004, FR-073, A-01)",
+        summary="Show published schedule, active variant, trips, and disruptions of a line (FR-004, FR-011, FR-012, FR-073, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: LineScheduleResponseSerializer,
@@ -648,7 +648,7 @@ class LineScheduleView(APIView):
         },
     )
     def get(self, request: Request, line_id: uuid.UUID) -> Response:
-        """Validate serviceDate and return the published schedule, variant, and trips for an active line."""
+        """Validate serviceDate and return the published schedule, variant, disruptions, and trips for an active line."""
         line = find_active_line(line_id)
         if line is None:
             raise NotFound("Line not found.")
@@ -658,18 +658,18 @@ class LineScheduleView(APIView):
             query.validated_data.get("serviceDate"),
             clock=default_clock,
         )
-        payload = selectors.line_schedule_body(line, service_date=service_date)
+        payload = selectors.line_schedule_body(line, service_date=service_date, clock=default_clock)
         return Response(LineScheduleResponseSerializer(payload).data)
 
 
 class StopDeparturesView(APIView):
-    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-073, A-01)."""
+    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-012, FR-073, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult stop departure boards (FR-005, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show stop departure board ordered by expected time for a service date (FR-005, FR-011, FR-073, A-01)",
+        summary="Show stop departure board and affecting disruptions for a service date (FR-005, FR-011, FR-012, FR-073, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: StopDeparturesResponseSerializer,
@@ -687,5 +687,5 @@ class StopDeparturesView(APIView):
             query.validated_data.get("serviceDate"),
             clock=default_clock,
         )
-        payload = selectors.stop_departures_body(stop, service_date=service_date)
+        payload = selectors.stop_departures_body(stop, service_date=service_date, clock=default_clock)
         return Response(StopDeparturesResponseSerializer(payload).data)

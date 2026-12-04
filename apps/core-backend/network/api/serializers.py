@@ -18,7 +18,7 @@ class NetworkPeriodQuerySerializer(serializers.Serializer):  # type: ignore[type
 class NetworkDisruptionSummarySerializer(serializers.Serializer):  # type: ignore[type-arg]
     id = serializers.UUIDField()
     type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices)
-    status = serializers.ChoiceField(choices=[Disruption.Status.ACTIVE, Disruption.Status.PLANNED])
+    status = serializers.ChoiceField(choices=Disruption.Status.choices)
     title = serializers.CharField()
     description = serializers.CharField()
     delayMinutes = serializers.IntegerField(allow_null=True)

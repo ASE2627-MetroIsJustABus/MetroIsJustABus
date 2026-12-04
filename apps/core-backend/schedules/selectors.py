@@ -11,7 +11,12 @@ from django.db.models import Prefetch, Q, QuerySet
 
 from common.clock import Clock, default_clock
 from disruptions.models import Disruption
-from disruptions.selectors import list_disruptions, resolve_trip_operational_state
+from disruptions.selectors import (
+    disruption_impacts_by_target,
+    list_disruptions,
+    resolve_trip_disruptions,
+    resolve_trip_operational_state,
+)
 from network.models import Line, RoutePattern, Stop
 from schedules.models import Holiday, Schedule, ScheduledTrip, ScheduleVariant, StopTime
 
@@ -248,7 +253,18 @@ def _trip_service_window(trip: ScheduledTrip, *, service_date: date) -> tuple[da
     return (start_utc, end_utc)
 
 
-def _load_candidate_disruptions(windows: Sequence[tuple[datetime, datetime]]) -> list[Disruption]:
+def _service_day_window(service_date: date) -> tuple[datetime, datetime]:
+    """Return the materialized UTC [start, end) window of service_date in OPERATING_TIMEZONE."""
+    day_start, _, _ = materialize_service_instant(service_date, time(0, 0), 0)
+    day_end, _, _ = materialize_service_instant(service_date + timedelta(days=1), time(0, 0), 0)
+    return (day_start, day_end)
+
+
+def _load_candidate_disruptions(
+    windows: Sequence[tuple[datetime, datetime]],
+    *,
+    clock: Clock = default_clock,
+) -> list[Disruption]:
     """Fetch all non-closed disruptions overlapping the union of trip windows in one query."""
     if not windows:
         return []
@@ -256,19 +272,20 @@ def _load_candidate_disruptions(windows: Sequence[tuple[datetime, datetime]]) ->
     max_end = max(end for _, end in windows)
     if max_end <= min_start:
         max_end = min_start + timedelta(minutes=1)
-    return list(list_disruptions(include_closed=False, period_from=min_start, period_to=max_end))
+    return list(list_disruptions(include_closed=False, period_from=min_start, period_to=max_end, clock=clock))
 
 
-def _trip_operational_status(
+def _trip_impact(
     trip: ScheduledTrip,
     *,
     line_id: uuid.UUID,
     window: tuple[datetime, datetime],
     disruptions: Sequence[Disruption],
-) -> tuple[str, int | None]:
-    """Resolve (operationalStatus, delayMinutes) for a scheduled trip on a service date (FR-011)."""
+    clock: Clock = default_clock,
+) -> tuple[str, int | None, list[dict[str, Any]]]:
+    """Resolve (operationalStatus, delayMinutes, disruptions) for a trip on a service date (FR-011, FR-012)."""
     stop_ids = {st.pattern_stop.stop_id for st in trip.stop_times.all()}
-    return resolve_trip_operational_state(
+    op_status, delay_minutes = resolve_trip_operational_state(
         disruptions,
         line_id=line_id,
         trip_id=trip.id,
@@ -276,6 +293,16 @@ def _trip_operational_status(
         window_start=window[0],
         window_end=window[1],
     )
+    summaries = resolve_trip_disruptions(
+        disruptions,
+        line_id=line_id,
+        trip_id=trip.id,
+        stop_ids=stop_ids,
+        window_start=window[0],
+        window_end=window[1],
+        clock=clock,
+    )
+    return (op_status, delay_minutes, summaries)
 
 
 def _serialize_trip_for_date(
@@ -284,8 +311,9 @@ def _serialize_trip_for_date(
     service_date: date,
     operational_status: str,
     delay_minutes: int | None,
+    disruptions: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Serialize one scheduled trip with operational status and ordered stop times for service_date (FR-004, FR-011)."""
+    """Serialize one scheduled trip with operational status, affecting disruptions, and stop times (FR-004, FR-011, FR-012)."""
     return {
         "id": str(trip.id),
         "publicIdentifier": trip.public_identifier,
@@ -294,25 +322,39 @@ def _serialize_trip_for_date(
         "startTime": trip.start_time.strftime("%H:%M:%S"),
         "operationalStatus": operational_status,
         "delayMinutes": delay_minutes,
+        "disruptions": disruptions,
         "stopTimes": [
             _serialize_stop_time_for_date(trip, st, service_date=service_date) for st in trip.stop_times.all()
         ],
     }
 
 
-def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
-    """Return resolved published schedule, A-01 variant, and dated trips/stop times for a line (FR-004, FR-011, FR-073)."""
+def line_schedule_body(
+    line: Line,
+    *,
+    service_date: date,
+    clock: Clock = default_clock,
+) -> dict[str, Any]:
+    """Return resolved schedule, variant, line disruptions, and trips with disruptions for a line (FR-004, FR-011, FR-012)."""
+    day_start, day_end = _service_day_window(service_date)
+    by_line, _ = disruption_impacts_by_target(
+        line_ids=[line.id],
+        period_from=day_start,
+        period_to=day_end,
+        clock=clock,
+    )
     schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
     trips = list(variant.trips.all()) if variant is not None else []
     windows = [_trip_service_window(trip, service_date=service_date) for trip in trips]
-    disruptions = _load_candidate_disruptions(windows)
+    disruptions = _load_candidate_disruptions(windows, clock=clock)
     trips_payload = []
     for trip, window in zip(trips, windows, strict=True):
-        op_status, delay_minutes = _trip_operational_status(
+        op_status, delay_minutes, trip_disruptions = _trip_impact(
             trip,
             line_id=line.id,
             window=window,
             disruptions=disruptions,
+            clock=clock,
         )
         trips_payload.append(
             _serialize_trip_for_date(
@@ -320,6 +362,7 @@ def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
                 service_date=service_date,
                 operational_status=op_status,
                 delay_minutes=delay_minutes,
+                disruptions=trip_disruptions,
             )
         )
     return {
@@ -327,6 +370,7 @@ def line_schedule_body(line: Line, *, service_date: date) -> dict[str, Any]:
         "lineCode": line.code,
         "lineName": line.name,
         "serviceDate": service_date.isoformat(),
+        "disruptions": by_line.get(line.id, []),
         "schedule": schedule,
         "variant": variant,
         "trips": trips_payload,
@@ -354,8 +398,20 @@ def _expected_stop_instants(
     return (*planned_arrival, *planned_departure, planned_departure[0])
 
 
-def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
-    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-073, A-01)."""
+def stop_departures_body(
+    stop: Stop,
+    *,
+    service_date: date,
+    clock: Clock = default_clock,
+) -> dict[str, Any]:
+    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-012, A-01)."""
+    day_start, day_end = _service_day_window(service_date)
+    _, by_stop = disruption_impacts_by_target(
+        stop_ids=[stop.id],
+        period_from=day_start,
+        period_to=day_end,
+        clock=clock,
+    )
     matches: list[tuple[Line, Schedule, ScheduleVariant, ScheduledTrip, StopTime, tuple[datetime, datetime]]] = []
     serving_lines = (
         Line.objects.filter(status=Line.Status.ACTIVE, route_patterns__pattern_stops__stop=stop)
@@ -375,18 +431,19 @@ def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
                     trip_window = _trip_service_window(trip, service_date=service_date)
                 matches.append((line, schedule, variant, trip, stop_time, trip_window))
 
-    disruptions = _load_candidate_disruptions([item[5] for item in matches])
-    trip_statuses: dict[uuid.UUID, tuple[str, int | None]] = {}
+    disruptions = _load_candidate_disruptions([item[5] for item in matches], clock=clock)
+    trip_impacts: dict[uuid.UUID, tuple[str, int | None, list[dict[str, Any]]]] = {}
     rows: list[tuple[tuple[datetime, bool, str, str, int], dict[str, Any]]] = []
     for line, schedule, variant, trip, stop_time, trip_window in matches:
-        if trip.id not in trip_statuses:
-            trip_statuses[trip.id] = _trip_operational_status(
+        if trip.id not in trip_impacts:
+            trip_impacts[trip.id] = _trip_impact(
                 trip,
                 line_id=line.id,
                 window=trip_window,
                 disruptions=disruptions,
+                clock=clock,
             )
-        op_status, delay_minutes = trip_statuses[trip.id]
+        op_status, delay_minutes, trip_disruptions = trip_impacts[trip.id]
         planned_arr = materialize_service_instant(
             service_date,
             trip.start_time,
@@ -455,6 +512,7 @@ def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
                     "expectedDepartureAt": exp_dep_utc,
                     "operationalStatus": op_status,
                     "delayMinutes": delay_minutes,
+                    "disruptions": list(trip_disruptions),
                 },
             )
         )
@@ -464,5 +522,6 @@ def stop_departures_body(stop: Stop, *, service_date: date) -> dict[str, Any]:
         "stopCode": stop.code,
         "stopName": stop.name,
         "serviceDate": service_date.isoformat(),
+        "disruptions": by_stop.get(stop.id, []),
         "departures": [item for _, item in rows],
     }
