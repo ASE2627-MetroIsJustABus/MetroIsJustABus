@@ -210,22 +210,100 @@ def materialize_service_instant(service_date: date, start_time: time, offset_min
     return (instant_utc, local_dt.time().strftime("%H:%M:%S"), day_offset)
 
 
+def _expected_stop_instants(
+    *,
+    service_date: date,
+    start_time: time,
+    arrival_offset_minutes: int,
+    departure_offset_minutes: int,
+    operational_status: str,
+    delay_minutes: int | None,
+    planned_arrival: tuple[datetime, str, int],
+    planned_departure: tuple[datetime, str, int],
+) -> tuple[datetime | None, str | None, int | None, datetime | None, str | None, int | None, datetime]:
+    """Compute expected arrival/departure fields and chronological sort instant for a stop time (FR-005, FR-013)."""
+    if operational_status == "CANCELLED":
+        return (None, None, None, None, None, None, planned_departure[0])
+    if operational_status == "DELAYED" and delay_minutes:
+        exp_arr = materialize_service_instant(service_date, start_time, arrival_offset_minutes + delay_minutes)
+        exp_dep = materialize_service_instant(service_date, start_time, departure_offset_minutes + delay_minutes)
+        return (*exp_arr, *exp_dep, exp_dep[0])
+    return (*planned_arrival, *planned_departure, planned_departure[0])
+
+
+def _stop_time_timing_fields(
+    trip: ScheduledTrip,
+    stop_time: StopTime,
+    *,
+    service_date: date,
+    operational_status: str,
+    delay_minutes: int | None,
+) -> tuple[dict[str, Any], datetime]:
+    """Compute planned and disruption-adjusted timing fields plus sort instant for a stop time (FR-005, FR-013)."""
+    planned_arr = materialize_service_instant(
+        service_date,
+        trip.start_time,
+        stop_time.arrival_offset_minutes,
+    )
+    planned_dep = materialize_service_instant(
+        service_date,
+        trip.start_time,
+        stop_time.departure_offset_minutes,
+    )
+    arr_utc, arr_local, arr_day = planned_arr
+    dep_utc, dep_local, dep_day = planned_dep
+    (
+        exp_arr_utc,
+        exp_arr_local,
+        exp_arr_day,
+        exp_dep_utc,
+        exp_dep_local,
+        exp_dep_day,
+        sort_at,
+    ) = _expected_stop_instants(
+        service_date=service_date,
+        start_time=trip.start_time,
+        arrival_offset_minutes=stop_time.arrival_offset_minutes,
+        departure_offset_minutes=stop_time.departure_offset_minutes,
+        operational_status=operational_status,
+        delay_minutes=delay_minutes,
+        planned_arrival=planned_arr,
+        planned_departure=planned_dep,
+    )
+    return (
+        {
+            "arrivalTime": arr_local,
+            "arrivalDayOffset": arr_day,
+            "departureTime": dep_local,
+            "departureDayOffset": dep_day,
+            "scheduledArrivalAt": arr_utc,
+            "scheduledDepartureAt": dep_utc,
+            "expectedArrivalTime": exp_arr_local,
+            "expectedArrivalDayOffset": exp_arr_day,
+            "expectedDepartureTime": exp_dep_local,
+            "expectedDepartureDayOffset": exp_dep_day,
+            "expectedArrivalAt": exp_arr_utc,
+            "expectedDepartureAt": exp_dep_utc,
+        },
+        sort_at,
+    )
+
+
 def _serialize_stop_time_for_date(
     trip: ScheduledTrip,
     stop_time: StopTime,
     *,
     service_date: date,
+    operational_status: str,
+    delay_minutes: int | None,
 ) -> dict[str, Any]:
-    """Serialize one stop time of a trip materialized for service_date (FR-004, FR-073)."""
-    arr_utc, arr_local, arr_day = materialize_service_instant(
-        service_date,
-        trip.start_time,
-        stop_time.arrival_offset_minutes,
-    )
-    dep_utc, dep_local, dep_day = materialize_service_instant(
-        service_date,
-        trip.start_time,
-        stop_time.departure_offset_minutes,
+    """Serialize one stop time of a trip materialized for service_date with adjusted times (FR-004, FR-013, FR-073)."""
+    timing_fields, _ = _stop_time_timing_fields(
+        trip,
+        stop_time,
+        service_date=service_date,
+        operational_status=operational_status,
+        delay_minutes=delay_minutes,
     )
     return {
         "id": str(stop_time.id),
@@ -236,12 +314,7 @@ def _serialize_stop_time_for_date(
         "stopName": stop_time.pattern_stop.stop.name,
         "arrivalOffsetMinutes": stop_time.arrival_offset_minutes,
         "departureOffsetMinutes": stop_time.departure_offset_minutes,
-        "arrivalTime": arr_local,
-        "arrivalDayOffset": arr_day,
-        "departureTime": dep_local,
-        "departureDayOffset": dep_day,
-        "scheduledArrivalAt": arr_utc,
-        "scheduledDepartureAt": dep_utc,
+        **timing_fields,
     }
 
 
@@ -313,7 +386,7 @@ def _serialize_trip_for_date(
     delay_minutes: int | None,
     disruptions: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Serialize one scheduled trip with operational status, affecting disruptions, and stop times (FR-004, FR-011, FR-012)."""
+    """Serialize one scheduled trip with status, disruptions, and adjusted stop times (FR-004, FR-011, FR-012, FR-013)."""
     return {
         "id": str(trip.id),
         "publicIdentifier": trip.public_identifier,
@@ -324,7 +397,14 @@ def _serialize_trip_for_date(
         "delayMinutes": delay_minutes,
         "disruptions": disruptions,
         "stopTimes": [
-            _serialize_stop_time_for_date(trip, st, service_date=service_date) for st in trip.stop_times.all()
+            _serialize_stop_time_for_date(
+                trip,
+                st,
+                service_date=service_date,
+                operational_status=operational_status,
+                delay_minutes=delay_minutes,
+            )
+            for st in trip.stop_times.all()
         ],
     }
 
@@ -335,7 +415,7 @@ def line_schedule_body(
     service_date: date,
     clock: Clock = default_clock,
 ) -> dict[str, Any]:
-    """Return resolved schedule, variant, line disruptions, and trips with disruptions for a line (FR-004, FR-011, FR-012)."""
+    """Return resolved schedule, variant, line disruptions, and adjusted trips for a line (FR-004, FR-011, FR-012, FR-013)."""
     day_start, day_end = _service_day_window(service_date)
     by_line, _ = disruption_impacts_by_target(
         line_ids=[line.id],
@@ -377,34 +457,13 @@ def line_schedule_body(
     }
 
 
-def _expected_stop_instants(
-    *,
-    service_date: date,
-    start_time: time,
-    arrival_offset_minutes: int,
-    departure_offset_minutes: int,
-    operational_status: str,
-    delay_minutes: int | None,
-    planned_arrival: tuple[datetime, str, int],
-    planned_departure: tuple[datetime, str, int],
-) -> tuple[datetime | None, str | None, int | None, datetime | None, str | None, int | None, datetime]:
-    """Compute expected arrival/departure fields and chronological sort instant for a departure (FR-005)."""
-    if operational_status == "CANCELLED":
-        return (None, None, None, None, None, None, planned_departure[0])
-    if operational_status == "DELAYED" and delay_minutes:
-        exp_arr = materialize_service_instant(service_date, start_time, arrival_offset_minutes + delay_minutes)
-        exp_dep = materialize_service_instant(service_date, start_time, departure_offset_minutes + delay_minutes)
-        return (*exp_arr, *exp_dep, exp_dep[0])
-    return (*planned_arrival, *planned_departure, planned_departure[0])
-
-
 def stop_departures_body(
     stop: Stop,
     *,
     service_date: date,
     clock: Clock = default_clock,
 ) -> dict[str, Any]:
-    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-012, A-01)."""
+    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-012, FR-013, A-01)."""
     day_start, day_end = _service_day_window(service_date)
     _, by_stop = disruption_impacts_by_target(
         stop_ids=[stop.id],
@@ -444,35 +503,12 @@ def stop_departures_body(
                 clock=clock,
             )
         op_status, delay_minutes, trip_disruptions = trip_impacts[trip.id]
-        planned_arr = materialize_service_instant(
-            service_date,
-            trip.start_time,
-            stop_time.arrival_offset_minutes,
-        )
-        planned_dep = materialize_service_instant(
-            service_date,
-            trip.start_time,
-            stop_time.departure_offset_minutes,
-        )
-        arr_utc, arr_local, arr_day = planned_arr
-        dep_utc, dep_local, dep_day = planned_dep
-        (
-            exp_arr_utc,
-            exp_arr_local,
-            exp_arr_day,
-            exp_dep_utc,
-            exp_dep_local,
-            exp_dep_day,
-            sort_at,
-        ) = _expected_stop_instants(
+        timing_fields, sort_at = _stop_time_timing_fields(
+            trip,
+            stop_time,
             service_date=service_date,
-            start_time=trip.start_time,
-            arrival_offset_minutes=stop_time.arrival_offset_minutes,
-            departure_offset_minutes=stop_time.departure_offset_minutes,
             operational_status=op_status,
             delay_minutes=delay_minutes,
-            planned_arrival=planned_arr,
-            planned_departure=planned_dep,
         )
         sort_key = (
             sort_at,
@@ -498,18 +534,7 @@ def stop_departures_body(
                     "directionLabel": trip.pattern.direction_label,
                     "patternStopId": str(stop_time.pattern_stop_id),
                     "stopPosition": stop_time.pattern_stop.position,
-                    "arrivalTime": arr_local,
-                    "arrivalDayOffset": arr_day,
-                    "departureTime": dep_local,
-                    "departureDayOffset": dep_day,
-                    "scheduledArrivalAt": arr_utc,
-                    "scheduledDepartureAt": dep_utc,
-                    "expectedArrivalTime": exp_arr_local,
-                    "expectedArrivalDayOffset": exp_arr_day,
-                    "expectedDepartureTime": exp_dep_local,
-                    "expectedDepartureDayOffset": exp_dep_day,
-                    "expectedArrivalAt": exp_arr_utc,
-                    "expectedDepartureAt": exp_dep_utc,
+                    **timing_fields,
                     "operationalStatus": op_status,
                     "delayMinutes": delay_minutes,
                     "disruptions": list(trip_disruptions),

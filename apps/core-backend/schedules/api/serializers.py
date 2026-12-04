@@ -272,7 +272,22 @@ class ServiceDateQuerySerializer(serializers.Serializer):  # type: ignore[type-a
     serviceDate = serializers.DateField(required=False)
 
 
-class LineScheduleStopTimeResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+class _StopTimingResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    arrivalTime = serializers.CharField()
+    arrivalDayOffset = serializers.IntegerField()
+    departureTime = serializers.CharField()
+    departureDayOffset = serializers.IntegerField()
+    scheduledArrivalAt = serializers.DateTimeField()
+    scheduledDepartureAt = serializers.DateTimeField()
+    expectedArrivalTime = serializers.CharField(allow_null=True)
+    expectedArrivalDayOffset = serializers.IntegerField(allow_null=True)
+    expectedDepartureTime = serializers.CharField(allow_null=True)
+    expectedDepartureDayOffset = serializers.IntegerField(allow_null=True)
+    expectedArrivalAt = serializers.DateTimeField(allow_null=True)
+    expectedDepartureAt = serializers.DateTimeField(allow_null=True)
+
+
+class LineScheduleStopTimeResponseSerializer(_StopTimingResponseSerializer):
     id = serializers.UUIDField()
     patternStopId = serializers.UUIDField()
     position = serializers.IntegerField()
@@ -281,12 +296,6 @@ class LineScheduleStopTimeResponseSerializer(serializers.Serializer):  # type: i
     stopName = serializers.CharField()
     arrivalOffsetMinutes = serializers.IntegerField()
     departureOffsetMinutes = serializers.IntegerField()
-    arrivalTime = serializers.CharField()
-    arrivalDayOffset = serializers.IntegerField()
-    departureTime = serializers.CharField()
-    departureDayOffset = serializers.IntegerField()
-    scheduledArrivalAt = serializers.DateTimeField()
-    scheduledDepartureAt = serializers.DateTimeField()
 
 
 class LineScheduleTripResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
@@ -312,7 +321,7 @@ class LineScheduleResponseSerializer(serializers.Serializer):  # type: ignore[ty
     trips = LineScheduleTripResponseSerializer(many=True)
 
 
-class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+class StopDepartureItemResponseSerializer(_StopTimingResponseSerializer):
     lineId = serializers.UUIDField()
     lineCode = serializers.CharField()
     lineName = serializers.CharField()
@@ -326,18 +335,6 @@ class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: igno
     directionLabel = serializers.CharField()
     patternStopId = serializers.UUIDField()
     stopPosition = serializers.IntegerField()
-    arrivalTime = serializers.CharField()
-    arrivalDayOffset = serializers.IntegerField()
-    departureTime = serializers.CharField()
-    departureDayOffset = serializers.IntegerField()
-    scheduledArrivalAt = serializers.DateTimeField()
-    scheduledDepartureAt = serializers.DateTimeField()
-    expectedArrivalTime = serializers.CharField(allow_null=True)
-    expectedArrivalDayOffset = serializers.IntegerField(allow_null=True)
-    expectedDepartureTime = serializers.CharField(allow_null=True)
-    expectedDepartureDayOffset = serializers.IntegerField(allow_null=True)
-    expectedArrivalAt = serializers.DateTimeField(allow_null=True)
-    expectedDepartureAt = serializers.DateTimeField(allow_null=True)
     operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
     delayMinutes = serializers.IntegerField(allow_null=True)
     disruptions = NetworkDisruptionSummarySerializer(many=True)
