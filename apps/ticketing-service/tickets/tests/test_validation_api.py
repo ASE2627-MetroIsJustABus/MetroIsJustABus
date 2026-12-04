@@ -871,16 +871,16 @@ def test_failure_between_processing_and_response_keeps_state_and_record_consiste
 
     monkeypatch.setattr("tickets.api.views.ValidationResponseSerializer", _fail_response)
 
-    with pytest.raises(RuntimeError, match="injected response delivery failure"):
-        validator_client.post(
-            VALIDATIONS_URL,
-            data={
-                "ticketId": str(ticket.id),
-                "validatorId": str(active_validator.id),
-                "usedAt": datetime(2026, 12, 4, 17, 0, 0, tzinfo=UTC).isoformat(),
-            },
-            format="json",
-        )
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 17, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert response.status_code == 500
 
     ticket.refresh_from_db()
     assert ticket.status == Ticket.Status.ACTIVE
