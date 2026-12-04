@@ -23,3 +23,19 @@ class ValidatorInactive(DomainError):
     code = "VALIDATOR_INACTIVE"
     http_status = 422
     message = "This validator is inactive."
+
+
+class ValidationIdempotencyKeyInvalid(DomainError):
+    """Raised when an Idempotency-Key header on a validation request is not a valid UUID (FR-045)."""
+
+    code = "IDEMPOTENCY_KEY_INVALID"
+    http_status = 400
+    message = "The Idempotency-Key header must contain a valid UUID."
+
+
+class ValidationIdempotencyKeyReused(DomainError):
+    """Raised when an Idempotency-Key is reused with a different validation payload (FR-045)."""
+
+    code = "IDEMPOTENCY_KEY_REUSED"
+    http_status = 409
+    message = "This Idempotency-Key was already used for a different validation request."
