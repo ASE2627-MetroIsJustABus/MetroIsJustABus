@@ -81,6 +81,58 @@ def build_validity_context(ticket: Ticket | None) -> TicketValidityContext:
     )
 
 
+def build_validation_outcome(
+    *,
+    attempt_id: uuid.UUID,
+    result: str,
+    reason: str | None,
+    ticket_id: uuid.UUID,
+    validator_id: uuid.UUID,
+    stop_id: uuid.UUID,
+    used_at: datetime,
+    decided_at: datetime,
+) -> ValidationOutcome:
+    """Construct an immutable ValidationOutcome from the decision and request context (FR-040, FR-043)."""
+    return ValidationOutcome(
+        attempt_id=attempt_id,
+        result=result,
+        reason=reason,
+        ticket_id=ticket_id,
+        validator_id=validator_id,
+        stop_id=stop_id,
+        used_at=used_at,
+        decided_at=decided_at,
+    )
+
+
+def persist_validation_attempt(
+    *,
+    attempt_id: uuid.UUID,
+    validator: Validator,
+    stop_id: uuid.UUID,
+    presented_ticket_id: uuid.UUID,
+    ticket: Ticket | None,
+    result: str,
+    reason: str | None,
+    used_at: datetime,
+    decided_at: datetime,
+    response_payload: dict[str, Any],
+) -> ValidationAttempt:
+    """Insert an append-only ValidationAttempt record into the authoritative store (FR-043)."""
+    return ValidationAttempt.objects.create(
+        id=attempt_id,
+        validator=validator,
+        stop_id=stop_id,
+        presented_ticket_id=presented_ticket_id,
+        ticket=ticket,
+        result=result,
+        reason=reason,
+        decided_at=decided_at,
+        device_time=used_at,
+        response=response_payload,
+    )
+
+
 def record_validation_attempt(
     *,
     validator: Validator,
@@ -92,19 +144,10 @@ def record_validation_attempt(
     used_at: datetime,
     decided_at: datetime,
 ) -> ValidationAttempt:
-    """Persist an append-only validation attempt with the derived stop and timestamps."""
-    attempt = ValidationAttempt.objects.create(
-        validator=validator,
-        stop_id=stop_id,
-        presented_ticket_id=presented_ticket_id,
-        ticket=ticket,
-        result=result,
-        reason=reason,
-        decided_at=decided_at,
-        device_time=used_at,
-    )
-    outcome = ValidationOutcome(
-        attempt_id=attempt.id,
+    """Build the validation outcome and persist the corresponding attempt record (FR-040, FR-043)."""
+    attempt_id = uuid.uuid4()
+    outcome = build_validation_outcome(
+        attempt_id=attempt_id,
         result=result,
         reason=reason,
         ticket_id=presented_ticket_id,
@@ -113,9 +156,18 @@ def record_validation_attempt(
         used_at=used_at,
         decided_at=decided_at,
     )
-    attempt.response = outcome.to_dict()
-    attempt.save(update_fields=["response", "updated_at"])
-    return attempt
+    return persist_validation_attempt(
+        attempt_id=attempt_id,
+        validator=validator,
+        stop_id=stop_id,
+        presented_ticket_id=presented_ticket_id,
+        ticket=ticket,
+        result=result,
+        reason=reason,
+        used_at=used_at,
+        decided_at=decided_at,
+        response_payload=outcome.to_dict(),
+    )
 
 
 @transaction.atomic
@@ -125,27 +177,26 @@ def accept_validation_request(
     now: datetime | None = None,
     clock: Clock = default_clock,
 ) -> ValidationOutcome:
-    """Accept an entrance validation request, derive the stop, and record the attempt."""
+    """Accept an entrance validation request, evaluate validity, and record the attempt (FR-040, FR-041, FR-043)."""
     validator = require_active_validator(data.validator_id)
     stop_id = derive_stop_id(validator)
     ticket = selectors.get_ticket_by_id(data.ticket_id)
     decided_at = now or clock.now()
     decision = evaluate_ticket_validity(build_validity_context(ticket), decided_at)
-    result, reason = decision.result, decision.reason
     attempt = record_validation_attempt(
         validator=validator,
         stop_id=stop_id,
         presented_ticket_id=data.ticket_id,
         ticket=ticket,
-        result=result,
-        reason=reason,
+        result=decision.result,
+        reason=decision.reason,
         used_at=data.used_at,
         decided_at=decided_at,
     )
-    return ValidationOutcome(
+    return build_validation_outcome(
         attempt_id=attempt.id,
-        result=result,
-        reason=reason,
+        result=decision.result,
+        reason=decision.reason,
         ticket_id=data.ticket_id,
         validator_id=validator.id,
         stop_id=stop_id,
