@@ -8,7 +8,7 @@ from common.clock import Clock
 from purchases.models import Purchase
 from ticket_types.models import TicketType
 from tickets import selectors, services
-from tickets.models import Ticket, ValidationAttempt, Validator
+from tickets.models import Ticket, TicketStateChange, ValidationAttempt, Validator
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 
@@ -558,3 +558,338 @@ def test_failed_validation_attempts_are_never_recorded_as_successful(
     assert selectors.get_successful_validation(uuid.UUID(unknown_res.json()["attemptId"])) is None
     assert selectors.get_successful_validation(uuid.UUID(cancelled_res.json()["attemptId"])) is None
     assert list(selectors.list_successful_validations(cancelled_ticket)) == []
+
+
+@pytest.mark.req("FR-042")
+@pytest.mark.parametrize(
+    ("case_name", "initial_status", "remaining_journeys", "terms_override", "expected_reason"),
+    [
+        ("cancelled", Ticket.Status.CANCELLED, 10, None, "CANCELLED"),
+        ("expired_status", Ticket.Status.EXPIRED, 5, None, "EXPIRED"),
+        (
+            "expired_terms_boundary",
+            Ticket.Status.ISSUED,
+            10,
+            {"journeys": 10, "expires_at": "2020-01-01T00:00:00Z"},
+            "EXPIRED",
+        ),
+        ("no_journeys_left_used_up", Ticket.Status.USED_UP, 0, None, "NO_JOURNEYS_LEFT"),
+        ("no_journeys_left_zero", Ticket.Status.ACTIVE, 0, None, "NO_JOURNEYS_LEFT"),
+        (
+            "invalid_context_future_valid_from",
+            Ticket.Status.ISSUED,
+            10,
+            {"journeys": 10, "valid_from": "2099-01-01T00:00:00Z"},
+            "INVALID_CONTEXT",
+        ),
+        (
+            "invalid_context_disallowed_stop",
+            Ticket.Status.ISSUED,
+            10,
+            {"journeys": 10, "allowed_stop_ids": [str(uuid.uuid4())]},
+            "INVALID_CONTEXT",
+        ),
+    ],
+)
+def test_rejected_validation_returns_reason_and_preserves_ticket_entitlement(
+    validator_client: APIClient,
+    passenger: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+    case_name: str,
+    initial_status: str,
+    remaining_journeys: int | None,
+    terms_override: dict[str, object] | None,
+    expected_reason: str,
+) -> None:
+    """Verify every supported rejection reason returns REJECTED and leaves storage and API entitlement unchanged."""
+    ticket = _create_issued_ticket(
+        passenger_id,
+        ticket_type,
+        status=initial_status,
+        remaining_journeys=remaining_journeys,
+        terms_snapshot=terms_override,
+    )
+    snapshot_before = (
+        ticket.status,
+        ticket.remaining_journeys,
+        ticket.activated_at,
+        ticket.valid_until,
+        ticket.version,
+    )
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 12, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200, case_name
+    body = response.json()
+    assert body["result"] == "REJECTED", case_name
+    assert body["reason"] == expected_reason, case_name
+
+    # Reconcile authoritative DB storage: no journey consumed, no activation, no state change.
+    ticket.refresh_from_db()
+    assert (
+        ticket.status,
+        ticket.remaining_journeys,
+        ticket.activated_at,
+        ticket.valid_until,
+        ticket.version,
+    ) == snapshot_before
+    assert TicketStateChange.objects.filter(ticket=ticket).count() == 0
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.ACCEPTED).count() == 0
+
+    # Reconcile passenger API view: entitlement remains identical and attempt is recorded as REJECTED.
+    ticket_response = passenger.get(f"/api/ticketing/v1/tickets/{ticket.id}")
+    assert ticket_response.status_code == 200
+    ticket_data = ticket_response.json()
+    assert ticket_data["status"] == initial_status
+    assert ticket_data["remainingJourneys"] == ticket.remaining_journeys
+    assert ticket_data["activatedAt"] is None
+    assert len(ticket_data["validationHistory"]) == 1
+    assert ticket_data["validationHistory"][0]["result"] == "REJECTED"
+    assert ticket_data["validationHistory"][0]["reason"] == expected_reason
+
+
+@pytest.mark.req("FR-042")
+def test_rejected_unknown_ticket_returns_reason_without_creating_ticket_or_accepted_attempt(
+    validator_client: APIClient,
+    active_validator: Validator,
+) -> None:
+    """Verify UNKNOWN_TICKET rejection returns explicit reason and creates no ticket or accepted attempt (FR-042)."""
+    unknown_ticket_id = uuid.uuid4()
+    initial_ticket_count = Ticket.objects.count()
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(unknown_ticket_id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 12, 5, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["result"] == "REJECTED"
+    assert body["reason"] == "UNKNOWN_TICKET"
+    assert Ticket.objects.count() == initial_ticket_count
+    assert ValidationAttempt.objects.filter(result=ValidationAttempt.Result.ACCEPTED).count() == 0
+
+
+@pytest.mark.req("FR-044")
+def test_multi_journey_validation_decrements_journeys_and_transitions_to_active(
+    validator_client: APIClient,
+    passenger: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Verify multi-journey validation activates ticket, decrements remaining journeys, and records state change."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+
+    first_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 13, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert first_res.status_code == 200
+    assert first_res.json()["result"] == "ACCEPTED"
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys == 9
+    assert ticket.activated_at == datetime.fromisoformat(first_res.json()["decidedAt"])
+    assert ticket.version == 2
+
+    second_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 13, 30, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert second_res.status_code == 200
+    assert second_res.json()["result"] == "ACCEPTED"
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys == 8
+    assert ticket.version == 3
+
+    changes = list(TicketStateChange.objects.filter(ticket=ticket))
+    assert len(changes) == 1
+    assert changes[0].from_status == Ticket.Status.ISSUED
+    assert changes[0].to_status == Ticket.Status.ACTIVE
+    assert changes[0].reason == TicketStateChange.Reason.VALIDATION
+
+    ticket_data = passenger.get(f"/api/ticketing/v1/tickets/{ticket.id}").json()
+    assert ticket_data["status"] == "ACTIVE"
+    assert ticket_data["remainingJourneys"] == 8
+
+
+@pytest.mark.req("FR-044")
+def test_single_journey_validation_transitions_to_used_up_and_blocks_reuse(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+) -> None:
+    """Verify single-journey validation transitions ISSUED -> USED_UP and rejects subsequent reuse (FR-044)."""
+    single_type = TicketType.objects.create(
+        code=f"SINGLE-FR044-{uuid.uuid4().hex[:6]}",
+        name="Single Journey",
+        description="One journey.",
+        price_cents=150,
+        currency="EUR",
+        terms={"journeys": 1},
+    )
+    ticket = _create_issued_ticket(passenger_id, single_type)
+
+    first_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 14, 0, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert first_res.status_code == 200
+    assert first_res.json()["result"] == "ACCEPTED"
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.USED_UP
+    assert ticket.remaining_journeys == 0
+    change = TicketStateChange.objects.get(ticket=ticket)
+    assert change.from_status == Ticket.Status.ISSUED
+    assert change.to_status == Ticket.Status.USED_UP
+    assert change.reason == TicketStateChange.Reason.VALIDATION
+
+    second_res = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 14, 5, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+    )
+    assert second_res.status_code == 200
+    assert second_res.json()["result"] == "REJECTED"
+    assert second_res.json()["reason"] == "NO_JOURNEYS_LEFT"
+
+
+@pytest.mark.req("FR-044")
+def test_period_pass_validation_starts_validity_period(
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    period_ticket_type: TicketType,
+) -> None:
+    """Verify first validation of a period pass sets activated_at and valid_until (FR-044)."""
+    ticket = _create_issued_ticket(passenger_id, period_ticket_type, status=Ticket.Status.ISSUED)
+    fixed_now = datetime(2026, 12, 4, 15, 0, 0, tzinfo=UTC)
+
+    outcome = services.accept_validation_request(
+        services.ValidationInput(
+            ticket_id=ticket.id,
+            validator_id=active_validator.id,
+            used_at=fixed_now,
+        ),
+        clock=_FixedClock(fixed_now),
+    )
+
+    assert outcome.result == "ACCEPTED"
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys is None
+    assert ticket.activated_at == fixed_now
+    assert ticket.valid_until == fixed_now + timedelta(hours=24)
+
+
+@pytest.mark.req("FR-044")
+@pytest.mark.failure
+def test_processing_failure_rolls_back_both_attempt_and_ticket_state(
+    monkeypatch: pytest.MonkeyPatch,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Inject a failure during processing and verify attempt and ticket state roll back together (FR-044 AC-2)."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+
+    def _boom(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("injected processing failure")
+
+    monkeypatch.setattr(services, "apply_successful_validation_state", _boom)
+
+    with pytest.raises(RuntimeError, match="injected processing failure"):
+        services.accept_validation_request(
+            services.ValidationInput(
+                ticket_id=ticket.id,
+                validator_id=active_validator.id,
+                used_at=datetime(2026, 12, 4, 16, 0, 0, tzinfo=UTC),
+            )
+        )
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ISSUED
+    assert ticket.remaining_journeys == 10
+    assert ticket.activated_at is None
+    assert ValidationAttempt.objects.filter(ticket=ticket).count() == 0
+    assert TicketStateChange.objects.filter(ticket=ticket).count() == 0
+
+
+@pytest.mark.req("FR-044")
+@pytest.mark.failure
+def test_failure_between_processing_and_response_keeps_state_and_record_consistent(
+    monkeypatch: pytest.MonkeyPatch,
+    validator_client: APIClient,
+    passenger: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Inject a failure after processing before response delivery; state and record must agree (FR-044 AC-3)."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+
+    def _fail_response(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("injected response delivery failure")
+
+    monkeypatch.setattr("tickets.api.views.ValidationResponseSerializer", _fail_response)
+
+    with pytest.raises(RuntimeError, match="injected response delivery failure"):
+        validator_client.post(
+            VALIDATIONS_URL,
+            data={
+                "ticketId": str(ticket.id),
+                "validatorId": str(active_validator.id),
+                "usedAt": datetime(2026, 12, 4, 17, 0, 0, tzinfo=UTC).isoformat(),
+            },
+            format="json",
+        )
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys == 9
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.ACCEPTED).count() == 1
+    assert TicketStateChange.objects.filter(ticket=ticket, to_status=Ticket.Status.ACTIVE).count() == 1
+
+    ticket_data = passenger.get(f"/api/ticketing/v1/tickets/{ticket.id}").json()
+    assert ticket_data["status"] == "ACTIVE"
+    assert ticket_data["remainingJourneys"] == 9
+    assert len(ticket_data["validationHistory"]) == 1
+    assert ticket_data["validationHistory"][0]["result"] == "ACCEPTED"
