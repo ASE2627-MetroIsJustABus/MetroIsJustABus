@@ -3,6 +3,7 @@
 import hashlib
 import json
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -430,6 +431,74 @@ def reconcile_ticket_consistency(ticket_id: uuid.UUID) -> TicketConsistencyRepor
         expected_remaining_journeys=expected_remaining,
         is_consistent=consistent,
     )
+
+
+@dataclass(frozen=True)
+class FailedValidationAuditEntry:
+    """Structured audit record explaining why a validation attempt was rejected (FR-047)."""
+
+    attempt_id: uuid.UUID
+    presented_ticket_id: uuid.UUID | None
+    ticket_id: uuid.UUID | None
+    ticket_status: str | None
+    remaining_journeys: int | None
+    validator_id: uuid.UUID | None
+    validator_code: str | None
+    stop_id: uuid.UUID | None
+    reason: str | None
+    used_at: datetime | None
+    decided_at: datetime
+
+
+def build_failed_validation_audit_entry(attempt: ValidationAttempt) -> FailedValidationAuditEntry:
+    """Convert a rejected ValidationAttempt into a staff audit entry with failure context (FR-047)."""
+    ticket = attempt.ticket
+    validator = attempt.validator
+    return FailedValidationAuditEntry(
+        attempt_id=attempt.id,
+        presented_ticket_id=attempt.presented_ticket_id,
+        ticket_id=attempt.ticket_id,
+        ticket_status=ticket.status if ticket is not None else None,
+        remaining_journeys=ticket.remaining_journeys if ticket is not None else None,
+        validator_id=attempt.validator_id,
+        validator_code=validator.code if validator is not None else None,
+        stop_id=attempt.stop_id,
+        reason=attempt.reason,
+        used_at=attempt.device_time,
+        decided_at=attempt.decided_at,
+    )
+
+
+def list_failed_validation_audit_entries(
+    *,
+    reason: str | None = None,
+    stop_id: uuid.UUID | None = None,
+    validator_id: uuid.UUID | None = None,
+    ticket_id: uuid.UUID | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> list[FailedValidationAuditEntry]:
+    """Query rejected validation attempts and return structured audit entries for staff analysis (FR-047)."""
+    attempts = selectors.list_failed_validations(
+        reason=reason,
+        stop_id=stop_id,
+        validator_id=validator_id,
+        ticket_id=ticket_id,
+        since=since,
+        until=until,
+    )
+    return [build_failed_validation_audit_entry(attempt) for attempt in attempts]
+
+
+def summarize_failed_validations(
+    *,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> dict[str, int]:
+    """Count rejected validation attempts grouped by failure reason, excluding accepted attempts (FR-047)."""
+    attempts = selectors.list_failed_validations(since=since, until=until)
+    counts = Counter(attempt.reason or "UNKNOWN" for attempt in attempts)
+    return dict(counts)
 
 
 def accept_validation_request(
