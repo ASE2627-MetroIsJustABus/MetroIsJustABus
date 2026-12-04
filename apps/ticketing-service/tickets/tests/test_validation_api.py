@@ -430,7 +430,7 @@ def test_successful_validation_persists_and_reconciles_with_store_and_ticket_api
     assert stored.validator_id == active_validator.id
     assert stored.stop_id == active_validator.stop_id
     assert stored.device_time == used_at
-    assert stored.decided_at.isoformat() == body["decidedAt"]
+    assert stored.decided_at == datetime.fromisoformat(body["decidedAt"])
     assert stored.result == ValidationAttempt.Result.ACCEPTED
     assert stored.reason is None
 
