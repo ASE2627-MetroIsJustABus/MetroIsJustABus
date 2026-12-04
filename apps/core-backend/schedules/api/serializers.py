@@ -3,7 +3,7 @@ from datetime import date
 from rest_framework import serializers
 
 from network.models import NetworkStatus
-from schedules.models import Schedule, ScheduleVariant
+from schedules.models import Schedule, ScheduleVariant, TripOperationalStatus
 
 # DRF serializers are not generic at runtime, hence the type-arg ignores below.
 
@@ -294,6 +294,8 @@ class LineScheduleTripResponseSerializer(serializers.Serializer):  # type: ignor
     patternId = serializers.UUIDField()
     directionLabel = serializers.CharField()
     startTime = serializers.CharField()
+    operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
+    delayMinutes = serializers.IntegerField(allow_null=True)
     stopTimes = LineScheduleStopTimeResponseSerializer(many=True)
 
 
@@ -327,6 +329,8 @@ class StopDepartureItemResponseSerializer(serializers.Serializer):  # type: igno
     departureDayOffset = serializers.IntegerField()
     scheduledArrivalAt = serializers.DateTimeField()
     scheduledDepartureAt = serializers.DateTimeField()
+    operationalStatus = serializers.ChoiceField(choices=TripOperationalStatus.choices)
+    delayMinutes = serializers.IntegerField(allow_null=True)
 
 
 class StopDeparturesResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]

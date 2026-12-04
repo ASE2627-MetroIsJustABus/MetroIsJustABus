@@ -14,6 +14,15 @@ def format_offset_wall_clock(start_time: time, offset_minutes: int) -> tuple[str
     return (f"{hours:02d}:{minutes:02d}:{start_time.second:02d}", day_offset)
 
 
+class TripOperationalStatus(models.TextChoices):
+    """Passenger-facing operational state of a scheduled trip (FR-011)."""
+
+    ON_TIME = "ON_TIME", "On Time"
+    DELAYED = "DELAYED", "Delayed"
+    CANCELLED = "CANCELLED", "Cancelled"
+    DIVERTED = "DIVERTED", "Diverted"
+
+
 class Holiday(BaseModel):
     """Named calendar holiday service date used by HOLIDAY schedule variants (FR-072, A-01)."""
 
