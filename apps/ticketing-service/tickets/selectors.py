@@ -81,3 +81,33 @@ def list_successful_validations(ticket: Ticket) -> QuerySet[ValidationAttempt]:
 def find_validation_by_idempotency_key(validator_id: uuid.UUID, idempotency_key: uuid.UUID) -> ValidationAttempt | None:
     """Return an existing validation attempt for a validator and idempotency key, or None (FR-045)."""
     return ValidationAttempt.objects.filter(validator_id=validator_id, idempotency_key=idempotency_key).first()
+
+
+def list_failed_validations(
+    *,
+    reason: str | None = None,
+    stop_id: uuid.UUID | None = None,
+    validator_id: uuid.UUID | None = None,
+    ticket_id: uuid.UUID | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> QuerySet[ValidationAttempt]:
+    """Return rejected validation attempts filtered by reason, stop, validator, ticket, or period (FR-047)."""
+    qs = (
+        ValidationAttempt.objects.filter(result=ValidationAttempt.Result.REJECTED)
+        .select_related("validator", "ticket")
+        .order_by("-decided_at", "-created_at")
+    )
+    if reason is not None:
+        qs = qs.filter(reason=reason)
+    if stop_id is not None:
+        qs = qs.filter(stop_id=stop_id)
+    if validator_id is not None:
+        qs = qs.filter(validator_id=validator_id)
+    if ticket_id is not None:
+        qs = qs.filter(presented_ticket_id=ticket_id)
+    if since is not None:
+        qs = qs.filter(decided_at__gte=since)
+    if until is not None:
+        qs = qs.filter(decided_at__lt=until)
+    return qs
