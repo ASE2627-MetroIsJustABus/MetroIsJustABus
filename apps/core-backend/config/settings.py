@@ -105,6 +105,12 @@ SPECTACULAR_SETTINGS = {
             ("HOLIDAY", "Holiday"),
             ("SPECIAL_DATE", "Special Date"),
         ],
+        "TripOperationalStatusEnum": [
+            ("ON_TIME", "On Time"),
+            ("DELAYED", "Delayed"),
+            ("CANCELLED", "Cancelled"),
+            ("DIVERTED", "Diverted"),
+        ],
     },
 }
 

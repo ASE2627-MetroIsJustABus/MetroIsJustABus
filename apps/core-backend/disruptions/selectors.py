@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -10,6 +10,12 @@ from accounts.models import User
 from common.clock import Clock, default_clock, to_iso
 from disruptions.exceptions import DisruptionNotFoundError, InvalidDisruptionPeriodError
 from disruptions.models import Disruption, DisruptionChange, DisruptionScope
+
+_OPERATIONAL_STATE_PRECEDENCE: dict[str, tuple[int, str]] = {
+    "DELAY": (1, "DELAYED"),
+    "DIVERSION": (2, "DIVERTED"),
+    "CANCELLATION": (3, "CANCELLED"),
+}
 
 
 def ensure_aware_datetime(value: datetime, *, field_name: str) -> datetime:
@@ -266,6 +272,81 @@ def disruption_impacts_by_target(
             by_stop[stop_id].append(summary)
 
     return by_line, by_stop
+
+
+def _disruption_overlaps_window(disruption: Disruption, *, window_start: datetime, window_end: datetime) -> bool:
+    """Return True when a disruption's [effective_from, effective_to) intersects the trip window."""
+    if window_end <= window_start:
+        if disruption.effective_from > window_start:
+            return False
+        return disruption.effective_to is None or disruption.effective_to > window_start
+    if disruption.effective_from >= window_end:
+        return False
+    return disruption.effective_to is None or disruption.effective_to > window_start
+
+
+def _disruption_matches_trip_scope(
+    disruption: Disruption,
+    *,
+    line_id: UUID,
+    trip_id: UUID,
+    stop_ids: Collection[UUID],
+) -> bool:
+    """Return True when a disruption targets the trip, its line, one of its stops, or is network-wide."""
+    scopes = list(disruption.scopes.all())
+    if not scopes:
+        return True
+    target_type = DisruptionScope.TargetType
+    return any(
+        (item.target_type == target_type.TRIP and item.trip_id == trip_id)
+        or (item.target_type == target_type.LINE and item.line_id == line_id)
+        or (item.target_type == target_type.STOP and item.stop_id in stop_ids)
+        for item in scopes
+    )
+
+
+def resolve_trip_operational_state(
+    disruptions: Sequence[Disruption],
+    *,
+    line_id: UUID,
+    trip_id: UUID,
+    stop_ids: Collection[UUID],
+    window_start: datetime,
+    window_end: datetime,
+) -> tuple[str, int | None]:
+    """Derive (operationalStatus, delayMinutes) for a materialized trip from non-closed disruptions (FR-011)."""
+    best_rank = 0
+    best_status = "ON_TIME"
+    max_delay_minutes: int | None = None
+
+    for disruption in disruptions:
+        if disruption.status == Disruption.Status.CLOSED:
+            continue
+        mapped = _OPERATIONAL_STATE_PRECEDENCE.get(disruption.disruption_type)
+        if mapped is None:
+            continue
+        if not _disruption_overlaps_window(disruption, window_start=window_start, window_end=window_end):
+            continue
+        if not _disruption_matches_trip_scope(
+            disruption,
+            line_id=line_id,
+            trip_id=trip_id,
+            stop_ids=stop_ids,
+        ):
+            continue
+
+        rank, status_name = mapped
+        if disruption.disruption_type == Disruption.DisruptionType.DELAY and disruption.delay_minutes is not None:
+            max_delay_minutes = (
+                disruption.delay_minutes
+                if max_delay_minutes is None
+                else max(max_delay_minutes, disruption.delay_minutes)
+            )
+        if rank > best_rank:
+            best_rank = rank
+            best_status = status_name
+
+    return (best_status, max_delay_minutes if best_status == "DELAYED" else None)
 
 
 def find_disruption(disruption_id: UUID) -> Disruption:
