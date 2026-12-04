@@ -663,13 +663,13 @@ class LineScheduleView(APIView):
 
 
 class StopDeparturesView(APIView):
-    """Public planned departures at an active stop for a service date (FR-073, A-01)."""
+    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-073, A-01)."""
 
-    permission_classes = [AllowAny]  # public on purpose: visitors consult planned stop departures (FR-024)
+    permission_classes = [AllowAny]  # public on purpose: visitors consult stop departure boards (FR-005, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show planned departures at a stop for a service date (FR-073, A-01)",
+        summary="Show stop departure board ordered by expected time for a service date (FR-005, FR-011, FR-073, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: StopDeparturesResponseSerializer,
