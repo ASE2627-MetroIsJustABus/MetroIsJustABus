@@ -239,3 +239,56 @@ def test_compute_effective_remaining_journeys_avoids_double_counting() -> None:
         accepted_validation_count=1,
     )
     assert compute_effective_remaining_journeys(context) == 9
+
+
+@pytest.mark.req("FR-042")
+@pytest.mark.parametrize(
+    ("context", "at_time", "expected_result", "expected_reason"),
+    [
+        (
+            TicketValidityContext(
+                exists=True,
+                status="ISSUED",
+                terms={"journeys": 1, "valid_from": (T0 + timedelta(hours=1)).isoformat()},
+                remaining_journeys=1,
+            ),
+            T0,
+            "REJECTED",
+            "INVALID_CONTEXT",
+        ),
+        (
+            TicketValidityContext(
+                exists=True,
+                status="ISSUED",
+                terms={"journeys": 1, "allowed_stop_ids": ["stop-a"]},
+                remaining_journeys=1,
+                stop_id="stop-b",
+            ),
+            T0,
+            "REJECTED",
+            "INVALID_CONTEXT",
+        ),
+        (
+            TicketValidityContext(
+                exists=True,
+                status="ISSUED",
+                terms={"journeys": 1, "allowed_stop_ids": ["stop-a"]},
+                remaining_journeys=1,
+                stop_id="stop-a",
+            ),
+            T0,
+            "ACCEPTED",
+            None,
+        ),
+    ],
+)
+def test_invalid_context_rules(
+    context: TicketValidityContext,
+    at_time: datetime,
+    expected_result: str,
+    expected_reason: str | None,
+) -> None:
+    """Verify valid_from and allowed_stop_ids enforce INVALID_CONTEXT rejections (FR-042)."""
+    decision = evaluate_ticket_validity(context, at_time)
+    assert decision.result == expected_result
+    assert decision.reason == expected_reason

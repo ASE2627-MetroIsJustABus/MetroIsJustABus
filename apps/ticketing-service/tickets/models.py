@@ -78,6 +78,7 @@ class ValidationAttempt(BaseModel):
         CANCELLED = "CANCELLED"
         EXPIRED = "EXPIRED"
         NO_JOURNEYS_LEFT = "NO_JOURNEYS_LEFT"
+        INVALID_CONTEXT = "INVALID_CONTEXT"
 
     validator = models.ForeignKey(
         Validator, on_delete=models.PROTECT, related_name="validation_attempts", null=True, blank=True

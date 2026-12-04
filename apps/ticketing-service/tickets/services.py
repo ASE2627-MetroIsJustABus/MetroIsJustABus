@@ -11,7 +11,7 @@ from common.clock import Clock, default_clock
 from tickets import selectors
 from tickets.exceptions import ValidatorInactive, ValidatorNotFound
 from tickets.models import Ticket, ValidationAttempt, Validator
-from tickets.validity import TicketValidityContext, evaluate_ticket_validity
+from tickets.validity import TicketValidityContext, ValidationDecision, evaluate_ticket_validity
 
 
 @dataclass(frozen=True)
@@ -65,10 +65,10 @@ def derive_stop_id(validator: Validator) -> uuid.UUID:
     return validator.stop_id
 
 
-def build_validity_context(ticket: Ticket | None) -> TicketValidityContext:
-    """Build a pure validity context from the ticket state, terms snapshot, and validation history."""
+def build_validity_context(ticket: Ticket | None, *, stop_id: uuid.UUID | None = None) -> TicketValidityContext:
+    """Build a pure validity context from ticket state, terms snapshot, validation history, and stop."""
     if ticket is None:
-        return TicketValidityContext(exists=False)
+        return TicketValidityContext(exists=False, stop_id=str(stop_id) if stop_id is not None else None)
     return TicketValidityContext(
         exists=True,
         status=ticket.status,
@@ -78,7 +78,24 @@ def build_validity_context(ticket: Ticket | None) -> TicketValidityContext:
         valid_until=ticket.valid_until,
         accepted_validation_count=selectors.count_accepted_validations(ticket),
         first_accepted_at=selectors.get_first_accepted_validation_time(ticket),
+        stop_id=str(stop_id) if stop_id is not None else None,
     )
+
+
+def evaluate_validation_decision(
+    ticket: Ticket | None,
+    *,
+    stop_id: uuid.UUID,
+    at_time: datetime,
+) -> ValidationDecision:
+    """Evaluate whether a ticket is valid at the derived stop and authoritative timestamp (FR-041, FR-042)."""
+    context = build_validity_context(ticket, stop_id=stop_id)
+    return evaluate_ticket_validity(context, at_time)
+
+
+def is_accepted_decision(decision: ValidationDecision) -> bool:
+    """Return True when the validation decision is ACCEPTED rather than REJECTED (FR-042)."""
+    return decision.result == ValidationAttempt.Result.ACCEPTED
 
 
 def build_validation_outcome(
@@ -182,7 +199,8 @@ def accept_validation_request(
     stop_id = derive_stop_id(validator)
     ticket = selectors.get_ticket_by_id(data.ticket_id)
     decided_at = now or clock.now()
-    decision = evaluate_ticket_validity(build_validity_context(ticket), decided_at)
+    decision = evaluate_validation_decision(ticket, stop_id=stop_id, at_time=decided_at)
+    # Rejected attempts never mutate ticket entitlement or lifecycle state (FR-042).
     attempt = record_validation_attempt(
         validator=validator,
         stop_id=stop_id,

@@ -11,6 +11,7 @@ REASON_UNKNOWN_TICKET = "UNKNOWN_TICKET"
 REASON_CANCELLED = "CANCELLED"
 REASON_EXPIRED = "EXPIRED"
 REASON_NO_JOURNEYS_LEFT = "NO_JOURNEYS_LEFT"
+REASON_INVALID_CONTEXT = "INVALID_CONTEXT"
 
 STATUS_EXPIRED = "EXPIRED"
 STATUS_CANCELLED = "CANCELLED"
@@ -29,6 +30,7 @@ class TicketValidityContext:
     valid_until: datetime | None = None
     accepted_validation_count: int = 0
     first_accepted_at: datetime | None = None
+    stop_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -121,8 +123,23 @@ def has_no_journeys_left(context: TicketValidityContext) -> bool:
     return remaining is not None and remaining <= 0
 
 
+def is_invalid_context(context: TicketValidityContext, at_time: datetime) -> bool:
+    """Return True if the ticket is not yet valid at at_time or not valid at the current stop (FR-042)."""
+    terms = context.terms or {}
+    valid_from = normalize_utc_datetime(terms.get("valid_from"))
+    normalized_now = normalize_utc_datetime(at_time)
+    assert normalized_now is not None  # at_time is always provided by the caller
+    if valid_from is not None and normalized_now < valid_from:
+        return True
+
+    allowed_stop_ids = terms.get("allowed_stop_ids")
+    if allowed_stop_ids is not None and context.stop_id is not None:
+        return str(context.stop_id) not in {str(stop) for stop in allowed_stop_ids}
+    return False
+
+
 def evaluate_ticket_validity(context: TicketValidityContext, at_time: datetime) -> ValidationDecision:
-    """Decide ticket validity in precedence order: unknown, cancelled, expired, no journeys left."""
+    """Decide ticket validity in precedence order: unknown, cancelled, expired, no journeys left, invalid context."""
     if not context.exists:
         return ValidationDecision(result=RESULT_REJECTED, reason=REASON_UNKNOWN_TICKET)
     if context.status == STATUS_CANCELLED:
@@ -131,4 +148,6 @@ def evaluate_ticket_validity(context: TicketValidityContext, at_time: datetime) 
         return ValidationDecision(result=RESULT_REJECTED, reason=REASON_EXPIRED)
     if has_no_journeys_left(context):
         return ValidationDecision(result=RESULT_REJECTED, reason=REASON_NO_JOURNEYS_LEFT)
+    if is_invalid_context(context, at_time):
+        return ValidationDecision(result=RESULT_REJECTED, reason=REASON_INVALID_CONTEXT)
     return ValidationDecision(result=RESULT_ACCEPTED, reason=None)
