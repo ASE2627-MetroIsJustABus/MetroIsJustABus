@@ -1,7 +1,10 @@
+import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from django.db import connections
 from rest_framework.test import APIClient
 
 from common.clock import Clock
@@ -1030,3 +1033,115 @@ def test_invalid_idempotency_key_header_returns_400(
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "IDEMPOTENCY_KEY_INVALID"
+
+
+def _run_concurrent_validations(
+    *,
+    ticket_id: uuid.UUID,
+    validator_id: uuid.UUID,
+    worker_count: int,
+    validator_token: str,
+) -> list[dict[str, object]]:
+    """Fire worker_count simultaneous distinct validation requests using a Barrier and return JSON responses."""
+    barrier = threading.Barrier(worker_count)
+
+    def _submit(index: int) -> dict[str, object]:
+        try:
+            client = APIClient()
+            client.credentials(HTTP_AUTHORIZATION=f"Bearer {validator_token}")
+            used_at = datetime(2026, 12, 4, 19, index, 0, tzinfo=UTC).isoformat()
+            barrier.wait(timeout=5)
+            response = client.post(
+                VALIDATIONS_URL,
+                data={
+                    "ticketId": str(ticket_id),
+                    "validatorId": str(validator_id),
+                    "usedAt": used_at,
+                },
+                format="json",
+                HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+            )
+            assert response.status_code == 200
+            return dict(response.json())
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=worker_count) as executor:
+        futures = [executor.submit(_submit, i) for i in range(worker_count)]
+        return [future.result() for future in futures]
+
+
+@pytest.mark.req("FR-046")
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_distinct_validations_on_single_remaining_journey_allow_at_most_one(
+    settings: object,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Race two distinct uses on a ticket with one remaining journey; at most one may succeed (FR-046)."""
+    setattr(settings, "VALIDATOR_TOKEN", "test-validator-device-token")
+    ticket = _create_issued_ticket(
+        passenger_id,
+        ticket_type,
+        status=Ticket.Status.ACTIVE,
+        remaining_journeys=1,
+    )
+
+    outcomes = _run_concurrent_validations(
+        ticket_id=ticket.id,
+        validator_id=active_validator.id,
+        worker_count=2,
+        validator_token="test-validator-device-token",
+    )
+
+    accepted = [item for item in outcomes if item["result"] == "ACCEPTED"]
+    rejected = [item for item in outcomes if item["result"] == "REJECTED"]
+    assert len(accepted) == 1
+    assert len(rejected) == 1
+    assert rejected[0]["reason"] == "NO_JOURNEYS_LEFT"
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.USED_UP
+    assert ticket.remaining_journeys == 0
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.ACCEPTED).count() == 1
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.REJECTED).count() == 1
+
+
+@pytest.mark.req("FR-046")
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_validations_cannot_exceed_multi_journey_ticket_limit(
+    settings: object,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+) -> None:
+    """Race four distinct simultaneous uses on a 2-journey ticket; exactly two succeed (FR-046)."""
+    setattr(settings, "VALIDATOR_TOKEN", "test-validator-device-token")
+    two_journey_type = TicketType.objects.create(
+        code=f"TWO-FR046-{uuid.uuid4().hex[:6]}",
+        name="Two Journeys",
+        description="Two journeys on any line.",
+        price_cents=280,
+        currency="EUR",
+        terms={"journeys": 2},
+    )
+    ticket = _create_issued_ticket(passenger_id, two_journey_type)
+
+    outcomes = _run_concurrent_validations(
+        ticket_id=ticket.id,
+        validator_id=active_validator.id,
+        worker_count=4,
+        validator_token="test-validator-device-token",
+    )
+
+    accepted = [item for item in outcomes if item["result"] == "ACCEPTED"]
+    rejected = [item for item in outcomes if item["result"] == "REJECTED"]
+    assert len(accepted) == 2
+    assert len(rejected) == 2
+    assert all(item["reason"] == "NO_JOURNEYS_LEFT" for item in rejected)
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.USED_UP
+    assert ticket.remaining_journeys == 0
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.ACCEPTED).count() == 2
+    assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.REJECTED).count() == 2

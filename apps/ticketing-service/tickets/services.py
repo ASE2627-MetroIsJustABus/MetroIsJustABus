@@ -328,53 +328,37 @@ def record_validation_attempt(
     )
 
 
-def accept_validation_request(
+def process_validation_transaction(
     data: ValidationInput,
     *,
-    now: datetime | None = None,
-    clock: Clock = default_clock,
+    validator: Validator,
+    stop_id: uuid.UUID,
+    decided_at: datetime,
+    payload_hash: str | None,
 ) -> ValidationOutcome:
-    """Accept an entrance validation request idempotently, evaluate validity, and update state (FR-040–FR-045)."""
-    validator = require_active_validator(data.validator_id)
-    payload_hash = compute_validation_payload_hash(data) if data.idempotency_key is not None else None
-    if data.idempotency_key is not None and payload_hash is not None:
-        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
-        if existing is not None:
-            return resolve_existing_validation(existing, payload_hash)
-
-    stop_id = derive_stop_id(validator)
-    decided_at = now or clock.now()
-    try:
-        with transaction.atomic():
-            ticket = selectors.get_ticket_by_id(data.ticket_id)
-            decision = evaluate_validation_decision(ticket, stop_id=stop_id, at_time=decided_at)
-            # Persist the attempt and any ticket state update inside the same transaction (FR-044).
-            attempt = record_validation_attempt(
-                validator=validator,
-                stop_id=stop_id,
-                presented_ticket_id=data.ticket_id,
-                ticket=ticket,
-                result=decision.result,
-                reason=decision.reason,
-                used_at=data.used_at,
+    """Lock the ticket row, evaluate validity, record the attempt, and update state atomically (FR-044, FR-046)."""
+    with transaction.atomic():
+        ticket = selectors.get_ticket_for_validation(data.ticket_id)
+        decision = evaluate_validation_decision(ticket, stop_id=stop_id, at_time=decided_at)
+        # Persist the attempt and any ticket state update inside the same transaction (FR-044).
+        attempt = record_validation_attempt(
+            validator=validator,
+            stop_id=stop_id,
+            presented_ticket_id=data.ticket_id,
+            ticket=ticket,
+            result=decision.result,
+            reason=decision.reason,
+            used_at=data.used_at,
+            decided_at=decided_at,
+            idempotency_key=data.idempotency_key,
+            payload_hash=payload_hash,
+        )
+        if ticket is not None and is_accepted_decision(decision):
+            apply_successful_validation_state(
+                ticket,
                 decided_at=decided_at,
-                idempotency_key=data.idempotency_key,
-                payload_hash=payload_hash,
+                correlation_id=resolve_correlation_id(),
             )
-            if ticket is not None and is_accepted_decision(decision):
-                apply_successful_validation_state(
-                    ticket,
-                    decided_at=decided_at,
-                    correlation_id=resolve_correlation_id(),
-                )
-    except IntegrityError:
-        if data.idempotency_key is None or payload_hash is None:
-            raise
-        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
-        if existing is None:
-            raise
-        return resolve_existing_validation(existing, payload_hash)
-
     return build_validation_outcome(
         attempt_id=attempt.id,
         result=decision.result,
@@ -385,3 +369,36 @@ def accept_validation_request(
         used_at=data.used_at,
         decided_at=decided_at,
     )
+
+
+def accept_validation_request(
+    data: ValidationInput,
+    *,
+    now: datetime | None = None,
+    clock: Clock = default_clock,
+) -> ValidationOutcome:
+    """Accept an entrance validation request idempotently, evaluate validity, and update state (FR-040–FR-046)."""
+    validator = require_active_validator(data.validator_id)
+    payload_hash = compute_validation_payload_hash(data) if data.idempotency_key is not None else None
+    if data.idempotency_key is not None and payload_hash is not None:
+        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
+        if existing is not None:
+            return resolve_existing_validation(existing, payload_hash)
+
+    stop_id = derive_stop_id(validator)
+    decided_at = now or clock.now()
+    try:
+        return process_validation_transaction(
+            data,
+            validator=validator,
+            stop_id=stop_id,
+            decided_at=decided_at,
+            payload_hash=payload_hash,
+        )
+    except IntegrityError:
+        if data.idempotency_key is None or payload_hash is None:
+            raise
+        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
+        if existing is None:
+            raise
+        return resolve_existing_validation(existing, payload_hash)

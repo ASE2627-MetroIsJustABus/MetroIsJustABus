@@ -16,6 +16,11 @@ def get_ticket_by_id(ticket_id: uuid.UUID) -> Ticket | None:
     return Ticket.objects.filter(id=ticket_id).first()
 
 
+def get_ticket_for_validation(ticket_id: uuid.UUID) -> Ticket | None:
+    """Return a ticket locked FOR UPDATE within an atomic transaction, or None if missing (FR-046)."""
+    return Ticket.objects.select_for_update().filter(id=ticket_id).first()
+
+
 def count_accepted_validations(ticket: Ticket) -> int:
     """Return the count of prior accepted validation attempts for a ticket (FR-041)."""
     return ticket.validation_attempts.filter(result=ValidationAttempt.Result.ACCEPTED).count()
