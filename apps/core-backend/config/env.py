@@ -35,5 +35,10 @@ class Env(BaseSettings):
     jwt_key_id: str = "core-rs256-v1"
     operating_timezone: str = "Europe/Lisbon"
 
+    rabbitmq_host: str = "localhost"
+    rabbitmq_port: int = 5672
+    rabbitmq_user: str = "guest"
+    rabbitmq_password_file: Path | None = None
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup
