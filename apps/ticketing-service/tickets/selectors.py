@@ -73,8 +73,6 @@ def list_successful_validations(ticket: Ticket) -> QuerySet[ValidationAttempt]:
     )
 
 
-def find_validation_by_idempotency_key(
-    validator_id: uuid.UUID, idempotency_key: uuid.UUID
-) -> ValidationAttempt | None:
+def find_validation_by_idempotency_key(validator_id: uuid.UUID, idempotency_key: uuid.UUID) -> ValidationAttempt | None:
     """Return an existing validation attempt for a validator and idempotency key, or None (FR-045)."""
     return ValidationAttempt.objects.filter(validator_id=validator_id, idempotency_key=idempotency_key).first()

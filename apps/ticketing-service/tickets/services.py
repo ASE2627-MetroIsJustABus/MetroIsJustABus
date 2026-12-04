@@ -1,16 +1,18 @@
 """Validation request intake, stop derivation, and validity evaluation services (FR-040, FR-041, A-05, A-13)."""
 
+import hashlib
+import json
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from metro_common.correlation import get_correlation_id
 
 from common.clock import Clock, default_clock
 from tickets import selectors
-from tickets.exceptions import ValidatorInactive, ValidatorNotFound
+from tickets.exceptions import ValidationIdempotencyKeyReused, ValidatorInactive, ValidatorNotFound
 from tickets.models import Ticket, TicketStateChange, ValidationAttempt, Validator
 from tickets.validity import (
     TicketValidityContext,
@@ -27,6 +29,7 @@ class ValidationInput:
     ticket_id: uuid.UUID
     validator_id: uuid.UUID
     used_at: datetime
+    idempotency_key: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -211,6 +214,47 @@ def build_validation_outcome(
     )
 
 
+def compute_validation_payload_hash(data: ValidationInput) -> str:
+    """Compute a canonical SHA-256 digest of the validation request fields for idempotency checks (FR-045)."""
+    normalized_used_at = normalize_utc_datetime(data.used_at)
+    assert normalized_used_at is not None  # used_at is required on ValidationInput
+    canonical = json.dumps(
+        {
+            "ticketId": str(data.ticket_id),
+            "usedAt": normalized_used_at.isoformat(),
+            "validatorId": str(data.validator_id),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def outcome_from_attempt(attempt: ValidationAttempt) -> ValidationOutcome:
+    """Reconstruct a ValidationOutcome from a persisted ValidationAttempt record (FR-045)."""
+    assert attempt.validator_id is not None and attempt.stop_id is not None
+    ticket_id = attempt.presented_ticket_id or attempt.ticket_id
+    assert ticket_id is not None
+    used_at = attempt.device_time or attempt.decided_at
+    return ValidationOutcome(
+        attempt_id=attempt.id,
+        result=attempt.result,
+        reason=attempt.reason,
+        ticket_id=ticket_id,
+        validator_id=attempt.validator_id,
+        stop_id=attempt.stop_id,
+        used_at=used_at,
+        decided_at=attempt.decided_at,
+    )
+
+
+def resolve_existing_validation(attempt: ValidationAttempt, payload_hash: str) -> ValidationOutcome:
+    """Return the recorded outcome for a duplicate retry, or raise 409 if the payload differs (FR-045)."""
+    if attempt.payload_hash != payload_hash:
+        raise ValidationIdempotencyKeyReused()
+    return outcome_from_attempt(attempt)
+
+
 def persist_validation_attempt(
     *,
     attempt_id: uuid.UUID,
@@ -223,8 +267,10 @@ def persist_validation_attempt(
     used_at: datetime,
     decided_at: datetime,
     response_payload: dict[str, Any],
+    idempotency_key: uuid.UUID | None = None,
+    payload_hash: str | None = None,
 ) -> ValidationAttempt:
-    """Insert an append-only ValidationAttempt record into the authoritative store (FR-043)."""
+    """Insert an append-only ValidationAttempt record into the authoritative store (FR-043, FR-045)."""
     return ValidationAttempt.objects.create(
         id=attempt_id,
         validator=validator,
@@ -236,6 +282,8 @@ def persist_validation_attempt(
         decided_at=decided_at,
         device_time=used_at,
         response=response_payload,
+        idempotency_key=idempotency_key,
+        payload_hash=payload_hash,
     )
 
 
@@ -249,8 +297,10 @@ def record_validation_attempt(
     reason: str | None,
     used_at: datetime,
     decided_at: datetime,
+    idempotency_key: uuid.UUID | None = None,
+    payload_hash: str | None = None,
 ) -> ValidationAttempt:
-    """Build the validation outcome and persist the corresponding attempt record (FR-040, FR-043)."""
+    """Build the validation outcome and persist the corresponding attempt record (FR-040, FR-043, FR-045)."""
     attempt_id = uuid.uuid4()
     outcome = build_validation_outcome(
         attempt_id=attempt_id,
@@ -273,39 +323,58 @@ def record_validation_attempt(
         used_at=used_at,
         decided_at=decided_at,
         response_payload=outcome.to_dict(),
+        idempotency_key=idempotency_key,
+        payload_hash=payload_hash,
     )
 
 
-@transaction.atomic
 def accept_validation_request(
     data: ValidationInput,
     *,
     now: datetime | None = None,
     clock: Clock = default_clock,
 ) -> ValidationOutcome:
-    """Accept an entrance validation request, evaluate validity, and record the attempt (FR-040, FR-041, FR-043)."""
+    """Accept an entrance validation request idempotently, evaluate validity, and update state (FR-040–FR-045)."""
     validator = require_active_validator(data.validator_id)
+    payload_hash = compute_validation_payload_hash(data) if data.idempotency_key is not None else None
+    if data.idempotency_key is not None and payload_hash is not None:
+        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
+        if existing is not None:
+            return resolve_existing_validation(existing, payload_hash)
+
     stop_id = derive_stop_id(validator)
-    ticket = selectors.get_ticket_by_id(data.ticket_id)
     decided_at = now or clock.now()
-    decision = evaluate_validation_decision(ticket, stop_id=stop_id, at_time=decided_at)
-    # Persist the attempt and any ticket state update inside the same transaction so they cannot disagree (FR-044).
-    attempt = record_validation_attempt(
-        validator=validator,
-        stop_id=stop_id,
-        presented_ticket_id=data.ticket_id,
-        ticket=ticket,
-        result=decision.result,
-        reason=decision.reason,
-        used_at=data.used_at,
-        decided_at=decided_at,
-    )
-    if ticket is not None and is_accepted_decision(decision):
-        apply_successful_validation_state(
-            ticket,
-            decided_at=decided_at,
-            correlation_id=resolve_correlation_id(),
-        )
+    try:
+        with transaction.atomic():
+            ticket = selectors.get_ticket_by_id(data.ticket_id)
+            decision = evaluate_validation_decision(ticket, stop_id=stop_id, at_time=decided_at)
+            # Persist the attempt and any ticket state update inside the same transaction (FR-044).
+            attempt = record_validation_attempt(
+                validator=validator,
+                stop_id=stop_id,
+                presented_ticket_id=data.ticket_id,
+                ticket=ticket,
+                result=decision.result,
+                reason=decision.reason,
+                used_at=data.used_at,
+                decided_at=decided_at,
+                idempotency_key=data.idempotency_key,
+                payload_hash=payload_hash,
+            )
+            if ticket is not None and is_accepted_decision(decision):
+                apply_successful_validation_state(
+                    ticket,
+                    decided_at=decided_at,
+                    correlation_id=resolve_correlation_id(),
+                )
+    except IntegrityError:
+        if data.idempotency_key is None or payload_hash is None:
+            raise
+        existing = selectors.find_validation_by_idempotency_key(validator.id, data.idempotency_key)
+        if existing is None:
+            raise
+        return resolve_existing_validation(existing, payload_hash)
+
     return build_validation_outcome(
         attempt_id=attempt.id,
         result=decision.result,

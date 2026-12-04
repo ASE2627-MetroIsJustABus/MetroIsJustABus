@@ -893,3 +893,140 @@ def test_failure_between_processing_and_response_keeps_state_and_record_consiste
     assert ticket_data["remainingJourneys"] == 9
     assert len(ticket_data["validationHistory"]) == 1
     assert ticket_data["validationHistory"][0]["result"] == "ACCEPTED"
+
+
+@pytest.mark.req("FR-045")
+def test_duplicate_validation_request_records_at_most_once_and_preserves_entitlement(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Verify duplicate requests with the same Idempotency-Key return the original result without double-consuming."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+    idem_key = str(uuid.uuid4())
+    payload = {
+        "ticketId": str(ticket.id),
+        "validatorId": str(active_validator.id),
+        "usedAt": datetime(2026, 12, 4, 18, 0, 0, tzinfo=UTC).isoformat(),
+    }
+
+    first = validator_client.post(VALIDATIONS_URL, data=payload, format="json", HTTP_IDEMPOTENCY_KEY=idem_key)
+    second = validator_client.post(VALIDATIONS_URL, data=payload, format="json", HTTP_IDEMPOTENCY_KEY=idem_key)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert ValidationAttempt.objects.filter(ticket=ticket).count() == 1
+
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys == 9
+
+
+@pytest.mark.req("FR-045")
+@pytest.mark.failure
+def test_retry_after_simulated_timeout_replays_single_record_and_distinguishes_new_use(
+    monkeypatch: pytest.MonkeyPatch,
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Retry after a simulated timeout yields one record/effect; a new key records a second legitimate use."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+    idem_key_1 = str(uuid.uuid4())
+    used_at_1 = datetime(2026, 12, 4, 18, 10, 0, tzinfo=UTC).isoformat()
+    payload_1 = {"ticketId": str(ticket.id), "validatorId": str(active_validator.id), "usedAt": used_at_1}
+
+    from tickets.api import views as ticket_views
+
+    original_serializer = ticket_views.ValidationResponseSerializer
+
+    def _fail_once(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("simulated timeout before response delivery")
+
+    monkeypatch.setattr(ticket_views, "ValidationResponseSerializer", _fail_once)
+    timed_out = validator_client.post(VALIDATIONS_URL, data=payload_1, format="json", HTTP_IDEMPOTENCY_KEY=idem_key_1)
+    assert timed_out.status_code == 500
+
+    # Restore serializer and retry the same validation with the same Idempotency-Key.
+    monkeypatch.setattr(ticket_views, "ValidationResponseSerializer", original_serializer)
+    retried = validator_client.post(VALIDATIONS_URL, data=payload_1, format="json", HTTP_IDEMPOTENCY_KEY=idem_key_1)
+    assert retried.status_code == 200
+    assert retried.json()["result"] == "ACCEPTED"
+    assert ValidationAttempt.objects.filter(ticket=ticket).count() == 1
+
+    ticket.refresh_from_db()
+    assert ticket.remaining_journeys == 9
+
+    # A different legitimate use with a new Idempotency-Key is processed as a distinct validation.
+    idem_key_2 = str(uuid.uuid4())
+    payload_2 = {
+        "ticketId": str(ticket.id),
+        "validatorId": str(active_validator.id),
+        "usedAt": datetime(2026, 12, 4, 18, 20, 0, tzinfo=UTC).isoformat(),
+    }
+    second_use = validator_client.post(VALIDATIONS_URL, data=payload_2, format="json", HTTP_IDEMPOTENCY_KEY=idem_key_2)
+    assert second_use.status_code == 200
+    assert second_use.json()["attemptId"] != retried.json()["attemptId"]
+    assert ValidationAttempt.objects.filter(ticket=ticket).count() == 2
+
+    ticket.refresh_from_db()
+    assert ticket.remaining_journeys == 8
+
+
+@pytest.mark.req("FR-045")
+def test_reused_idempotency_key_with_different_payload_returns_409(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Verify reusing an Idempotency-Key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED."""
+    ticket_a = _create_issued_ticket(passenger_id, ticket_type)
+    ticket_b = _create_issued_ticket(passenger_id, ticket_type)
+    idem_key = str(uuid.uuid4())
+    used_at = datetime(2026, 12, 4, 18, 30, 0, tzinfo=UTC).isoformat()
+
+    first = validator_client.post(
+        VALIDATIONS_URL,
+        data={"ticketId": str(ticket_a.id), "validatorId": str(active_validator.id), "usedAt": used_at},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=idem_key,
+    )
+    assert first.status_code == 200
+
+    conflict = validator_client.post(
+        VALIDATIONS_URL,
+        data={"ticketId": str(ticket_b.id), "validatorId": str(active_validator.id), "usedAt": used_at},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=idem_key,
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+
+@pytest.mark.req("FR-045")
+def test_invalid_idempotency_key_header_returns_400(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Verify malformed Idempotency-Key header returns 400 IDEMPOTENCY_KEY_INVALID."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+
+    response = validator_client.post(
+        VALIDATIONS_URL,
+        data={
+            "ticketId": str(ticket.id),
+            "validatorId": str(active_validator.id),
+            "usedAt": datetime(2026, 12, 4, 18, 40, 0, tzinfo=UTC).isoformat(),
+        },
+        format="json",
+        HTTP_IDEMPOTENCY_KEY="not-a-uuid",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "IDEMPOTENCY_KEY_INVALID"
