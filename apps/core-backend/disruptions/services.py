@@ -6,6 +6,7 @@ import structlog
 from django.db import transaction
 
 from common.clock import Clock, default_clock, to_iso
+from disruptions.events import collect_impacted_trips, emit_disruption_events
 from disruptions.exceptions import (
     DisruptionAlreadyClosedError,
     DisruptionNotFoundError,
@@ -250,6 +251,15 @@ def register_disruption(
             stop_ids=unique_stop_ids,
             trip_ids=unique_trip_ids,
         )
+        emit_disruption_events(
+            disruption,
+            action="CREATED",
+            occurred_at=now,
+            correlation_id=correlation_id,
+            line_ids=unique_line_ids,
+            stop_ids=unique_stop_ids,
+            trip_ids=unique_trip_ids,
+        )
 
     logger.info(
         "disruption_registered",
@@ -318,6 +328,13 @@ def update_disruption(
             raise InvalidDisruptionPeriodError("effectiveTo must be after effectiveFrom.")
 
         cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
+        previous_type = disruption.disruption_type
+        previous_trips = collect_impacted_trips(
+            disruption,
+            line_ids=cur_line_ids,
+            stop_ids=cur_stop_ids,
+            trip_ids=cur_trip_ids,
+        )
         if scope_provided:
             next_line_ids, lines_by_id, next_stop_ids, stops_by_id, next_trip_ids = _resolve_active_scope(
                 line_ids=cur_line_ids if isinstance(line_ids, _UnsetType) else line_ids,
@@ -390,6 +407,19 @@ def update_disruption(
             stop_ids=next_stop_ids,
             trip_ids=next_trip_ids,
         )
+        emit_disruption_events(
+            disruption,
+            action="UPDATED",
+            occurred_at=now,
+            correlation_id=correlation_id,
+            line_ids=next_line_ids,
+            stop_ids=next_stop_ids,
+            trip_ids=next_trip_ids,
+            previous_type=previous_type,
+            previous_trips=previous_trips,
+            previous_line_ids=cur_line_ids,
+            previous_stop_ids=cur_stop_ids,
+        )
 
     logger.info(
         "disruption_updated",
@@ -425,6 +455,13 @@ def extend_disruption(
         if new_end <= disruption.effective_to:
             raise InvalidDisruptionPeriodError("effectiveTo must be after the current effectiveTo.")
 
+        cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
+        previous_trips = collect_impacted_trips(
+            disruption,
+            line_ids=cur_line_ids,
+            stop_ids=cur_stop_ids,
+            trip_ids=cur_trip_ids,
+        )
         next_status = Disruption.Status.PLANNED if disruption.effective_from > now else Disruption.Status.ACTIVE
         update_fields = ["effective_to", "version", "updated_at"]
         if next_status != disruption.status:
@@ -435,7 +472,6 @@ def extend_disruption(
         disruption.version += 1
         disruption.save(update_fields=update_fields)
 
-        cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
         _record_change(
             disruption,
             action=DisruptionChange.Action.UPDATED,
@@ -446,6 +482,19 @@ def extend_disruption(
             line_ids=cur_line_ids,
             stop_ids=cur_stop_ids,
             trip_ids=cur_trip_ids,
+        )
+        emit_disruption_events(
+            disruption,
+            action="UPDATED",
+            occurred_at=now,
+            correlation_id=correlation_id,
+            line_ids=cur_line_ids,
+            stop_ids=cur_stop_ids,
+            trip_ids=cur_trip_ids,
+            previous_type=disruption.disruption_type,
+            previous_trips=previous_trips,
+            previous_line_ids=cur_line_ids,
+            previous_stop_ids=cur_stop_ids,
         )
 
     logger.info(
@@ -474,12 +523,18 @@ def close_disruption(
             return find_disruption(disruption.id)
         change_source = _resolve_change_source(source, fallback=disruption.source)
 
+        cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
+        previous_trips = collect_impacted_trips(
+            disruption,
+            line_ids=cur_line_ids,
+            stop_ids=cur_stop_ids,
+            trip_ids=cur_trip_ids,
+        )
         disruption.status = Disruption.Status.CLOSED
         disruption.closed_at = now
         disruption.version += 1
         disruption.save(update_fields=["status", "closed_at", "version", "updated_at"])
 
-        cur_line_ids, cur_stop_ids, cur_trip_ids = _read_scope_ids(disruption)
         _record_change(
             disruption,
             action=DisruptionChange.Action.CLOSED,
@@ -490,6 +545,19 @@ def close_disruption(
             line_ids=cur_line_ids,
             stop_ids=cur_stop_ids,
             trip_ids=cur_trip_ids,
+        )
+        emit_disruption_events(
+            disruption,
+            action="CLOSED",
+            occurred_at=now,
+            correlation_id=correlation_id,
+            line_ids=cur_line_ids,
+            stop_ids=cur_stop_ids,
+            trip_ids=cur_trip_ids,
+            previous_type=disruption.disruption_type,
+            previous_trips=previous_trips,
+            previous_line_ids=cur_line_ids,
+            previous_stop_ids=cur_stop_ids,
         )
 
     logger.info(
