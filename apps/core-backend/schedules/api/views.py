@@ -633,13 +633,13 @@ class StaffLineScheduleResolutionView(APIView):
 
 
 class LineScheduleView(APIView):
-    """Public resolved schedule and trip timetable for an active line and date (FR-004, FR-011, FR-012, FR-073, A-01)."""
+    """Public resolved schedule and disruption-adjusted timetable for an active line and date (FR-004, FR-011, FR-012, FR-013, FR-073, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult published line schedules (FR-004, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show published schedule, active variant, trips, and disruptions of a line (FR-004, FR-011, FR-012, FR-073, A-01)",
+        summary="Show published schedule, active variant, disruption-adjusted trips, and disruptions of a line (FR-004, FR-011, FR-012, FR-013, FR-073, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: LineScheduleResponseSerializer,
@@ -663,13 +663,13 @@ class LineScheduleView(APIView):
 
 
 class StopDeparturesView(APIView):
-    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-012, FR-073, A-01)."""
+    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-012, FR-013, FR-073, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult stop departure boards (FR-005, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show stop departure board and affecting disruptions for a service date (FR-005, FR-011, FR-012, FR-073, A-01)",
+        summary="Show stop departure board adjusted for and ordered by affecting disruptions (FR-005, FR-011, FR-012, FR-013, FR-073, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: StopDeparturesResponseSerializer,
