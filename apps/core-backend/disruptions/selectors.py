@@ -305,6 +305,52 @@ def _disruption_matches_trip_scope(
     )
 
 
+def _matching_trip_disruptions(
+    disruptions: Sequence[Disruption],
+    *,
+    line_id: UUID,
+    trip_id: UUID,
+    stop_ids: Collection[UUID],
+    window_start: datetime,
+    window_end: datetime,
+) -> list[Disruption]:
+    """Return non-closed disruptions whose period and scope affect a materialized trip (FR-011, FR-012)."""
+    return [
+        disruption
+        for disruption in disruptions
+        if disruption.status != Disruption.Status.CLOSED
+        and _disruption_overlaps_window(disruption, window_start=window_start, window_end=window_end)
+        and _disruption_matches_trip_scope(
+            disruption,
+            line_id=line_id,
+            trip_id=trip_id,
+            stop_ids=stop_ids,
+        )
+    ]
+
+
+def resolve_trip_disruptions(
+    disruptions: Sequence[Disruption],
+    *,
+    line_id: UUID,
+    trip_id: UUID,
+    stop_ids: Collection[UUID],
+    window_start: datetime,
+    window_end: datetime,
+    clock: Clock = default_clock,
+) -> list[dict[str, Any]]:
+    """Serialize compact summaries of all non-closed disruptions affecting a materialized trip (FR-012)."""
+    matched = _matching_trip_disruptions(
+        disruptions,
+        line_id=line_id,
+        trip_id=trip_id,
+        stop_ids=stop_ids,
+        window_start=window_start,
+        window_end=window_end,
+    )
+    return [serialize_disruption_summary(disruption, clock=clock) for disruption in matched]
+
+
 def resolve_trip_operational_state(
     disruptions: Sequence[Disruption],
     *,
@@ -319,20 +365,16 @@ def resolve_trip_operational_state(
     best_status = "ON_TIME"
     max_delay_minutes: int | None = None
 
-    for disruption in disruptions:
-        if disruption.status == Disruption.Status.CLOSED:
-            continue
+    for disruption in _matching_trip_disruptions(
+        disruptions,
+        line_id=line_id,
+        trip_id=trip_id,
+        stop_ids=stop_ids,
+        window_start=window_start,
+        window_end=window_end,
+    ):
         mapped = _OPERATIONAL_STATE_PRECEDENCE.get(disruption.disruption_type)
         if mapped is None:
-            continue
-        if not _disruption_overlaps_window(disruption, window_start=window_start, window_end=window_end):
-            continue
-        if not _disruption_matches_trip_scope(
-            disruption,
-            line_id=line_id,
-            trip_id=trip_id,
-            stop_ids=stop_ids,
-        ):
             continue
 
         rank, status_name = mapped
