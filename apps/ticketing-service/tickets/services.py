@@ -371,6 +371,67 @@ def process_validation_transaction(
     )
 
 
+@dataclass(frozen=True)
+class TicketConsistencyReport:
+    """Reconciliation snapshot comparing ticket entitlement state with accepted validation records (NFR-030)."""
+
+    ticket_id: uuid.UUID
+    status: str
+    remaining_journeys: int | None
+    accepted_validations: int
+    expected_remaining_journeys: int | None
+    is_consistent: bool
+
+
+def compute_expected_remaining_journeys(ticket: Ticket, accepted_count: int) -> int | None:
+    """Calculate expected remaining journeys from immutable ticket terms and accepted validation count (NFR-030)."""
+    terms = ticket.terms_snapshot if isinstance(ticket.terms_snapshot, dict) else {}
+    permitted = terms.get("journeys")
+    if permitted is None:
+        return None
+    return int(permitted) - accepted_count
+
+
+def is_ticket_state_consistent(
+    ticket: Ticket,
+    *,
+    accepted_count: int,
+    expected_remaining: int | None,
+) -> bool:
+    """Return True when ticket status, remaining journeys, and activation agree with accepted records (NFR-030)."""
+    if expected_remaining is not None:
+        if expected_remaining < 0 or ticket.remaining_journeys != expected_remaining:
+            return False
+        if expected_remaining == 0 and ticket.status != Ticket.Status.USED_UP:
+            return False
+    if accepted_count > 0 and ticket.activated_at is None:
+        return False
+    if accepted_count == 0 and ticket.status == Ticket.Status.ISSUED and ticket.activated_at is not None:
+        return False
+    return True
+
+
+def reconcile_ticket_consistency(ticket_id: uuid.UUID) -> TicketConsistencyReport:
+    """Reconcile a ticket's persisted entitlement state against its authoritative validation records (NFR-030)."""
+    ticket = selectors.get_ticket_by_id(ticket_id)
+    assert ticket is not None, f"Ticket {ticket_id} does not exist"
+    accepted_count = selectors.count_accepted_validations(ticket)
+    expected_remaining = compute_expected_remaining_journeys(ticket, accepted_count)
+    consistent = is_ticket_state_consistent(
+        ticket,
+        accepted_count=accepted_count,
+        expected_remaining=expected_remaining,
+    )
+    return TicketConsistencyReport(
+        ticket_id=ticket.id,
+        status=ticket.status,
+        remaining_journeys=ticket.remaining_journeys,
+        accepted_validations=accepted_count,
+        expected_remaining_journeys=expected_remaining,
+        is_consistent=consistent,
+    )
+
+
 def accept_validation_request(
     data: ValidationInput,
     *,

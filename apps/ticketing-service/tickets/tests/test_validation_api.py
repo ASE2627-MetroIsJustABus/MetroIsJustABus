@@ -1145,3 +1145,114 @@ def test_concurrent_validations_cannot_exceed_multi_journey_ticket_limit(
     assert ticket.remaining_journeys == 0
     assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.ACCEPTED).count() == 2
     assert ValidationAttempt.objects.filter(ticket=ticket, result=ValidationAttempt.Result.REJECTED).count() == 2
+
+
+@pytest.mark.req("NFR-030")
+@pytest.mark.django_db(transaction=True)
+def test_nfr030_concurrent_final_journey_uses_reconcile_strongly_consistent(
+    settings: object,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+) -> None:
+    """Two distinct concurrent final-journey uses cannot double-spend and reconcile cleanly (NFR-030)."""
+    setattr(settings, "VALIDATOR_TOKEN", "test-validator-device-token")
+    single_type = TicketType.objects.create(
+        code=f"SINGLE-NFR030-{uuid.uuid4().hex[:6]}",
+        name="Single Journey",
+        description="One journey.",
+        price_cents=150,
+        currency="EUR",
+        terms={"journeys": 1},
+    )
+    ticket = _create_issued_ticket(passenger_id, single_type)
+
+    outcomes = _run_concurrent_validations(
+        ticket_id=ticket.id,
+        validator_id=active_validator.id,
+        worker_count=2,
+        validator_token="test-validator-device-token",
+    )
+
+    accepted = [item for item in outcomes if item["result"] == "ACCEPTED"]
+    rejected = [item for item in outcomes if item["result"] == "REJECTED"]
+    assert len(accepted) == 1
+    assert len(rejected) == 1
+    assert rejected[0]["reason"] == "NO_JOURNEYS_LEFT"
+
+    report = services.reconcile_ticket_consistency(ticket.id)
+    assert report.is_consistent is True
+    assert report.status == Ticket.Status.USED_UP
+    assert report.remaining_journeys == 0
+    assert report.accepted_validations == 1
+    assert report.expected_remaining_journeys == 0
+
+
+@pytest.mark.req("NFR-030")
+@pytest.mark.failure
+def test_nfr030_interrupted_commit_and_interrupted_response_keep_state_consistent(
+    monkeypatch: pytest.MonkeyPatch,
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Interrupted commit rolls back atomically; interrupted response commits and reconciles consistently (NFR-030)."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+
+    # 1. Interrupted commit path: failure inside transaction rolls back both attempt and state change.
+    original_create_change = TicketStateChange.objects.create
+
+    def _fail_state_change(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("interrupted commit before state change")
+
+    monkeypatch.setattr(TicketStateChange.objects, "create", _fail_state_change)
+    with pytest.raises(RuntimeError, match="interrupted commit before state change"):
+        services.accept_validation_request(
+            services.ValidationInput(
+                ticket_id=ticket.id,
+                validator_id=active_validator.id,
+                used_at=datetime(2026, 12, 4, 20, 0, 0, tzinfo=UTC),
+                idempotency_key=uuid.uuid4(),
+            )
+        )
+
+    monkeypatch.setattr(TicketStateChange.objects, "create", original_create_change)
+    report_after_rollback = services.reconcile_ticket_consistency(ticket.id)
+    assert report_after_rollback.is_consistent is True
+    assert report_after_rollback.status == Ticket.Status.ISSUED
+    assert report_after_rollback.remaining_journeys == 10
+    assert report_after_rollback.accepted_validations == 0
+
+    # 2. Interrupted response path: failure after commit leaves state and record consistent; retry replays safely.
+    from tickets.api import views as ticket_views
+
+    original_serializer = ticket_views.ValidationResponseSerializer
+
+    def _fail_response(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("interrupted response delivery")
+
+    monkeypatch.setattr(ticket_views, "ValidationResponseSerializer", _fail_response)
+    idem_key = str(uuid.uuid4())
+    payload = {
+        "ticketId": str(ticket.id),
+        "validatorId": str(active_validator.id),
+        "usedAt": datetime(2026, 12, 4, 20, 5, 0, tzinfo=UTC).isoformat(),
+    }
+    interrupted = validator_client.post(VALIDATIONS_URL, data=payload, format="json", HTTP_IDEMPOTENCY_KEY=idem_key)
+    assert interrupted.status_code == 500
+
+    report_after_response_failure = services.reconcile_ticket_consistency(ticket.id)
+    assert report_after_response_failure.is_consistent is True
+    assert report_after_response_failure.status == Ticket.Status.ACTIVE
+    assert report_after_response_failure.remaining_journeys == 9
+    assert report_after_response_failure.accepted_validations == 1
+
+    monkeypatch.setattr(ticket_views, "ValidationResponseSerializer", original_serializer)
+    retried = validator_client.post(VALIDATIONS_URL, data=payload, format="json", HTTP_IDEMPOTENCY_KEY=idem_key)
+    assert retried.status_code == 200
+    assert retried.json()["result"] == "ACCEPTED"
+
+    report_after_retry = services.reconcile_ticket_consistency(ticket.id)
+    assert report_after_retry.is_consistent is True
+    assert report_after_retry.remaining_journeys == 9
+    assert report_after_retry.accepted_validations == 1
