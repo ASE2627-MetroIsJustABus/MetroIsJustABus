@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import RoleAssignment
@@ -64,7 +63,8 @@ def test_e2e_07_visitor_passenger_staff_core_operations() -> None:
     staff = _sign_in(email="e2e07-staff@example.com", role=RoleAssignment.Role.STAFF)
 
     # 1. Representative allowed operations per role.
-    assert visitor.get("/api/core/v1/network/stops").status_code == 200
+    assert visitor.get("/api/core/v1/stops").status_code == 200
+    assert visitor.get("/api/core/v1/lines").status_code == 200
     assert visitor.get("/api/core/v1/auth/jwks").status_code == 200
 
     pax_session = passenger.get(SESSION_URL)
@@ -86,11 +86,10 @@ def test_e2e_07_visitor_passenger_staff_core_operations() -> None:
     create_disruption = staff.post(
         STAFF_DISRUPTIONS_URL,
         {
-            "disruptionType": "DELAY",
+            "type": "DELAY",
             "title": "Internal Dispatch Note E2E07",
             "delayMinutes": 10,
-            "effectiveFrom": timezone.now().isoformat(),
-            "scopes": [{"scopeType": "STOP", "stopId": stop_id}],
+            "scope": {"stopIds": [stop_id]},
         },
         format="json",
     )
