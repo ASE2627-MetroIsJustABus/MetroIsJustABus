@@ -42,6 +42,7 @@ def _create_ticket(
     remaining_journeys: int | None = 5,
 ) -> Ticket:
     """Create a persisted Purchase and Ticket fixture for lifecycle integration tests."""
+    now = datetime(2026, 12, 5, 10, 0, 0, tzinfo=UTC)
     purchase = Purchase.objects.create(
         passenger_id=passenger_id,
         idempotency_key=uuid.uuid4(),
@@ -52,6 +53,11 @@ def _create_ticket(
         currency=ticket_type.currency,
         payment_method_token="tok_test",
         status=Purchase.Status.COMPLETED,
+        payment_id=f"pay_{uuid.uuid4()}",
+        next_attempt_at=now,
+        completed_at=now,
+        response_status=201,
+        response_body={},
         correlation_id="corr-setup",
     )
     return Ticket.objects.create(
@@ -62,7 +68,7 @@ def _create_ticket(
         price_cents=ticket_type.price_cents,
         currency=ticket_type.currency,
         status=status,
-        issued_at=datetime(2026, 12, 5, 10, 0, 0, tzinfo=UTC),
+        issued_at=now,
         remaining_journeys=remaining_journeys,
     )
 
@@ -72,9 +78,7 @@ def test_all_lifecycle_states_and_terminal_statuses_are_explicitly_defined() -> 
     """Verify every Ticket.Status has an explicit entry in ALLOWED_TRANSITIONS and TERMINAL_STATUSES."""
     for state in ALL_STATES:
         assert state in ALLOWED_TRANSITIONS
-    assert TERMINAL_STATUSES == frozenset(
-        {Ticket.Status.USED_UP, Ticket.Status.EXPIRED, Ticket.Status.CANCELLED}
-    )
+    assert TERMINAL_STATUSES == frozenset({Ticket.Status.USED_UP, Ticket.Status.EXPIRED, Ticket.Status.CANCELLED})
     for terminal in TERMINAL_STATUSES:
         assert is_terminal_status(terminal) is True
         assert get_allowed_next_statuses(terminal) == frozenset()
