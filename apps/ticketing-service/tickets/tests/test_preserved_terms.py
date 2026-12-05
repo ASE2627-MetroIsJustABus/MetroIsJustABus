@@ -24,7 +24,7 @@ def _mock_approved_payment(monkeypatch: pytest.MonkeyPatch) -> Mock:
     """Stub the purchase view payment client to return an approved payment."""
     payment = Mock(spec=PaymentClient)
     payment.pay.side_effect = lambda **_: PaymentResult(PaymentOutcome.APPROVED, payment_id=f"pay_{uuid.uuid4()}")
-    monkeypatch.setattr("purchases.api.views._payment_client", lambda: payment)
+    monkeypatch.setattr("purchases.api.views.get_payment_client", lambda: payment)
     return payment
 
 
