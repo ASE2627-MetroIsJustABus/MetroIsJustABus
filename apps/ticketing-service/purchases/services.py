@@ -32,7 +32,8 @@ from purchases.exceptions import (
 from purchases.models import Purchase
 from ticket_types.models import TicketType
 from ticket_types.selectors import find_ticket_type
-from tickets.models import Ticket, TicketStateChange
+from tickets.lifecycle import record_ticket_issuance
+from tickets.models import Ticket
 
 logger = structlog.get_logger(__name__)
 
@@ -144,13 +145,7 @@ def finalize_approved(purchase_id: uuid.UUID, *, payment_id: str, clock: Clock =
             status=Ticket.Status.ISSUED,
             issued_at=now,
         )
-        TicketStateChange.objects.create(
-            ticket=ticket,
-            from_status=None,
-            to_status=Ticket.Status.ISSUED,
-            reason=TicketStateChange.Reason.PURCHASE,
-            correlation_id=purchase.correlation_id,
-        )
+        record_ticket_issuance(ticket, correlation_id=purchase.correlation_id)
 
         purchase.status = Purchase.Status.COMPLETED
         purchase.payment_id = payment_id

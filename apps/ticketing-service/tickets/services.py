@@ -14,6 +14,7 @@ from metro_common.correlation import get_correlation_id
 from common.clock import Clock, default_clock
 from tickets import selectors
 from tickets.exceptions import ValidationIdempotencyKeyReused, ValidatorInactive, ValidatorNotFound
+from tickets.lifecycle import record_state_change, validate_transition
 from tickets.models import Ticket, TicketStateChange, ValidationAttempt, Validator
 from tickets.validity import (
     TicketValidityContext,
@@ -151,10 +152,10 @@ def record_ticket_state_change(
     to_status: str,
     correlation_id: str,
 ) -> TicketStateChange | None:
-    """Persist an append-only TicketStateChange row when a validation transitions ticket status (FR-044)."""
+    """Validate and persist an append-only TicketStateChange row on validation status change (FR-035, FR-044)."""
     if from_status == to_status:
         return None
-    return TicketStateChange.objects.create(
+    return record_state_change(
         ticket=ticket,
         from_status=from_status,
         to_status=to_status,
@@ -169,11 +170,15 @@ def apply_successful_validation_state(
     decided_at: datetime,
     correlation_id: str,
 ) -> Ticket:
-    """Update ticket entitlement, lifecycle timestamps, and state history after an accepted validation (FR-044)."""
+    """Update ticket entitlement, lifecycle timestamps, and state history after an accepted validation (FR-035, FR-044)."""
     from_status = ticket.status
     remaining_journeys = compute_next_remaining_journeys(ticket)
     activated_at, valid_until = compute_activation_window(ticket, decided_at)
     to_status = compute_next_ticket_status(remaining_journeys)
+
+    # Enforce explicit lifecycle transitions before mutating any ticket fields (FR-035).
+    if from_status != to_status or from_status != Ticket.Status.ACTIVE:
+        validate_transition(from_status, to_status)
 
     ticket.status = to_status
     ticket.remaining_journeys = remaining_journeys
