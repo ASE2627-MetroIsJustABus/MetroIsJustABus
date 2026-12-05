@@ -156,7 +156,7 @@ def test_old_and_new_tickets_validate_against_their_respective_agreed_terms(
 
     old_ticket_id = _purchase_ticket(passenger, ticket_type)
 
-    update_ticket_type(
+    ticket_type = update_ticket_type(
         ticket_type.id,
         TicketTypeUpdate(
             price_cents=600,
