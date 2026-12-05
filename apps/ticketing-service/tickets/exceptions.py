@@ -47,3 +47,10 @@ class InvalidTicketTransition(DomainError):
     code = "INVALID_TICKET_TRANSITION"
     http_status = 409
     message = "This ticket state transition is not allowed."
+
+    def __init__(self, *, from_status: str | None = None, to_status: str | None = None) -> None:
+        """Store the rejected source and target statuses for diagnostics and testing."""
+        self.from_status = from_status
+        self.to_status = to_status
+        self.detail = {"fromStatus": from_status, "toStatus": to_status}
+        super().__init__(self.message)

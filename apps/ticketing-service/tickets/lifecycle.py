@@ -58,12 +58,7 @@ def is_transition_allowed(from_status: str | None, to_status: str) -> bool:
 def validate_transition(from_status: str | None, to_status: str) -> None:
     """Raise InvalidTicketTransition if transitioning from from_status to to_status is disallowed (FR-035)."""
     if not is_transition_allowed(from_status, to_status):
-        raise InvalidTicketTransition(
-            detail={
-                "fromStatus": from_status,
-                "toStatus": to_status,
-            }
-        )
+        raise InvalidTicketTransition(from_status=from_status, to_status=to_status)
 
 
 def record_state_change(
