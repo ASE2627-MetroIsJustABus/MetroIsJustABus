@@ -34,6 +34,7 @@ from ticket_types.models import TicketType
 from ticket_types.selectors import find_ticket_type
 from tickets.lifecycle import record_ticket_issuance
 from tickets.models import Ticket
+from tickets.terms import snapshot_terms
 
 logger = structlog.get_logger(__name__)
 
@@ -95,7 +96,7 @@ def create_purchase(
                 idempotency_key=request.idempotency_key,
                 request_fingerprint=fingerprint,
                 ticket_type=ticket_type,
-                terms_snapshot=ticket_type.terms,
+                terms_snapshot=snapshot_terms(ticket_type.terms),
                 price_cents=ticket_type.price_cents,
                 currency=ticket_type.currency,
                 payment_method_token=request.payment_method_token,
@@ -139,7 +140,8 @@ def finalize_approved(purchase_id: uuid.UUID, *, payment_id: str, clock: Clock =
             purchase=purchase,
             passenger_id=purchase.passenger_id,
             ticket_type_id=purchase.ticket_type_id,
-            terms_snapshot=purchase.terms_snapshot,  # the purchase's snapshot, not the live type (PUR-FR-17)
+            # Use the purchase's snapshot, not the live type (PUR-FR-17).
+            terms_snapshot=snapshot_terms(purchase.terms_snapshot),
             price_cents=purchase.price_cents,
             currency=purchase.currency,
             status=Ticket.Status.ISSUED,
