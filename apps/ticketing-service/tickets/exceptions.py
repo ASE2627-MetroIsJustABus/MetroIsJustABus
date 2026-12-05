@@ -39,3 +39,11 @@ class ValidationIdempotencyKeyReused(DomainError):
     code = "IDEMPOTENCY_KEY_REUSED"
     http_status = 409
     message = "This Idempotency-Key was already used for a different validation request."
+
+
+class InvalidTicketTransition(DomainError):
+    """Raised when a ticket lifecycle state transition is not permitted (FR-035)."""
+
+    code = "INVALID_TICKET_TRANSITION"
+    http_status = 409
+    message = "This ticket state transition is not allowed."
