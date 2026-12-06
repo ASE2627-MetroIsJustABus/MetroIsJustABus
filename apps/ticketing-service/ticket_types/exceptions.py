@@ -25,3 +25,9 @@ class InvalidTicketTypeData(DomainError):
     code = "INVALID_TICKET_TYPE_DATA"
     http_status = 422
     message = "The ticket type configuration is not valid."
+
+    def __init__(self, message: str | None = None) -> None:
+        """Optionally override the default validation failure message."""
+        if message is not None:
+            self.message = message
+        super().__init__(self.message)
