@@ -109,6 +109,27 @@
         ],
         "type": "object"
       },
+      "PatchedStaffTicketTypeUpdateRequest": {
+        "properties": {
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "priceCents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "terms": {}
+        },
+        "type": "object"
+      },
       "PurchaseCreateRequest": {
         "properties": {
           "expectedPriceCents": {
@@ -279,27 +300,6 @@
           "RETIRED"
         ],
         "type": "string"
-      },
-      "StaffTicketTypeUpdateRequest": {
-        "properties": {
-          "currency": {
-            "pattern": "^[A-Z]{3}$",
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "priceCents": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "terms": {}
-        },
-        "type": "object"
       },
       "TicketResponse": {
         "properties": {
@@ -825,6 +825,7 @@
     },
     "/api/ticketing/v1/staff/ticket-types": {
       "get": {
+        "description": "Staff ticket-type listing (active + retired) and creation (FR-080, FR-101).",
         "operationId": "staff_ticket_types_list",
         "parameters": [
           {
@@ -848,7 +849,6 @@
           {
             "in": "query",
             "name": "status",
-            "required": false,
             "schema": {
               "enum": [
                 "ACTIVE",
@@ -911,6 +911,7 @@
         ]
       },
       "post": {
+        "description": "Staff ticket-type listing (active + retired) and creation (FR-080, FR-101).",
         "operationId": "staff_ticket_types_create",
         "requestBody": {
           "content": {
@@ -997,6 +998,7 @@
     },
     "/api/ticketing/v1/staff/ticket-types/{ticket_type_id}": {
       "get": {
+        "description": "Retrieve or edit a ticket type for operational staff (FR-080, FR-081, FR-101).",
         "operationId": "staff_ticket_types_retrieve",
         "parameters": [
           {
@@ -1062,6 +1064,7 @@
         ]
       },
       "patch": {
+        "description": "Retrieve or edit a ticket type for operational staff (FR-080, FR-081, FR-101).",
         "operationId": "staff_ticket_types_partial_update",
         "parameters": [
           {
@@ -1078,7 +1081,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffTicketTypeUpdateRequest"
+                "$ref": "#/components/schemas/PatchedStaffTicketTypeUpdateRequest"
               }
             }
           }
@@ -1158,6 +1161,7 @@
     },
     "/api/ticketing/v1/staff/ticket-types/{ticket_type_id}/retire": {
       "post": {
+        "description": "Retire a ticket type from sale while preserving historical data (FR-080, FR-101, FR-103).",
         "operationId": "staff_ticket_types_retire_create",
         "parameters": [
           {
