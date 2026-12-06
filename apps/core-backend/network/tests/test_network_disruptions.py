@@ -51,6 +51,7 @@ def _by_code(items: list[dict[str, object]]) -> dict[str, dict[str, object]]:
 
 
 @pytest.mark.django_db
+@pytest.mark.req("FR-003")
 @pytest.mark.req("FR-010")
 def test_passenger_network_views_compare_before_and_after_registering_disruptions() -> None:
     staff = _login_staff()
@@ -73,6 +74,7 @@ def test_passenger_network_views_compare_before_and_after_registering_disruption
     lines_before = _by_code(visitor.get(LINES_URL).json()["results"])
     stops_before = _by_code(visitor.get(STOPS_URL).json()["results"])
     l1_detail_before = visitor.get(f"{LINES_URL}/{l1.id}/stops").json()
+    s2_lines_before = visitor.get(f"{STOPS_URL}/{s2.id}/lines").json()
     assert lines_before["L10-A"]["disruptions"] == []
     assert lines_before["L10-B"]["disruptions"] == []
     assert stops_before["S10-1"]["disruptions"] == []
@@ -80,6 +82,8 @@ def test_passenger_network_views_compare_before_and_after_registering_disruption
     assert stops_before["S10-3"]["disruptions"] == []
     assert l1_detail_before["disruptions"] == []
     assert [stop["disruptions"] for stop in l1_detail_before["patterns"][0]["stops"]] == [[], []]
+    assert s2_lines_before["disruptions"] == []
+    assert [line["disruptions"] for line in s2_lines_before["lines"]] == [[], []]
     assert visitor.get(PASSENGER_DISRUPTIONS_URL).json()["results"] == []
 
     now = datetime.now(UTC)
@@ -134,6 +138,17 @@ def test_passenger_network_views_compare_before_and_after_registering_disruption
     assert l2_detail_after["disruptions"] == []
     assert [stop["disruptions"] for stop in l2_detail_after["patterns"][0]["stops"]] == [[], []]
 
+    s1_lines_after = visitor.get(f"{STOPS_URL}/{s1.id}/lines").json()
+    assert [item["id"] for item in s1_lines_after["disruptions"]] == [stop_disruption_id]
+    assert [line["code"] for line in s1_lines_after["lines"]] == ["L10-A"]
+    assert [item["id"] for item in s1_lines_after["lines"][0]["disruptions"]] == [line_disruption_id]
+
+    s2_lines_after = visitor.get(f"{STOPS_URL}/{s2.id}/lines").json()
+    assert s2_lines_after["disruptions"] == []
+    s2_by_code = _by_code(s2_lines_after["lines"])
+    assert [item["id"] for item in s2_by_code["L10-A"]["disruptions"]] == [line_disruption_id]
+    assert s2_by_code["L10-B"]["disruptions"] == []
+
     assert {item["id"] for item in visitor.get(PASSENGER_DISRUPTIONS_URL).json()["results"]} == {
         line_disruption_id,
         stop_disruption_id,
@@ -144,6 +159,9 @@ def test_passenger_network_views_compare_before_and_after_registering_disruption
     assert staff.post(f"{STAFF_DISRUPTIONS_URL}/{stop_disruption_id}/close").status_code == 200
     assert _by_code(visitor.get(LINES_URL).json()["results"])["L10-A"]["disruptions"] == []
     assert _by_code(visitor.get(STOPS_URL).json()["results"])["S10-1"]["disruptions"] == []
+    s1_lines_closed = visitor.get(f"{STOPS_URL}/{s1.id}/lines").json()
+    assert s1_lines_closed["disruptions"] == []
+    assert s1_lines_closed["lines"][0]["disruptions"] == []
 
 
 @pytest.mark.django_db
@@ -254,3 +272,4 @@ def test_network_period_filters_validate_bounds_and_openapi_schema_has_no_warnin
     assert "disruptions" in schema["components"]["schemas"]["LineResponse"]["properties"]
     assert "disruptions" in schema["components"]["schemas"]["StopResponse"]["properties"]
     assert "disruptions" in schema["components"]["schemas"]["LineOrderedStopsResponse"]["properties"]
+    assert "disruptions" in schema["components"]["schemas"]["StopLinesResponse"]["properties"]

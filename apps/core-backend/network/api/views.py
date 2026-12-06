@@ -28,6 +28,7 @@ from network.api.serializers import (
     StaffStopCreateRequestSerializer,
     StaffStopResponseSerializer,
     StaffStopUpdateRequestSerializer,
+    StopLinesResponseSerializer,
     StopResponseSerializer,
 )
 from network.models import Line, Stop
@@ -133,6 +134,39 @@ class StopListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not 
 
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
         return _list_with_disruptions(self, request, target="stop")
+
+
+class StopLinesView(APIView):
+    """Public list of active lines serving an active stop (FR-003, FR-010)."""
+
+    permission_classes = [AllowAny]  # public on purpose: visitors consult lines serving a stop (FR-003, FR-024)
+    authentication_classes: list[Any] = []
+
+    @extend_schema(
+        summary="Show active lines and affecting disruptions for a stop (FR-003, FR-010)",
+        parameters=[NetworkPeriodQuerySerializer],
+        responses={
+            200: StopLinesResponseSerializer,
+            400: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+            422: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, stop_id: uuid.UUID) -> Response:
+        """Return deduplicated active lines and disruptions affecting the selected stop."""
+        at, period_from, period_to = _parse_period_query(request)
+        stop = selectors.find_active_stop(stop_id)
+        if stop is None:
+            raise NotFound("Stop not found.")
+        return Response(
+            selectors.stop_serving_lines_body(
+                stop,
+                at=at,
+                period_from=period_from,
+                period_to=period_to,
+                clock=default_clock,
+            )
+        )
 
 
 class StaffStopListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime

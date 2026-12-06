@@ -17,6 +17,10 @@ def _line_stops_url(line_id: uuid.UUID) -> str:
     return f"/api/core/v1/lines/{line_id}/stops"
 
 
+def _stop_lines_url(stop_id: uuid.UUID) -> str:
+    return f"/api/core/v1/stops/{stop_id}/lines"
+
+
 def _collect_paginated_codes(client: APIClient, path: str, limit: int) -> list[str]:
     codes: list[str] = []
     next_url: str | None = path
@@ -185,6 +189,101 @@ def test_line_ordered_stops_returns_404_for_missing_or_inactive_line() -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.req("FR-003")
+@pytest.mark.req("FR-024")
+@pytest.mark.req("NFR-070")
+def test_stop_serving_lines_returns_single_and_shared_lines_without_duplicates() -> None:
+    call_command("seed_network")
+    s_uni = Stop.objects.get(code="S-UNI")
+    s_cen = Stop.objects.get(code="S-CEN")
+    s_hos = Stop.objects.get(code="S-HOS")
+    s_riv = Stop.objects.get(code="S-RIV")
+    client = APIClient()
+
+    uni_resp = client.get(_stop_lines_url(s_uni.id), HTTP_X_CORRELATION_ID="corr-uni-lines")
+    cen_resp = client.get(
+        _stop_lines_url(s_cen.id),
+        HTTP_X_CORRELATION_ID="corr-cen-lines",
+        HTTP_AUTHORIZATION="Bearer not-required-for-public-network",
+    )
+    hos_resp = client.get(_stop_lines_url(s_hos.id))
+    riv_resp = client.get(_stop_lines_url(s_riv.id))
+
+    assert uni_resp.status_code == 200
+    assert uni_resp["X-Correlation-Id"] == "corr-uni-lines"
+    uni_body = uni_resp.json()
+    assert uni_body["stopId"] == str(s_uni.id)
+    assert uni_body["stopCode"] == "S-UNI"
+    assert [(line["code"], line["directions"]) for line in uni_body["lines"]] == [
+        ("L1", ["Inbound", "Outbound"]),
+    ]
+
+    assert cen_resp.status_code == 200
+    assert cen_resp["X-Correlation-Id"] == "corr-cen-lines"
+    assert [(line["code"], line["directions"]) for line in cen_resp.json()["lines"]] == [
+        ("L1", ["Inbound", "Outbound"]),
+        ("L2", ["Loop"]),
+    ]
+
+    assert hos_resp.status_code == 200
+    assert [(line["code"], line["directions"]) for line in hos_resp.json()["lines"]] == [
+        ("L1", ["Inbound", "Outbound"]),
+        ("L2", ["Loop"]),
+    ]
+
+    assert riv_resp.status_code == 200
+    assert [(line["code"], line["directions"]) for line in riv_resp.json()["lines"]] == [
+        ("L2", ["Loop"]),
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-003")
+@pytest.mark.req("FR-103")
+def test_stop_serving_lines_excludes_draft_retired_and_inactive_and_handles_no_service() -> None:
+    stop_empty = Stop.objects.create(code="S-NONE", name="Unserved Stop")
+    active_line = Line.objects.create(code="L-ACT", name="Active Unserved Published")
+    inactive_line = Line.objects.create(code="L-OFF", name="Inactive Serving Line", status=Line.Status.INACTIVE)
+
+    draft = RoutePattern.objects.create(line=active_line, direction_label="Outbound", revision=2, status="DRAFT")
+    retired = RoutePattern.objects.create(line=active_line, direction_label="Outbound", revision=1, status="RETIRED")
+    inactive_pattern = RoutePattern.objects.create(
+        line=inactive_line, direction_label="Outbound", revision=1, status="PUBLISHED"
+    )
+    PatternStop.objects.create(pattern=draft, stop=stop_empty, position=1)
+    PatternStop.objects.create(pattern=retired, stop=stop_empty, position=1)
+    PatternStop.objects.create(pattern=inactive_pattern, stop=stop_empty, position=1)
+
+    response = APIClient().get(_stop_lines_url(stop_empty.id))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["stopId"] == str(stop_empty.id)
+    assert body["stopCode"] == "S-NONE"
+    assert body["lines"] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-003")
+@pytest.mark.req("FR-103")
+@pytest.mark.req("NFR-063")
+def test_stop_serving_lines_returns_404_for_missing_or_inactive_stop() -> None:
+    inactive_stop = Stop.objects.create(code="S-OFF", name="Inactive Stop", status=Stop.Status.INACTIVE)
+    client = APIClient()
+
+    missing_resp = client.get(_stop_lines_url(uuid.uuid4()), HTTP_X_CORRELATION_ID="corr-missing-stop")
+    inactive_resp = client.get(_stop_lines_url(inactive_stop.id), HTTP_X_CORRELATION_ID="corr-inactive-stop")
+
+    assert missing_resp.status_code == 404
+    assert missing_resp.json()["error"]["code"] == "NOT_FOUND"
+    assert missing_resp.json()["error"]["correlationId"] == "corr-missing-stop"
+
+    assert inactive_resp.status_code == 404
+    assert inactive_resp.json()["error"]["code"] == "NOT_FOUND"
+    assert inactive_resp.json()["error"]["correlationId"] == "corr-inactive-stop"
+
+
+@pytest.mark.django_db
 @pytest.mark.req("FR-001")
 @pytest.mark.req("FR-002")
 def test_network_models_enforce_code_uniqueness_positions_and_non_empty_constraints() -> None:
@@ -221,6 +320,7 @@ def test_network_models_enforce_code_uniqueness_positions_and_non_empty_constrai
 @pytest.mark.unit
 @pytest.mark.req("FR-001")
 @pytest.mark.req("FR-002")
+@pytest.mark.req("FR-003")
 def test_openapi_schema_includes_network_endpoints_without_warnings() -> None:
     output = StringIO()
     call_command("spectacular", format="openapi-json", validate=True, fail_on_warn=True, stdout=output)
@@ -231,3 +331,5 @@ def test_openapi_schema_includes_network_endpoints_without_warnings() -> None:
     line_stops_op = schema["paths"]["/api/core/v1/lines/{line_id}/stops"]["get"]
     assert "200" in line_stops_op["responses"]
     assert "404" in line_stops_op["responses"]
+    stop_lines_op = schema["paths"]["/api/core/v1/stops/{stop_id}/lines"]["get"]
+    assert {"200", "400", "404", "422"}.issubset(stop_lines_op["responses"].keys())
