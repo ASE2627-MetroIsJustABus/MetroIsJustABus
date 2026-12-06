@@ -48,11 +48,15 @@ def emit_schedule_changed(
     *,
     action: str,
     occurred_at: datetime,
+    event_key_suffix: str = "",
 ) -> None:
-    """Enqueue a ScheduleChanged v1 event carrying affected line, stop, and trip targets (FR-064)."""
+    """Enqueue a ScheduleChanged v1 event carrying affected line, stop, and trip targets (FR-064, FR-069)."""
     stop_ids, trip_ids, related_entities = _collect_schedule_targets(schedule)
     line_id_str = str(schedule.line_id)
     action_label = action.lower()
+    event_key = f"ScheduleChanged:{schedule.id}:v{schedule.version}:{action}"
+    if event_key_suffix:
+        event_key = f"{event_key}:{event_key_suffix}"
     payload = ScheduleChangedV1(
         entity_id=line_id_str,
         schedule_id=schedule.id,
@@ -71,7 +75,7 @@ def emit_schedule_changed(
     )
     envelope = build_core_event_envelope(
         payload,
-        event_key=f"ScheduleChanged:{schedule.id}:v{schedule.version}:{action}",
+        event_key=event_key,
         occurred_at=occurred_at,
         correlation_id=get_correlation_id() or "",
     )

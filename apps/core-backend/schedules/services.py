@@ -192,16 +192,39 @@ def _assert_no_same_tier_overlap(
             raise ScheduleVariantOverlapError()
 
 
-def create_holiday(*, service_date: date, name: str) -> Holiday:
-    """Register an explicit calendar holiday date for HOLIDAY variants (FR-072, A-01)."""
+def _emit_holiday_schedule_changes(holiday: Holiday, *, action: str, occurred_at: datetime) -> None:
+    """Emit ScheduleChanged events for published schedules that have an active HOLIDAY variant (FR-069)."""
+    affected_schedules = (
+        Schedule.objects.filter(
+            status=Schedule.Status.PUBLISHED,
+            variants__status=ScheduleVariant.Status.ACTIVE,
+            variants__condition_type=ScheduleVariant.ConditionType.HOLIDAY,
+        )
+        .distinct()
+        .order_by("id")
+    )
+    suffix = f"holiday:{holiday.id}:{holiday.updated_at.isoformat()}:{action}"
+    for schedule in affected_schedules:
+        emit_schedule_changed(
+            schedule,
+            action=action,
+            occurred_at=occurred_at,
+            event_key_suffix=suffix,
+        )
+
+
+def create_holiday(*, service_date: date, name: str, clock: Clock = default_clock) -> Holiday:
+    """Register an explicit calendar holiday date for HOLIDAY variants (FR-069, FR-072, A-01)."""
     normalized_name = _normalize_required_text(name, InvalidHolidayDataError)
     try:
         with transaction.atomic():
-            return Holiday.objects.create(
+            holiday = Holiday.objects.create(
                 service_date=service_date,
                 name=normalized_name,
                 status=Holiday.Status.ACTIVE,
             )
+            _emit_holiday_schedule_changes(holiday, action="HOLIDAY_UPDATED", occurred_at=clock.now())
+            return holiday
     except IntegrityError as exc:
         raise DuplicateHolidayError() from exc
 
@@ -211,8 +234,9 @@ def update_holiday(
     *,
     service_date: date | None = None,
     name: str | None = None,
+    clock: Clock = default_clock,
 ) -> Holiday:
-    """Update holiday date or name cleanly while preserving uniqueness."""
+    """Update holiday date or name cleanly while preserving uniqueness (FR-069, FR-072)."""
     changed_fields: list[str] = []
 
     if service_date is not None and service_date != holiday.service_date:
@@ -232,18 +256,22 @@ def update_holiday(
     try:
         with transaction.atomic():
             holiday.save(update_fields=changed_fields)
+            if holiday.status == Holiday.Status.ACTIVE:
+                _emit_holiday_schedule_changes(holiday, action="HOLIDAY_UPDATED", occurred_at=clock.now())
     except IntegrityError as exc:
         raise DuplicateHolidayError() from exc
 
     return holiday
 
 
-def deactivate_holiday(holiday: Holiday) -> Holiday:
-    """Soft-deactivate a holiday entry while preserving audit history (FR-103)."""
+def deactivate_holiday(holiday: Holiday, *, clock: Clock = default_clock) -> Holiday:
+    """Soft-deactivate a holiday entry while preserving audit history (FR-069, FR-103)."""
     if holiday.status == Holiday.Status.INACTIVE:
         return holiday
     holiday.status = Holiday.Status.INACTIVE
-    holiday.save(update_fields=["status", "updated_at"])
+    with transaction.atomic():
+        holiday.save(update_fields=["status", "updated_at"])
+        _emit_holiday_schedule_changes(holiday, action="HOLIDAY_UPDATED", occurred_at=clock.now())
     return holiday
 
 
