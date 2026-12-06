@@ -39,8 +39,8 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-39 | FR-047 | Planned | Reject a validation and verify an audit record exists while the ticket and success-event outbox stay unchanged. |
 | MET-40 | FR-048 | Planned | Configure validity rules for two types and verify their differing results and boundary times under the approved rule table. |
 | MET-42 | FR-051 | Planned | Deliver a successful validation for a shared stop. Verify estimated boarding attribution across candidate trips and the fallback for missing history. |
-| MET-65 | FR-080 | Planned | Create, edit and retire a ticket type through the staff API. Verify status, audit and catalogue visibility. |
-| MET-66 | FR-081 | Partial | Change a type during PENDING and verify issuance keeps the original terms and price. Add a staff-API regression once that API exists. |
+| MET-65 | FR-080 | Automated | Create, edit, and retire a ticket type through the staff API. Verify validation, RBAC, catalogue visibility, and audit-safe preservation. |
+| MET-66 | FR-081 | Automated | Preserve original terms, price, and currency across staff edits and retirement for PENDING purchases, issued/active tickets, and subsequent validations. |
 | MET-67 | FR-082 | Planned | Seed usage and validation records across several dates and outcomes. Exercise each supported filter and verify matching results. |
 | MET-68 | FR-083 | Planned | Compare the staff boarding and ticket-sales indicators with independently counted fixture records over the same time window. |
 | MET-69 | FR-084 | Planned | Verify a staff support lookup can find a ticket and its validation history. Check authorization and record visibility. |
