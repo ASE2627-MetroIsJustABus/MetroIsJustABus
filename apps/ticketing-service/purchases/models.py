@@ -54,4 +54,4 @@ class Purchase(BaseModel):
             ),
             models.CheckConstraint(condition=models.Q(price_cents__gte=0), name="ck_purchases_price_non_negative"),
         ]
-        indexes = [models.Index(fields=["status", "next_attempt_at"], name="ix_purchases_status_next_attempt")]
+        indexes = [models.Index(fields=["status", "next_attempt_at"], name="ix_purchases_status_next_at")]
