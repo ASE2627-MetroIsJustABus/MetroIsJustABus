@@ -24,8 +24,6 @@ def _published_line_targets(
             pattern__status=RoutePattern.Status.PUBLISHED,
         ).values_list("stop_id", flat=True)
     )
-    stop_id_set.update(extra_stop_ids)
-
     trip_id_set = set(
         ScheduledTrip.objects.filter(
             variant__schedule__line=line,
@@ -34,6 +32,14 @@ def _published_line_targets(
             status=ScheduledTrip.Status.ACTIVE,
         ).values_list("id", flat=True)
     )
+    if trip_id_set:
+        stop_id_set.update(
+            StopTime.objects.filter(scheduled_trip_id__in=trip_id_set).values_list(
+                "pattern_stop__stop_id",
+                flat=True,
+            )
+        )
+    stop_id_set.update(extra_stop_ids)
 
     stop_ids = sorted(str(stop_id) for stop_id in stop_id_set)
     trip_ids = sorted(str(trip_id) for trip_id in trip_id_set)

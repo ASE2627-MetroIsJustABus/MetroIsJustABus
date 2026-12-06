@@ -278,3 +278,149 @@ def test_staff_network_schedule_and_disruption_changes_notify_affected_and_exclu
     assert consumer.consume_batch(max_messages=10) == 1
     assert list_passenger_notifications(p_line).count() == 5
     assert InboxEvent.objects.count() == len(events)
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-075", "FR-069")
+def test_subscriptions_stay_preserved_and_receive_notifications_across_retirements() -> None:
+    """Verify staff edits, supersessions, and deactivations preserve active subscriptions and notify affected users."""
+    broker = _TopicBrokerChannel()
+    consumer = NotificationEventConsumer(channel=broker, raise_on_error=True)
+    consumer.setup_topology()
+
+    line_id = str(uuid.uuid4())
+    stop_a_id = str(uuid.uuid4())
+    stop_b_id = str(uuid.uuid4())
+    stop_c_id = str(uuid.uuid4())
+    trip_v1_id = str(uuid.uuid4())
+    trip_v2_id = str(uuid.uuid4())
+    sched_v1_id = uuid.uuid4()
+    sched_v2_id = uuid.uuid4()
+
+    p_line = _create_subscriber(
+        entity_type="LINE",
+        entity_id=line_id,
+        in_app_types=["SCHEDULE_CHANGE"],
+    )
+    p_stop_b = _create_subscriber(
+        entity_type="STOP",
+        entity_id=stop_b_id,
+        in_app_types=["SCHEDULE_CHANGE"],
+    )
+    p_trip_v1 = _create_subscriber(
+        entity_type="TRIP",
+        entity_id=trip_v1_id,
+        in_app_types=["SCHEDULE_CHANGE"],
+    )
+    p_unrelated = _create_subscriber(
+        entity_type="LINE",
+        entity_id=str(uuid.uuid4()),
+        in_app_types=["DISRUPTION", "DELAY", "SCHEDULE_CHANGE"],
+    )
+
+    now = datetime.now(UTC)
+    staff_lifecycle_events = [
+        NetworkChangedV1(
+            entity_type="LINE",
+            entity_id=line_id,
+            action="PATTERN_UPDATED",
+            status="ACTIVE",
+            version=2,
+            title="Route pattern updated: L75 (Outbound rev 2)",
+            description="Pattern rev 2 replaced stop B with stop C.",
+            line_id=line_id,
+            line_ids=[line_id],
+            stop_ids=[stop_a_id, stop_b_id, stop_c_id],
+            trip_ids=[trip_v1_id],
+            related_entities=[
+                ("LINE", line_id),
+                ("STOP", stop_a_id),
+                ("STOP", stop_b_id),
+                ("STOP", stop_c_id),
+                ("TRIP", trip_v1_id),
+            ],
+        ),
+        NetworkChangedV1(
+            entity_type="STOP",
+            entity_id=stop_b_id,
+            action="DEACTIVATED",
+            status="INACTIVE",
+            version=2,
+            title="Stop deactivated: S75B — Old Stop B",
+            description="Stop S75B was deactivated.",
+            line_id=line_id,
+            line_ids=[line_id],
+            stop_ids=[stop_b_id],
+            trip_ids=[trip_v1_id],
+            related_entities=[("STOP", stop_b_id), ("LINE", line_id), ("TRIP", trip_v1_id)],
+        ),
+        ScheduleChangedV1(
+            entity_id=line_id,
+            schedule_id=sched_v1_id,
+            action="SUPERSEDED",
+            status="RETIRED",
+            revision=1,
+            version=3,
+            title="Schedule superseded: Timetable 75 (rev 1)",
+            description="Schedule revision 1 was superseded.",
+            line_id=line_id,
+            stop_ids=[stop_a_id, stop_b_id],
+            trip_ids=[trip_v1_id],
+            related_entities=[("LINE", line_id), ("STOP", stop_a_id), ("STOP", stop_b_id), ("TRIP", trip_v1_id)],
+        ),
+        ScheduleChangedV1(
+            entity_id=line_id,
+            schedule_id=sched_v2_id,
+            action="PUBLISHED",
+            status="PUBLISHED",
+            revision=2,
+            version=2,
+            title="Schedule published: Timetable 75 (rev 2)",
+            description="Schedule revision 2 was published.",
+            line_id=line_id,
+            stop_ids=[stop_a_id, stop_c_id],
+            trip_ids=[trip_v2_id],
+            related_entities=[("LINE", line_id), ("STOP", stop_a_id), ("STOP", stop_c_id), ("TRIP", trip_v2_id)],
+        ),
+        NetworkChangedV1(
+            entity_type="LINE",
+            entity_id=line_id,
+            action="DEACTIVATED",
+            status="INACTIVE",
+            version=3,
+            title="Line deactivated: L75",
+            description="Line L75 was deactivated.",
+            line_id=line_id,
+            line_ids=[line_id],
+            stop_ids=[stop_a_id, stop_c_id],
+            trip_ids=[trip_v2_id],
+            related_entities=[("LINE", line_id), ("STOP", stop_a_id), ("STOP", stop_c_id), ("TRIP", trip_v2_id)],
+        ),
+    ]
+
+    for idx, payload in enumerate(staff_lifecycle_events):
+        envelope = build_core_event_envelope(
+            payload,
+            event_key=f"fr075-test:{idx}:{uuid.uuid4()}",
+            occurred_at=now,
+            correlation_id=f"corr-fr075-{idx}",
+        )
+        broker.publish_raw(
+            exchange=DEFAULT_EXCHANGE,
+            routing_key=payload.ROUTING_KEY,
+            body=envelope.model_dump_json(by_alias=True).encode("utf-8"),
+        )
+
+    assert consumer.consume_batch(max_messages=20) == len(staff_lifecycle_events)
+    assert broker.nacked_tags == []
+
+    # Existing passenger subscriptions remain active and uncorrupted after edits/deactivations.
+    for passenger_id in (p_line, p_stop_b, p_trip_v1):
+        sub = Subscription.objects.get(passenger_id=passenger_id)
+        assert sub.active is True
+        assert sub.cancelled_at is None
+
+    assert list_passenger_notifications(p_line).count() == 5
+    assert list_passenger_notifications(p_stop_b).count() == 3
+    assert list_passenger_notifications(p_trip_v1).count() == 3
+    assert list_passenger_notifications(p_unrelated).count() == 0
