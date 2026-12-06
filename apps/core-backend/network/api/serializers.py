@@ -77,6 +77,22 @@ class LineOrderedStopsResponseSerializer(serializers.Serializer):  # type: ignor
     patterns = RoutePatternResponseSerializer(many=True)
 
 
+class StopServingLineResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    directions = serializers.ListField(child=serializers.CharField())
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
+
+
+class StopLinesResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    stopId = serializers.UUIDField()
+    stopCode = serializers.CharField()
+    stopName = serializers.CharField()
+    disruptions = NetworkDisruptionSummarySerializer(many=True)
+    lines = StopServingLineResponseSerializer(many=True)
+
+
 def _validate_non_blank(value: str, field_label: str) -> str:
     stripped = value.strip()
     if not stripped:
