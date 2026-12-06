@@ -87,6 +87,6 @@ The patterns beyond the linter. Numeric defaults (timeouts, page sizes, retry co
 
 ## Git and traceability
 - Branches: `feat/{component}-{short-name}`, `fix/...`, `chore/...`. Commits follow Conventional Commits with the component as scope: `feat(ticketing): reject expired tickets`
-- Every commit message carries trailers: `Req: FR-041, FR-042` and, when an agent produced or changed the code, `Agent: {tool}/{model}` and `Human-Intervention: none | edited | rewritten`
+- Every commit message carries the trailers `Req:` (for example `Req: FR-041, FR-042`) and `Agent:`. `Agent: none` declares that no AI was involved. Any other value, `Agent: {tool}/{model}`, declares that an agent produced or changed the content and requires the trailer `Human-Intervention: none | edited | rewritten`
 - A pull request lists the requirement IDs it covers, the tests that verify them, and the contract files it changes. The pipeline must pass before merge
 - AI-generated changes are reviewed like any other change. Review effort and rework are recorded (NFR-112 to NFR-114)
