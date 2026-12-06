@@ -126,6 +126,27 @@ class ScheduleChangedV1(_CoreEventPayload):
     related_entities: list[tuple[str, str]] = Field(default_factory=list)
 
 
+class NetworkChangedV1(_CoreEventPayload):
+    """Published line, stop, or route-pattern change affecting passenger-used entities (FR-069)."""
+
+    TYPE: ClassVar[str] = "NetworkChanged"
+    ROUTING_KEY: ClassVar[str] = "core.network.changed"
+
+    change_type: str = "SCHEDULE_CHANGE"
+    entity_type: str
+    entity_id: str
+    action: str
+    status: str
+    version: int
+    title: str
+    description: str = ""
+    line_id: str = ""
+    line_ids: list[str] = Field(default_factory=list)
+    stop_ids: list[str] = Field(default_factory=list)
+    trip_ids: list[str] = Field(default_factory=list)
+    related_entities: list[tuple[str, str]] = Field(default_factory=list)
+
+
 def build_core_event_envelope(
     payload: _CoreEventPayload,
     *,
