@@ -43,6 +43,27 @@ def test_all_private_ticketing_routes_declare_is_passenger_permission() -> None:
 
 
 @pytest.mark.unit
+@pytest.mark.req("FR-101")
+def test_all_staff_ticketing_routes_declare_is_staff_permission() -> None:
+    """Ensure every staff ticketing route enforces `IsStaff`."""
+    discovered: dict[str, type[Any]] = {}
+    for route, callback in _iter_url_routes(get_resolver().url_patterns):
+        if route.startswith("api/ticketing/v1/staff/"):
+            discovered[route] = getattr(callback, "view_class", None)
+
+    assert set(discovered.keys()) == {
+        "api/ticketing/v1/staff/ticket-types",
+        "api/ticketing/v1/staff/ticket-types/<uuid:ticket_type_id>",
+        "api/ticketing/v1/staff/ticket-types/<uuid:ticket_type_id>/retire",
+    }
+    for route, view_class in discovered.items():
+        assert view_class is not None
+        assert list(getattr(view_class, "permission_classes", [])) == [IsStaff], (
+            f"Staff route {route} must enforce IsStaff."
+        )
+
+
+@pytest.mark.unit
 @pytest.mark.req("NFR-050")
 def test_deny_all_always_returns_false() -> None:
     """Verify the fail-closed default permission denies every request."""
