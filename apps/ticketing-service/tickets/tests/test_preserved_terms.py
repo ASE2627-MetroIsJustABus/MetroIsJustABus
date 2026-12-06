@@ -18,7 +18,7 @@ from ticket_types.services import TicketTypeUpdate, apply_ticket_type_changes
 from tickets.models import Ticket, Validator
 from tickets.terms import IssuedTicketTerms, extract_issued_terms, has_preserved_terms, snapshot_terms
 
-pytestmark = [pytest.mark.req("FR-081")]
+pytestmark = [pytest.mark.req("FR-081"), pytest.mark.req("FR-075")]
 
 STAFF_TICKET_TYPES_URL = "/api/ticketing/v1/staff/ticket-types"
 PURCHASES_URL = "/api/ticketing/v1/purchases"
