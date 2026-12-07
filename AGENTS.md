@@ -20,6 +20,13 @@ spec -> tests -> code -> review.
 - If a requirement depends on an open assumption, stop and ask (principle 11). Do not decide it in code.
 
 ## Commands (taken from `.github/workflows/ci.yml`)
+Before handing work over, run the CI gates locally: `bash scripts/ci-check.sh` (add `--all` for every component).
+It runs ruff, the contracts job, commit trailers, gitleaks, the security job (bandit, Trivy), `makemigrations --check`
+and the tests of each changed component in a clean environment (ticketing on a throw-away PostgreSQL 17 container,
+like CI). All gates must pass. It does not run image builds or deployment. Needs uv, Docker (ticketing; Trivy
+fallback) and gitleaks 8.30.1 (`GITLEAKS`) / Trivy 0.77.0 (`TRIVY`) on PATH. A missing scanner is reported as
+SKIP and fails the run unless `--allow-skip` is given. The table below is what it runs for tests.
+
 Lint, from the repository root: `uvx ruff check .` and `uvx ruff format --check .`
 
 Tests, run inside the component folder:
