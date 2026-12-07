@@ -39,7 +39,8 @@ class Env(BaseSettings):
     # RabbitMQ event bus settings
     rabbitmq_host: str = "localhost"
     rabbitmq_port: int = 5672
-    rabbitmq_user: str = "guest"
+    rabbitmq_user: str = ""
+    rabbitmq_vhost: str = "/"
     rabbitmq_password_file: Path | None = None
 
 

@@ -1,5 +1,11 @@
 # Deployed interface contracts (NFR-083)
 
+`--verify-service-auth` additionally verifies NFR-053 using actual payment and
+validator clients plus real broker authentication failures/restoration. It includes
+the existing contract and browser regression; CI uses this combined option.
+See [the service-auth report](../../docs/testing/nfr-053-service-authentication.md)
+for group identity boundaries, configuration, commands and observed limitations.
+
 Run from the repository root with Docker and uv:
 
 ```sh

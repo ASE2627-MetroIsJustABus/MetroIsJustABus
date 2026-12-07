@@ -14,6 +14,7 @@ from uuid import UUID
 import structlog
 from django.conf import settings
 from django.db import transaction
+from metro_common.broker_auth import require_broker_credentials
 
 from common.clock import Clock, default_clock
 from outbox.models import OutboxEvent
@@ -84,8 +85,9 @@ class OutboxPublisher:
     ) -> None:
         self.host = host or getattr(settings, "RABBITMQ_HOST", "localhost")
         self.port = port or getattr(settings, "RABBITMQ_PORT", 5672)
-        self.user = user or getattr(settings, "RABBITMQ_USER", "guest")
+        self.user = user if user is not None else settings.RABBITMQ_USER
         self.password = password if password is not None else getattr(settings, "RABBITMQ_PASSWORD", "")
+        self.virtual_host = settings.RABBITMQ_VHOST
         self.exchange = exchange
         self.connection = connection
         self.channel = channel
@@ -99,12 +101,14 @@ class OutboxPublisher:
             return
 
         if self.connection is None or getattr(self.connection, "is_closed", False):
+            require_broker_credentials(self.user, self.password)
             pika = _load_pika()
             credentials = pika.PlainCredentials(self.user, self.password)
             parameters = pika.ConnectionParameters(
                 host=self.host,
                 port=self.port,
                 credentials=credentials,
+                virtual_host=self.virtual_host,
                 heartbeat=60,
                 blocked_connection_timeout=300,
             )

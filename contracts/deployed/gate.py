@@ -49,6 +49,7 @@ def run_contract_gate(
     poll: Callable[..., None],
     shell: Callable[..., dict[str, Any]],
     evidence: dict[str, Any],
+    verify_service_auth: bool = False,
 ) -> None:
     tag = env["DEMO_TAG"]
     probe_image = f"met83/contract-probe:{tag}"
@@ -210,6 +211,52 @@ def run_contract_gate(
             dc("up", "-d", "--no-deps", "--force-recreate", service)
         poll(ready, f"{service} restored baseline is not ready")
         require_pass(test(case, "restored"))
+    if verify_service_auth:
+        # Same PostgreSQL/config and selection as CI; use only the allowlisted snapshot.
+        suite_output = command(
+            *probe_compose,
+            "run",
+            "--rm",
+            "-T",
+            "--no-deps",
+            "--volume",
+            f"{context.as_posix()}:/opt/test-repo:ro",
+            "--workdir",
+            "/opt/test-repo/apps/ticketing-service",
+            "--entrypoint",
+            "python",
+            "contract-probe",
+            "-m",
+            "pytest",
+            "--ds=config.settings",
+            "--no-migrations",
+            "-m",
+            "not system",
+            "-p",
+            "no:cacheprovider",
+            "--tb=short",
+            check=False,
+            timeout=600,
+        )
+        suite_exit = evidence["commands"][-1]["exit_code"]
+        evidence["service_auth_ticketing_ci_suite"] = {"exit_code": suite_exit, "output": suite_output}
+        print(f"Ticketing PostgreSQL CI suite: exit {suite_exit}", flush=True)
+        if suite_exit:
+            raise RuntimeError("Ticketing PostgreSQL CI suite failed; see recorded pytest output")
+        staff_email = f"auth-staff-contracts-{env['DEMO_EMAIL']}"
+        shell(
+            "core-api",
+            "import json; from pathlib import Path; from django.utils import timezone; "
+            "from accounts.models import User, AccountProfile, RoleAssignment; "
+            f"u=User(email={staff_email!r}); u.set_password(Path('/run/secrets/browser_password').read_text().strip()); u.save(); "
+            f"AccountProfile.objects.create(user=u,full_name='Auth probe staff',contact_email={staff_email!r}); "
+            "RoleAssignment.objects.create(user=u,role='staff',assigned_at=timezone.now()); print('MET83_JSON='+json.dumps({'created':True}))",
+        )
+        require_pass(test("auth", "service-authentication"))
+        evidence["service_auth_broker_permissions"] = dc(
+            "exec", "-T", "rabbitmq", "rabbitmqctl", "-q", "list_permissions", "-p", "/"
+        )
+        evidence["service_auth_broker_users"] = dc("exec", "-T", "rabbitmq", "rabbitmqctl", "-q", "list_users")
     # Preserve the original demonstration's commit-before-relay observation.
     dc("stop", "relay")
     result["result"] = "passed"

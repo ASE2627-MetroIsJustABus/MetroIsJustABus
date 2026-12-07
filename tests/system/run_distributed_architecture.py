@@ -52,13 +52,18 @@ def poll(check: Callable[[], bool], description: str, timeout: float = 90) -> No
     raise TimeoutError(description)
 
 
-def demonstrate(evidence_path: Path, verify_contracts: bool = False, contract_candidate: str | None = None) -> None:
+def demonstrate(
+    evidence_path: Path,
+    verify_contracts: bool = False,
+    contract_candidate: str | None = None,
+    verify_service_auth: bool = False,
+) -> None:
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    run_id = f"{'met132' if verify_contracts else 'met83'}-{uuid.uuid4().hex[:12]}"
+    run_id = f"{'met116' if verify_service_auth else 'met132' if verify_contracts else 'met83'}-{uuid.uuid4().hex[:12]}"
     evidence: dict[str, Any] = {
-        "requirement": "NFR-083" if verify_contracts else "NFR-001",
+        "requirement": "NFR-053" if verify_service_auth else "NFR-083" if verify_contracts else "NFR-001",
         "environment": "disposable local Docker Compose; NOT shared dev",
         "started_at": datetime.now(UTC).isoformat(),
         "project": run_id,
@@ -128,6 +133,7 @@ def demonstrate(evidence_path: Path, verify_contracts: bool = False, contract_ca
                 "apps/core-backend",
                 "apps/web",
                 "simulators/payment-sim",
+                "simulators/validator-sim",
                 "packages/metro_common",
                 "contracts",
                 ".dockerignore",
@@ -165,6 +171,7 @@ def demonstrate(evidence_path: Path, verify_contracts: bool = False, contract_ca
                 "ticketing_password",
                 "notification_password",
                 "payment_token",
+                "validator_token",
                 "rabbit_password",
                 "browser_password",
             ):
@@ -301,6 +308,7 @@ def demonstrate(evidence_path: Path, verify_contracts: bool = False, contract_ca
                     poll=poll,
                     shell=shell,
                     evidence=evidence,
+                    verify_service_auth=verify_service_auth,
                 )
                 # The candidate cycle recreates this service and its ephemeral host port.
                 urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
@@ -536,9 +544,17 @@ if __name__ == "__main__":
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--verify-contracts", action="store_true", help="Run the NFR-083 deployed compatibility gate")
     parser.add_argument(
+        "--verify-service-auth", action="store_true", help="Run NFR-053 HTTP/AMQP authentication and NFR-083 regression"
+    )
+    parser.add_argument(
         "--contract-candidate", choices=("http", "event"), help="Isolated initially incompatible source; gate must fail"
     )
     args = parser.parse_args()
     if args.contract_candidate and not args.verify_contracts:
         parser.error("--contract-candidate requires --verify-contracts")
-    demonstrate(args.evidence.resolve(), args.verify_contracts, args.contract_candidate)
+    demonstrate(
+        args.evidence.resolve(),
+        args.verify_contracts or args.verify_service_auth,
+        args.contract_candidate,
+        args.verify_service_auth,
+    )

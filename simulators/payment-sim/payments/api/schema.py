@@ -13,7 +13,7 @@ class ServiceTokenSchema(OpenApiAuthenticationExtension):
         return {
             "type": "http",
             "scheme": "bearer",
-            "description": "Existing shared service token; not a passenger JWT. Credential issuance remains pending.",
+            "description": "Payment trusted-group bearer secret from SERVICE_TOKEN_FILE, shared with ticketing via PAYMENT_SIM_TOKEN_FILE. Not a passenger/staff JWT or unique per-caller identity. Missing or invalid credentials return 401; only payment create/replay and inspection are authorised.",
         }
 
 

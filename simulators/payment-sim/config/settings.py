@@ -2,7 +2,7 @@ import logging
 
 import structlog
 
-from config.env import env, read_secret
+from config.env import env, read_secret, read_service_token
 
 SECRET_KEY = read_secret(env.secret_key_file)
 DEBUG = env.debug
@@ -31,7 +31,7 @@ TIME_ZONE = "UTC"
 USE_I18N = False
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-SERVICE_TOKEN = read_secret(env.service_token_file)
+SERVICE_TOKEN = read_service_token(env.service_token_file)
 SIM_SLOW_SECONDS = env.sim_slow_seconds
 
 REST_FRAMEWORK = {

@@ -4,6 +4,7 @@ from typing import Any
 import pika
 import structlog
 from django.conf import settings
+from metro_common.broker_auth import require_broker_credentials
 from metro_common.events import TicketPurchasedV1
 
 from notifications.events.handler import handle_event_message
@@ -45,8 +46,9 @@ class NotificationEventConsumer:
     ) -> None:
         self.host = host or getattr(settings, "RABBITMQ_HOST", "localhost")
         self.port = port or getattr(settings, "RABBITMQ_PORT", 5672)
-        self.user = user or getattr(settings, "RABBITMQ_USER", "guest")
-        self.password = password or getattr(settings, "RABBITMQ_PASSWORD", "")
+        self.user = user if user is not None else settings.RABBITMQ_USER
+        self.password = password if password is not None else settings.RABBITMQ_PASSWORD
+        self.virtual_host = settings.RABBITMQ_VHOST
         self.exchange = exchange
         self.queue = queue
         self.dlx = dlx
@@ -63,11 +65,13 @@ class NotificationEventConsumer:
     def connect(self) -> None:
         """Establish connection and channel if not already supplied."""
         if self.connection is None or self.connection.is_closed:
+            require_broker_credentials(self.user, self.password)
             credentials = pika.PlainCredentials(self.user, self.password)
             parameters = pika.ConnectionParameters(
                 host=self.host,
                 port=self.port,
                 credentials=credentials,
+                virtual_host=self.virtual_host,
                 heartbeat=60,
                 blocked_connection_timeout=300,
             )

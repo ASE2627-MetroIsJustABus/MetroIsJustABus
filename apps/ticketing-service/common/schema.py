@@ -20,7 +20,11 @@ class ValidatorTokenAuthenticationSchema(OpenApiAuthenticationExtension):
     name = "validatorBearerAuth"
 
     def get_security_definition(self, auto_schema: AutoSchema) -> dict[str, str]:
-        return {"type": "http", "scheme": "bearer"}
+        return {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "Validator trusted-group secret from VALIDATOR_TOKEN_FILE. Authorises validation submission only; human JWTs and payment credentials are not accepted. The shared secret does not bind an individual device to validatorId.",
+        }
 
 
 class ErrorDetailSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializers are not generic at runtime
