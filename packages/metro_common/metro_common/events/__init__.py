@@ -16,6 +16,7 @@ from metro_common.events.core import (
 )
 from metro_common.events.envelope import EventEnvelope
 from metro_common.events.ticket_purchased import TicketPurchasedV1
+from metro_common.events.ticket_validated import TicketValidatedV1
 
 __all__ = [
     "CORE_EVENT_NAMESPACE",
@@ -28,6 +29,7 @@ __all__ = [
     "NetworkChangedV1",
     "ScheduleChangedV1",
     "TicketPurchasedV1",
+    "TicketValidatedV1",
     "TripCancelledV1",
     "TripDelayedV1",
     "TripDivertedV1",

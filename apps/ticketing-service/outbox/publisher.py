@@ -125,7 +125,7 @@ class OutboxPublisher:
         self._returned_message = (reply_code, reply_text)
 
     def setup_topology(self) -> None:
-        """Declare durable topic exchange and enable publisher confirms before publishing."""
+        """Declare durable topic exchange, consumer bindings, and publisher confirms before publishing."""
         self.connect()
         assert self.channel is not None
         self.channel.exchange_declare(
@@ -133,6 +133,32 @@ class OutboxPublisher:
             exchange_type="topic",
             durable=True,
         )
+        queue_declare = getattr(self.channel, "queue_declare", None)
+        queue_bind = getattr(self.channel, "queue_bind", None)
+        if callable(queue_declare) and callable(queue_bind):
+            self.channel.exchange_declare(
+                exchange="metro.events.dlx",
+                exchange_type="topic",
+                durable=True,
+            )
+            queue_unbind = getattr(self.channel, "queue_unbind", None)
+            for consumer_queue, dlq_name, routing_key in (
+                ("notification-service.events", "notification-service.events.dlq", "ticketing.ticket.purchased"),
+                ("occupancy-service.events", "occupancy-service.events.dlq", "ticketing.ticket.validated"),
+            ):
+                queue_declare(queue=dlq_name, durable=True)
+                queue_bind(queue=dlq_name, exchange="metro.events.dlx", routing_key=dlq_name)
+                if callable(queue_unbind):
+                    queue_unbind(queue=dlq_name, exchange="metro.events.dlx", routing_key="#")
+                queue_declare(
+                    queue=consumer_queue,
+                    durable=True,
+                    arguments={
+                        "x-dead-letter-exchange": "metro.events.dlx",
+                        "x-dead-letter-routing-key": dlq_name,
+                    },
+                )
+                queue_bind(queue=consumer_queue, exchange=self.exchange, routing_key=routing_key)
         confirm_delivery = getattr(self.channel, "confirm_delivery", None)
         if callable(confirm_delivery):
             confirm_delivery()
@@ -189,7 +215,7 @@ class OutboxPublisher:
 
         pending_ids = list(
             OutboxEvent.objects.filter(status=OutboxEvent.Status.PENDING)
-            .order_by("created_at", "id")
+            .order_by("attempts", "updated_at", "created_at", "id")
             .values_list("id", flat=True)[:batch_size]
         )
 

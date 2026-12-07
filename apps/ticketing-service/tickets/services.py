@@ -10,8 +10,10 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 from metro_common.correlation import get_correlation_id
+from metro_common.events import EventEnvelope, TicketValidatedV1
 
 from common.clock import Clock, default_clock
+from outbox.services import enqueue
 from tickets import selectors
 from tickets.exceptions import ValidationIdempotencyKeyReused, ValidatorInactive, ValidatorNotFound
 from tickets.lifecycle import record_state_change, validate_transition
@@ -334,6 +336,36 @@ def record_validation_attempt(
     )
 
 
+TICKET_VALIDATED_PRODUCER = "ticketing-service"
+TICKET_VALIDATED_NAMESPACE = uuid.UUID("7f4c8d10-3a9b-4e6c-8e1a-12d4b5f6c789")
+
+
+def _ticket_validated_envelope(
+    attempt: ValidationAttempt,
+    *,
+    validator_id: uuid.UUID,
+    stop_id: uuid.UUID,
+    decided_at: datetime,
+    correlation_id: str,
+) -> EventEnvelope:
+    """Build anonymized TicketValidated v1 envelope without ticketId or passengerId (D-08, FR-051, A-03)."""
+    payload = TicketValidatedV1(
+        validation_id=attempt.id,
+        validator_id=validator_id,
+        stop_id=stop_id,
+        validated_at=decided_at,
+    )
+    return EventEnvelope(
+        event_id=uuid.uuid5(TICKET_VALIDATED_NAMESPACE, f"TicketValidated:{attempt.id}"),
+        type=TicketValidatedV1.TYPE,
+        version=TicketValidatedV1.VERSION,
+        producer=TICKET_VALIDATED_PRODUCER,
+        occurred_at=decided_at,
+        correlation_id=correlation_id,
+        payload=payload.model_dump(mode="json", by_alias=True),
+    )
+
+
 def process_validation_transaction(
     data: ValidationInput,
     *,
@@ -360,10 +392,21 @@ def process_validation_transaction(
             payload_hash=payload_hash,
         )
         if ticket is not None and is_accepted_decision(decision):
+            correlation_id = resolve_correlation_id()
             apply_successful_validation_state(
                 ticket,
                 decided_at=decided_at,
-                correlation_id=resolve_correlation_id(),
+                correlation_id=correlation_id,
+            )
+            enqueue(
+                envelope=_ticket_validated_envelope(
+                    attempt,
+                    validator_id=validator.id,
+                    stop_id=stop_id,
+                    decided_at=decided_at,
+                    correlation_id=correlation_id,
+                ),
+                routing_key=TicketValidatedV1.ROUTING_KEY,
             )
     return build_validation_outcome(
         attempt_id=attempt.id,
