@@ -5,11 +5,33 @@ useDefault = true
 # Evidence contains a source-file SHA-256 and a public request UUID, not credentials.
 # Constrain by both evidence path and complete JSON field line, including its type.
 [[allowlists]]
-description = "Source digest and request UUID in NFR-053 execution evidence"
+description = "Source digest and request UUID in NFR-053/NFR-083 execution evidence"
 condition = "AND"
 regexTarget = "line"
-paths = ['''^docs/testing/nfr-053-[^/]+\.json$''']
+paths = ['''^docs/testing/nfr-(?:053|083)-[^/]+\.json$''']
 regexes = [
   '''^\s*"(?:(?:apps|simulators|packages|contracts|tests)/[^"\r\n]+|\.dockerignore)":\s*"[a-f0-9]{64}"[,]?\s*$''',
   '''^\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"[,]?\s*$''',
+]
+
+# Captured query commands contain a public idempotency UUID, never a credential.
+[[allowlists]]
+description = "UUID idempotency lookup in recorded test commands"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^docs/testing/nfr-(?:053|083)-[^/]+\.json$''']
+regexes = ['''^idempotency_key='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''']
+
+# Hostnames containing '-api' plus a port/path are mistaken for API key assignments.
+[[allowlists]]
+description = "Exact internal HTTP endpoint literals in deployed probes"
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''^contracts/deployed/probe\.py$''',
+  '''^docs/testing/nfr-(?:053|083)-[^/]+\.json$''',
+]
+regexes = [
+  '''ticketing-api:8000/api/ticketing/v1/purchases''',
+  '''notification-api:8000/api/notifications/v1/inbox''',
 ]
