@@ -63,7 +63,7 @@ def test_purchase_requires_a_token(ticket_type: TicketType, payment: Mock) -> No
 
 def test_purchase_rejects_a_forged_token(ticket_type: TicketType, payment: Mock) -> None:
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION="Bearer eyJhbGciOiJub25lIn0.eyJyb2xlIjoicGFzc2VuZ2VyIn0.")
+    client.credentials(HTTP_AUTHORIZATION="Bearer eyJhbGciOiJub25lIn0.eyJyb2xlIjoicGFzc2VuZ2VyIn0.")  # gitleaks:allow
     assert_error(_purchase(client, _valid_purchase_body(ticket_type)), 401, "NOT_AUTHENTICATED")
     payment.pay.assert_not_called()
 

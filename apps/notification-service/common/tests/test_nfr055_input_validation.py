@@ -61,7 +61,7 @@ def test_passenger_writes_require_a_token(method: str, url: str, payload: dict[s
 @pytest.mark.parametrize(("method", "url", "payload"), PASSENGER_WRITES, ids=["sub", "prefs", "pref", "read-all"])
 def test_passenger_writes_reject_a_forged_token(method: str, url: str, payload: dict[str, Any] | None) -> None:
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION="Bearer eyJhbGciOiJub25lIn0.eyJyb2xlIjoicGFzc2VuZ2VyIn0.")
+    client.credentials(HTTP_AUTHORIZATION="Bearer eyJhbGciOiJub25lIn0.eyJyb2xlIjoicGFzc2VuZ2VyIn0.")  # gitleaks:allow
     assert_error(getattr(client, method)(url, payload, format="json"), 401, "NOT_AUTHENTICATED")
 
 
