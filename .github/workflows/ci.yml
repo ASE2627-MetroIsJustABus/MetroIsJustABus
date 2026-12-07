@@ -108,6 +108,59 @@ jobs:
           fi
           gitleaks git --redact -v --log-opts="$log_opts" .
 
+  commit-trailers:
+    name: Commit trailers (NFR-110 to NFR-114)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Rules from .ai/steering/conventions.md (Git and traceability). Commit text is
+      # untrusted PR input: it is only read through git, never expanded into the script.
+      - name: Check Req, Agent and Human-Intervention trailers
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          trailer() { git log -1 --format="%(trailers:key=$1,valueonly=true,unfold=true)" "$2" | sed '/^[[:space:]]*$/d'; }
+          count() { if [ -z "$1" ]; then echo 0; else printf '%s\n' "$1" | wc -l; fi; }
+          failed=0
+          checked=0
+          for sha in $(git rev-list --no-merges --reverse "${PR_BASE}..${PR_HEAD}"); do
+            checked=$((checked + 1))
+            req=$(trailer Req "$sha")
+            agent=$(trailer Agent "$sha")
+            hi=$(trailer Human-Intervention "$sha")
+            problems=()
+            [ "$(count "$req")" -ge 1 ] || problems+=("missing 'Req:' trailer")
+            agents=$(count "$agent")
+            if [ "$agents" -eq 0 ]; then
+              problems+=("missing 'Agent:' trailer (write 'Agent: none' when no AI was involved)")
+            elif [ "$agents" -gt 1 ]; then
+              problems+=("more than one 'Agent:' trailer")
+            elif [ "$agent" != "none" ]; then
+              if [ "$(count "$hi")" -ne 1 ] || ! printf '%s\n' "$hi" | grep -qxE 'none|edited|rewritten'; then
+                problems+=("'Agent:' is not 'none', so exactly one 'Human-Intervention: none | edited | rewritten' trailer is required")
+              fi
+            fi
+            if [ "${#problems[@]}" -gt 0 ]; then
+              failed=1
+              echo "::error title=Commit trailers::Commit ${sha} does not follow the trailer rule"
+              echo "  Commit:  ${sha}"
+              echo "  Subject: $(git log -1 --format=%s "$sha")"
+              for p in "${problems[@]}"; do echo "  Problem: ${p}"; done
+            fi
+          done
+          echo "Checked ${checked} non-merge commit(s) in ${PR_BASE}..${PR_HEAD}."
+          if [ "$failed" -ne 0 ]; then
+            echo "Fix with 'git rebase -i' (reword) and add the trailers described in .ai/steering/conventions.md."
+            exit 1
+          fi
+
   test-metro-common:
     name: Tests (metro_common)
     runs-on: ubuntu-latest
