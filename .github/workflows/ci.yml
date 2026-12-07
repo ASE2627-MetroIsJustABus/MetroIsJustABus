@@ -254,6 +254,22 @@ jobs:
           echo "ci-only-service-token" > "$d/payment_sim_token"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
           openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
+      - name: Check for model changes without a migration (NFR-088)
+        working-directory: apps/ticketing-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          PAYMENT_SIM_URL: http://localhost:8001
+          PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+        # Also runs Django's system checks, which pytest does not.
+        run: uv run --locked --group contracts python manage.py makemigrations --check --dry-run
       - name: Run pytest
         working-directory: apps/ticketing-service
         env:
@@ -268,7 +284,8 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           PAYMENT_SIM_URL: http://localhost:8001
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
-        # The ticketing apps have no application migrations yet. The tests still use PostgreSQL.
+        # The test schema is built from the models (--no-migrations); the step above fails if they differ
+        # from the committed migrations. The tests still use PostgreSQL.
         run: uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m "not system"
 
   test-core:
