@@ -42,6 +42,11 @@ class Env(BaseSettings):
 
     purchase_lease_seconds: int = 30
     purchase_retry_after_seconds: int = 5
+    # Purchase reconciler (design §6.3): backoff base x 2^n with jitter, capped; starting values per the design.
+    purchase_reconcile_backoff_base_seconds: float = 5.0
+    purchase_reconcile_backoff_cap_seconds: float = 300.0
+    purchase_reconcile_poll_interval_seconds: float = 1.0
+    purchase_reconcile_batch_size: int = 20
 
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup
