@@ -15,6 +15,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -51,13 +52,13 @@ def poll(check: Callable[[], bool], description: str, timeout: float = 90) -> No
     raise TimeoutError(description)
 
 
-def demonstrate(evidence_path: Path) -> None:
+def demonstrate(evidence_path: Path, verify_contracts: bool = False, contract_candidate: str | None = None) -> None:
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    run_id = f"met83-{uuid.uuid4().hex[:12]}"
+    run_id = f"{'met132' if verify_contracts else 'met83'}-{uuid.uuid4().hex[:12]}"
     evidence: dict[str, Any] = {
-        "requirement": "NFR-001",
+        "requirement": "NFR-083" if verify_contracts else "NFR-001",
         "environment": "disposable local Docker Compose; NOT shared dev",
         "started_at": datetime.now(UTC).isoformat(),
         "project": run_id,
@@ -128,6 +129,7 @@ def demonstrate(evidence_path: Path) -> None:
                 "apps/web",
                 "simulators/payment-sim",
                 "packages/metro_common",
+                "contracts",
                 ".dockerignore",
             ).split("\0")
             manifest = {}
@@ -145,6 +147,11 @@ def demonstrate(evidence_path: Path) -> None:
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(data)
             evidence["source_sha256"] = manifest
+            if contract_candidate:
+                sys.path.insert(0, str(ROOT))
+                from contracts.deployed.gate import apply_candidate
+
+                evidence["initial_candidate_overlay"] = apply_candidate(context, contract_candidate)
             evidence["demonstration_sha256"] = {
                 str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in (Path(__file__), COMPOSE)
@@ -279,6 +286,24 @@ def demonstrate(evidence_path: Path) -> None:
                 ),
                 "Consumer did not declare its queue",
             )
+            if verify_contracts:
+                sys.path.insert(0, str(ROOT))
+                from contracts.deployed.gate import run_contract_gate
+
+                run_contract_gate(
+                    root=ROOT,
+                    context=context,
+                    scratch=scratch_path,
+                    env=env,
+                    compose=compose,
+                    dc=dc,
+                    command=command,
+                    poll=poll,
+                    shell=shell,
+                    evidence=evidence,
+                )
+                # The candidate cycle recreates this service and its ephemeral host port.
+                urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
             print("Running Chromium: passenger registration/login, purchase, and persisted inbox...", flush=True)
             dc("up", "-d", "browser")
 
@@ -318,7 +343,8 @@ def demonstrate(evidence_path: Path) -> None:
             ticketing_state = (
                 "import json; from django.db import connection; from purchases.models import Purchase; "
                 "from tickets.models import Ticket; from outbox.models import OutboxEvent; "
-                "e=OutboxEvent.objects.get(); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],"
+                f"e=OutboxEvent.objects.get(body__payload__purchaseId={purchase['id']!r}); "
+                "print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],"
                 "'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),"
                 "'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
             )
@@ -348,9 +374,11 @@ def demonstrate(evidence_path: Path) -> None:
                 "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; "
                 "from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({"
                 "'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],"
-                "'tables':connection.introspection.table_names(),'events':InboxEvent.objects.count(),"
-                "'notifications':InboxNotification.objects.count(),'records':NotificationRecord.objects.count(),"
-                "'correlation_id':InboxEvent.objects.get().correlation_id}))"
+                "'tables':connection.introspection.table_names(),"
+                f"'events':InboxEvent.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'notifications':InboxNotification.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'records':NotificationRecord.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'correlation_id':InboxEvent.objects.get(event_id={event['eventId']!r}).correlation_id}}))"
             )
             evidence["notification_state"] = shell("notification-api", notification_state)
             require(
@@ -375,7 +403,7 @@ def demonstrate(evidence_path: Path) -> None:
                 "shell",
                 "-c",
                 "import json,pika; from outbox.models import OutboxEvent; from outbox.publisher import OutboxPublisher; "
-                "e=OutboxEvent.objects.get(); p=OutboxPublisher(); p.setup_topology(); "
+                f"e=OutboxEvent.objects.get(event_id={event['eventId']!r}); p=OutboxPublisher(); p.setup_topology(); "
                 "p.channel.basic_publish(exchange=p.exchange,routing_key=e.routing_key,body=json.dumps(e.body).encode(),"
                 "properties=pika.BasicProperties(delivery_mode=2,message_id=str(e.event_id)),mandatory=True); p.close()",
             )
@@ -406,7 +434,7 @@ def demonstrate(evidence_path: Path) -> None:
             evidence["second_relay"] = "published=0, failed=0"
             payment = shell(
                 "payment-sim",
-                "import json; from payments.models import Payment; p=Payment.objects.get(); "
+                f"import json; from payments.models import Payment; p=Payment.objects.get(idempotency_key={purchase['id']!r}); "
                 "print('MET83_JSON='+json.dumps({'status':p.status,'charge_count':p.charge_count,"
                 "'idempotency_key':str(p.idempotency_key)}))",
             )
@@ -485,8 +513,15 @@ def demonstrate(evidence_path: Path) -> None:
             )
             evidence["cleanup_exit_code"] = cleanup.returncode
             if "DEMO_TAG" in env:
-                for image in ("core", "ticketing", "notification", "payment", "web", "browser"):
-                    tag = f"met83/{image}:{env['DEMO_TAG']}"
+                tags = [
+                    f"met83/{image}:{env['DEMO_TAG']}"
+                    for image in ("core", "ticketing", "notification", "payment", "web", "browser", "contract-probe")
+                ]
+                tags += [
+                    f"met83/{image}:{env['DEMO_TAG']}-incompatible-{case}"
+                    for image, case in (("payment", "http"), ("ticketing", "event"))
+                ]
+                for tag in tags:
                     found = subprocess.run(("docker", "image", "inspect", tag), capture_output=True)
                     if found.returncode == 0:
                         command("docker", "image", "rm", tag)
@@ -499,4 +534,11 @@ def demonstrate(evidence_path: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)
-    demonstrate(parser.parse_args().evidence.resolve())
+    parser.add_argument("--verify-contracts", action="store_true", help="Run the NFR-083 deployed compatibility gate")
+    parser.add_argument(
+        "--contract-candidate", choices=("http", "event"), help="Isolated initially incompatible source; gate must fail"
+    )
+    args = parser.parse_args()
+    if args.contract_candidate and not args.verify_contracts:
+        parser.error("--contract-candidate requires --verify-contracts")
+    demonstrate(args.evidence.resolve(), args.verify_contracts, args.contract_candidate)
