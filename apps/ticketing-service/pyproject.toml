@@ -13,6 +13,7 @@ dependencies = [
   "httpx>=0.27",
   "structlog>=24.1",
   "gunicorn>=22",
+  "pika>=1.3",
   "metro-common",
 ]
 

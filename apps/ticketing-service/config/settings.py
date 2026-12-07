@@ -53,6 +53,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 JWT_PUBLIC_KEY = read_secret(env.jwt_public_key_file, default="") if env.jwt_public_key_file else ""
 JWT_ISSUER = env.jwt_issuer or None
 
+RABBITMQ_HOST = env.rabbitmq_host
+RABBITMQ_PORT = env.rabbitmq_port
+RABBITMQ_USER = env.rabbitmq_user
+RABBITMQ_PASSWORD = read_secret(env.rabbitmq_password_file, default="") if env.rabbitmq_password_file else ""
+
 PAYMENT_SIM_URL = env.payment_sim_url
 PAYMENT_SIM_TOKEN = read_secret(env.payment_sim_token_file, default="") if env.payment_sim_token_file else ""
 VALIDATOR_TOKEN = read_secret(env.validator_token_file, default="") if env.validator_token_file else ""

@@ -31,6 +31,11 @@ class Env(BaseSettings):
     jwt_public_key_file: Path | None = None
     jwt_issuer: str | None = None
 
+    rabbitmq_host: str = "localhost"
+    rabbitmq_port: int = 5672
+    rabbitmq_user: str = "guest"
+    rabbitmq_password_file: Path | None = None
+
     payment_sim_url: str = "http://localhost:8001"
     payment_sim_token_file: Path | None = None
     validator_token_file: Path | None = None

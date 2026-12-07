@@ -4,7 +4,7 @@ from common.models import BaseModel
 
 
 class OutboxEvent(BaseModel):
-    """Events waiting to be published by the relay (conventions.md, Events). The relay is not part of this slice."""
+    """Events stored atomically with business changes and published by the outbox relay (conventions.md, Events)."""
 
     class Status(models.TextChoices):
         PENDING = "PENDING"
