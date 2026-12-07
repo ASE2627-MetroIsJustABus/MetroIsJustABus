@@ -376,7 +376,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Pull images and deploy stack
+      - name: Pull images
         env:
           TAG: ${{ github.sha }}
         run: |
@@ -384,6 +384,63 @@ jobs:
           for svc in core-backend notification-service ticketing-service payment-sim; do
             docker pull "ghcr.io/${REPO}/${svc}:${TAG}"
           done
+      # Migrations run as a pipeline step before deployment, never at start-up (conventions.md, NFR-088).
+      # A one-off Swarm job, because only Swarm tasks can mount the external Swarm secrets.
+      # If it fails, the stack is not deployed and the running services stay as they are.
+      - name: Run ticketing-service migrations (new image, before the update)
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          echo "Docker server version: $(docker version --format '{{.Server.Version}}') (replicated-job needs >= 20.10)"
+          export REPO="${GITHUB_REPOSITORY,,}"
+          if ! docker network inspect metro_default >/dev/null 2>&1 || ! docker service inspect metro_ticketing-db >/dev/null 2>&1; then
+            echo "::error::Stack not deployed yet (network metro_default or service metro_ticketing-db is missing); deploy once manually, see the header of deploy/stack/dev.yml."
+            exit 1
+          fi
+          job="ticketing-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker service rm "$job" >/dev/null 2>&1 || true' EXIT
+          # Keep these env vars and secrets in sync with ticketing-service in deploy/stack/dev.yml.
+          docker service create --detach --quiet --name "$job" \
+            --mode replicated-job --restart-condition none --no-resolve-image \
+            --network metro_default \
+            --secret ticketing_secret_key --secret ticketing_db_password \
+            --secret core_jwt_public_key --secret payment_sim_service_token \
+            --env SECRET_KEY_FILE=/run/secrets/ticketing_secret_key \
+            --env 'ALLOWED_HOSTS=["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]' \
+            --env POSTGRES_HOST=ticketing-db \
+            --env POSTGRES_PORT=5432 \
+            --env POSTGRES_DB=ticketing \
+            --env POSTGRES_USER=ticketing \
+            --env POSTGRES_PASSWORD_FILE=/run/secrets/ticketing_db_password \
+            --env JWT_PUBLIC_KEY_FILE=/run/secrets/core_jwt_public_key \
+            --env PAYMENT_SIM_URL=http://payment-sim:8000 \
+            --env PAYMENT_SIM_TOKEN_FILE=/run/secrets/payment_sim_service_token \
+            "ghcr.io/${REPO}/ticketing-service:${TAG}" \
+            python manage.py migrate --noinput
+          result=timeout
+          deadline=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            state=$(docker service ps --no-trunc --format '{{.CurrentState}}' "$job" 2>/dev/null | head -n 1 || true)
+            case "$state" in
+              Complete*) result=complete; break ;;
+              Failed*|Rejected*|Shutdown*|Orphaned*) result=failed; break ;;
+            esac
+            sleep 3
+          done
+          echo "--- migrate output ---"
+          docker service logs --raw "$job" 2>&1 || true
+          docker service ps --no-trunc --format 'Task state: {{.CurrentState}} {{.Error}}' "$job" || true
+          if [ "$result" != complete ]; then
+            echo "::error::ticketing-service migrate ${result}; the stack was not deployed."
+            exit 1
+          fi
+          echo "ticketing-service migrations applied."
+      - name: Deploy stack
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
       - name: Log out from GHCR
         if: always()

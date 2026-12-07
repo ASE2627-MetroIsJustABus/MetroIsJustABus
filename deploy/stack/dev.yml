@@ -117,6 +117,7 @@ services:
         failure_action: rollback
         monitor: 30s
 
+  # Keep environment and secrets in sync with the migration job in the deploy-dev job (.github/workflows/ci.yml).
   ticketing-service:
     image: ghcr.io/${REPO}/ticketing-service:${TAG}
     environment:
