@@ -2,7 +2,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["cryptography>=42", "jsonschema[format]>=4.23,<5"]
 # ///
-"""NFR-001 / MET-83: real HTTP -> payment -> outbox -> AMQP -> passenger inbox.
+"""NFR-001/002: real HTTP -> payment -> outbox -> AMQP -> passenger inbox.
 
 Run with uv run tests/system/run_distributed_architecture.py --evidence <new.json>.
 Only task-owned Compose resources are removed, including on failure. No shared deployment is changed.
@@ -51,13 +51,13 @@ def poll(check: Callable[[], bool], description: str, timeout: float = 90) -> No
     raise TimeoutError(description)
 
 
-def demonstrate(evidence_path: Path) -> None:
+def demonstrate(evidence_path: Path, *, verify_independence: bool = False) -> None:
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    run_id = f"met83-{uuid.uuid4().hex[:12]}"
+    run_id = f"{'met84' if verify_independence else 'met83'}-{uuid.uuid4().hex[:12]}"
     evidence: dict[str, Any] = {
-        "requirement": "NFR-001",
+        "requirement": "NFR-002" if verify_independence else "NFR-001",
         "environment": "disposable local Docker Compose; NOT shared dev",
         "started_at": datetime.now(UTC).isoformat(),
         "project": run_id,
@@ -103,6 +103,18 @@ def demonstrate(evidence_path: Path) -> None:
             return json.loads(
                 next(line.removeprefix(MARKER) for line in output.splitlines() if line.startswith(MARKER))
             )
+
+        def container_identity(service: str) -> dict[str, Any]:
+            raw = command(
+                "docker",
+                "inspect",
+                "--format",
+                "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+                dc("ps", "-q", service),
+            )
+            identity = json.loads("[" + raw.replace("|", ",") + "]")
+            require(identity[4], f"{service} is not running")
+            return dict(zip(("id", "image_id", "image", "pid", "running"), identity))
 
         try:
             evidence["revision"] = command("git", "-C", str(ROOT), "rev-parse", "HEAD")
@@ -271,6 +283,55 @@ def demonstrate(evidence_path: Path) -> None:
                 ),
                 "Passenger web assets did not become ready",
             )
+            if verify_independence:
+                # Owning-service fixture setup, not an inter-service database call.
+                line = shell(
+                    "core-api",
+                    "import json; from network.models import Line; "
+                    "line=Line.objects.create(code='MET84',name='Component boundary demonstration'); "
+                    "print('MET83_JSON='+json.dumps({'id':str(line.id),'code':line.code}))",
+                )
+                status, network = http("core-api", "/api/core/v1/lines")
+                require(
+                    status == 200 and any(row["id"] == line["id"] for row in network["results"]),
+                    "Core network API did not serve its persisted line",
+                )
+                evidence["core_domain_http"] = {"status": status, "body": network, "fixture": line}
+
+                observed = ("web", "core-api", "core-db", "ticketing-api", "ticketing-db")
+                before = {service: container_identity(service) for service in observed}
+                print(
+                    "NFR-002: independently building/recreating ticketing; recording web/core identities...", flush=True
+                )
+                dc("build", "ticketing-api", timeout=900)
+                dc("up", "-d", "--no-deps", "--force-recreate", "ticketing-api")
+                # A recreated container receives a fresh ephemeral loopback port.
+                urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+                poll(lambda: http("ticketing-api", "/health/ready")[0] == 200, "Recreated ticketing API is not ready")
+                status, catalogue = http("ticketing-api", "/api/ticketing/v1/ticket-types")
+                require(
+                    status == 200 and any(row["id"] == type_id for row in catalogue["results"]),
+                    "Recreated ticketing API did not serve its existing catalogue",
+                )
+                after = {service: container_identity(service) for service in observed}
+                require(
+                    before["ticketing-api"]["id"] != after["ticketing-api"]["id"],
+                    "Ticketing API container was not recreated",
+                )
+                for service in ("web", "core-api", "core-db", "ticketing-db"):
+                    require(before[service] == after[service], f"Independent ticketing operation changed {service}")
+                require(
+                    http("core-api", "/api/core/v1/lines")[1] == network,
+                    "Core network API result changed during ticketing deployment",
+                )
+                evidence["independent_supporting_deployment"] = {
+                    "application": "ticketing",
+                    "before": before,
+                    "after": after,
+                    "catalogue_http": {"status": status, "body": catalogue},
+                    "web_core_unchanged": True,
+                    "passenger_flow_follows_operation": True,
+                }
             # The continuous production consumer declares its topology before the relay starts.
             poll(
                 lambda: (
@@ -454,16 +515,7 @@ def demonstrate(evidence_path: Path) -> None:
                 "notification-db",
                 "rabbitmq",
             ):
-                raw_identity = command(
-                    "docker",
-                    "inspect",
-                    "--format",
-                    "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
-                    dc("ps", "-q", service),
-                )
-                identity = json.loads("[" + raw_identity.replace("|", ",") + "]")
-                require(identity[4], f"{service} is not running")
-                evidence["containers"][service] = dict(zip(("id", "image_id", "image", "pid", "running"), identity))
+                evidence["containers"][service] = container_identity(service)
             evidence["result"] = "passed"
             print(
                 "Observed HTTP 201 purchase -> real payment -> AMQP -> HTTP 200 passenger inbox; duplicate count remains one.",
@@ -499,4 +551,10 @@ def demonstrate(evidence_path: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)
-    demonstrate(parser.parse_args().evidence.resolve())
+    parser.add_argument(
+        "--verify-independence",
+        action="store_true",
+        help="verify NFR-002 supporting-service deployment and core network API",
+    )
+    args = parser.parse_args()
+    demonstrate(args.evidence.resolve(), verify_independence=args.verify_independence)
