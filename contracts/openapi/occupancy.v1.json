@@ -1,6 +1,16 @@
 {
   "components": {
     "schemas": {
+      "AttributionConfidenceEnum": {
+        "description": "* `NONE` - NONE\n* `SINGLE_CANDIDATE` - SINGLE_CANDIDATE\n* `HISTORICAL_DEMAND_SPLIT` - HISTORICAL_DEMAND_SPLIT\n* `COLD_START_EQUAL_SHARE_SPLIT` - COLD_START_EQUAL_SHARE_SPLIT",
+        "enum": [
+          "NONE",
+          "SINGLE_CANDIDATE",
+          "HISTORICAL_DEMAND_SPLIT",
+          "COLD_START_EQUAL_SHARE_SPLIT"
+        ],
+        "type": "string"
+      },
       "CapacityConfigurationRequest": {
         "properties": {
           "capacity": {
@@ -153,9 +163,18 @@
           "alightingTracked": {
             "type": "boolean"
           },
+          "allocationModes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "asOf": {
             "format": "date-time",
             "type": "string"
+          },
+          "attributionConfidence": {
+            "$ref": "#/components/schemas/AttributionConfidenceEnum"
           },
           "capacity": {
             "nullable": true,
@@ -168,6 +187,9 @@
           "completeness": {
             "$ref": "#/components/schemas/CompletenessEnum"
           },
+          "directAttributionCount": {
+            "type": "integer"
+          },
           "estimatedAvailableCapacity": {
             "nullable": true,
             "type": "integer"
@@ -176,6 +198,10 @@
             "format": "double",
             "nullable": true,
             "type": "number"
+          },
+          "estimationNote": {
+            "readOnly": true,
+            "type": "string"
           },
           "isEstimated": {
             "type": "boolean"
@@ -203,6 +229,9 @@
             "nullable": true,
             "type": "string"
           },
+          "splitAttributionCount": {
+            "type": "integer"
+          },
           "tripId": {
             "format": "uuid",
             "type": "string"
@@ -217,12 +246,16 @@
         },
         "required": [
           "alightingTracked",
+          "allocationModes",
           "asOf",
+          "attributionConfidence",
           "capacity",
           "capacitySource",
           "completeness",
+          "directAttributionCount",
           "estimatedAvailableCapacity",
           "estimatedBoardings",
+          "estimationNote",
           "isEstimated",
           "lineCode",
           "lineId",
@@ -230,6 +263,7 @@
           "publicIdentifier",
           "ruleVersion",
           "serviceDate",
+          "splitAttributionCount",
           "tripId",
           "vehicleTypeCode",
           "version"

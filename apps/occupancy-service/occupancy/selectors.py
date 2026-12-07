@@ -8,13 +8,29 @@ from decimal import Decimal
 from django.db.models import QuerySet
 
 from common.clock import Clock, default_clock
-from occupancy.models import OccupancyEstimate, TripScheduleProjection, VehicleTypeCapacity
+from occupancy.models import (
+    BoardingAttribution,
+    BoardingObservation,
+    OccupancyEstimate,
+    TripScheduleProjection,
+    VehicleTypeCapacity,
+)
 from occupancy.services import resolve_completeness
 
 
 @dataclass(frozen=True)
+class AttributionUncertaintySummary:
+    """Quantifies whether a trip's estimated boardings came from direct or shared-stop split attributions (FR-056)."""
+
+    allocation_modes: tuple[str, ...] = ()
+    direct_attribution_count: int = 0
+    split_attribution_count: int = 0
+    attribution_confidence: str = "NONE"
+
+
+@dataclass(frozen=True)
 class TripOccupancySnapshot:
-    """Read DTO pairing stored capacity with live-evaluated estimate completeness (FR-050, A-03 §2.4)."""
+    """Read DTO pairing stored capacity with live-evaluated estimate completeness and attribution uncertainty."""
 
     id: uuid.UUID
     trip_id: uuid.UUID
@@ -31,14 +47,63 @@ class TripOccupancySnapshot:
     completeness: str
     is_estimated: bool
     alighting_tracked: bool
+    allocation_modes: tuple[str, ...]
+    direct_attribution_count: int
+    split_attribution_count: int
+    attribution_confidence: str
     as_of: datetime
     rule_version: str
     version: int
 
 
+def summarize_attribution_uncertainty(trip_ids: list[uuid.UUID]) -> dict[uuid.UUID, AttributionUncertaintySummary]:
+    """Batch-load direct vs shared-stop split attribution counts and allocation modes per trip (FR-056)."""
+    if not trip_ids:
+        return {}
+    rows = BoardingAttribution.objects.filter(trip_id__in=trip_ids).values_list(
+        "trip_id",
+        "weight",
+        "observation__allocation_mode",
+    )
+    modes_by_trip: dict[uuid.UUID, set[str]] = {}
+    direct_by_trip: dict[uuid.UUID, int] = {}
+    split_by_trip: dict[uuid.UUID, int] = {}
+    split_modes_by_trip: dict[uuid.UUID, set[str]] = {}
+
+    for tid, weight, mode in rows:
+        modes_by_trip.setdefault(tid, set()).add(str(mode))
+        if weight >= Decimal("1.000000"):
+            direct_by_trip[tid] = direct_by_trip.get(tid, 0) + 1
+        else:
+            split_by_trip[tid] = split_by_trip.get(tid, 0) + 1
+            split_modes_by_trip.setdefault(tid, set()).add(str(mode))
+
+    summaries: dict[uuid.UUID, AttributionUncertaintySummary] = {}
+    for tid in trip_ids:
+        direct = direct_by_trip.get(tid, 0)
+        split = split_by_trip.get(tid, 0)
+        modes = tuple(sorted(modes_by_trip.get(tid, set())))
+        if direct == 0 and split == 0:
+            confidence = "NONE"
+        elif split == 0:
+            confidence = "SINGLE_CANDIDATE"
+        elif BoardingObservation.AllocationMode.EQUAL_SHARE in split_modes_by_trip.get(tid, set()):
+            confidence = "COLD_START_EQUAL_SHARE_SPLIT"
+        else:
+            confidence = "HISTORICAL_DEMAND_SPLIT"
+        summaries[tid] = AttributionUncertaintySummary(
+            allocation_modes=modes,
+            direct_attribution_count=direct,
+            split_attribution_count=split,
+            attribution_confidence=confidence,
+        )
+    return summaries
+
+
 def _to_snapshot(
     estimate: OccupancyEstimate,
     projection: TripScheduleProjection | None,
+    uncertainty: AttributionUncertaintySummary,
     *,
     now: datetime,
 ) -> TripOccupancySnapshot:
@@ -69,6 +134,10 @@ def _to_snapshot(
         completeness=completeness,
         is_estimated=estimate.is_estimated,
         alighting_tracked=estimate.alighting_tracked,
+        allocation_modes=uncertainty.allocation_modes,
+        direct_attribution_count=uncertainty.direct_attribution_count,
+        split_attribution_count=uncertainty.split_attribution_count,
+        attribution_confidence=uncertainty.attribution_confidence,
         as_of=estimate.as_of,
         rule_version=estimate.rule_version,
         version=estimate.version,
@@ -97,11 +166,21 @@ def serialize_estimates(
     *,
     clock: Clock = default_clock,
 ) -> list[TripOccupancySnapshot]:
-    """Attach projection metadata and live completeness to a page of OccupancyEstimate rows."""
+    """Attach projection metadata, live completeness, and attribution uncertainty to OccupancyEstimate rows."""
     now = clock.now()
     trip_ids = [est.trip_id for est in estimates]
     projections = {proj.trip_id: proj for proj in TripScheduleProjection.objects.filter(trip_id__in=trip_ids)}
-    return [_to_snapshot(est, projections.get(est.trip_id), now=now) for est in estimates]
+    uncertainties = summarize_attribution_uncertainty(trip_ids)
+    default_uncertainty = AttributionUncertaintySummary()
+    return [
+        _to_snapshot(
+            est,
+            projections.get(est.trip_id),
+            uncertainties.get(est.trip_id, default_uncertainty),
+            now=now,
+        )
+        for est in estimates
+    ]
 
 
 def get_trip_occupancy_snapshot(
@@ -109,12 +188,13 @@ def get_trip_occupancy_snapshot(
     *,
     clock: Clock = default_clock,
 ) -> TripOccupancySnapshot | None:
-    """Return a single trip occupancy snapshot with live staleness check (FR-050)."""
+    """Return a single trip occupancy snapshot with live staleness check and attribution uncertainty (FR-050, FR-056)."""
     estimate = OccupancyEstimate.objects.filter(trip_id=trip_id).first()
     if estimate is None:
         return None
     projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
-    return _to_snapshot(estimate, projection, now=clock.now())
+    uncertainty = summarize_attribution_uncertainty([trip_id]).get(trip_id, AttributionUncertaintySummary())
+    return _to_snapshot(estimate, projection, uncertainty, now=clock.now())
 
 
 def list_vehicle_type_capacities() -> QuerySet[VehicleTypeCapacity]:
