@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from occupancy.models import MAX_VEHICLE_CAPACITY, VEHICLE_TYPE_CODE_REGEX
+
 
 class TripOccupancyQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
     serviceDate = serializers.DateField(required=False)
@@ -27,3 +29,32 @@ class TripOccupancyEstimateResponseSerializer(serializers.Serializer):  # type: 
     asOf = serializers.DateTimeField(source="as_of")
     ruleVersion = serializers.CharField(source="rule_version")
     version = serializers.IntegerField()
+
+
+class VehicleTypeCodePathSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    vehicleTypeCode = serializers.RegexField(
+        regex=VEHICLE_TYPE_CODE_REGEX,
+        min_length=1,
+        max_length=64,
+        trim_whitespace=True,
+    )
+
+
+class CapacityConfigurationRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    capacity = serializers.IntegerField(min_value=1, max_value=MAX_VEHICLE_CAPACITY)
+
+
+class VehicleTypeCapacityResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    vehicleTypeCode = serializers.CharField(source="vehicle_type_code")
+    capacity = serializers.IntegerField()
+    version = serializers.IntegerField()
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class TripCapacityResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    tripId = serializers.UUIDField(source="trip_id")
+    capacity = serializers.IntegerField()
+    source = serializers.ChoiceField(choices=["TRIP_OVERRIDE", "VEHICLE_TYPE"])
+    vehicleTypeCode = serializers.CharField(source="vehicle_type_code", allow_null=True)
+    version = serializers.IntegerField()
+    updatedAt = serializers.DateTimeField(source="updated_at")

@@ -1,5 +1,6 @@
 """Occupancy domain services: projection ingestion, capacity resolution, and estimate maintenance (FR-050, A-03)."""
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -13,10 +14,14 @@ from django.db.models import Count, Sum
 
 from common.clock import Clock, default_clock
 from occupancy.clients import CoreScheduleClient, CoreTripPayload
+from occupancy.exceptions import InvalidCapacityError
 from occupancy.models import (
+    MAX_VEHICLE_CAPACITY,
+    VEHICLE_TYPE_CODE_REGEX,
     BoardingAttribution,
     OccupancyEstimate,
     OperationalStatus,
+    StaffAuditLog,
     TripCapacity,
     TripScheduleProjection,
     TripStopProjection,
@@ -353,3 +358,174 @@ def ingest_core_schedules_for_date(
     finally:
         if owns_client:
             active_client.close()
+
+
+_VEHICLE_TYPE_PATTERN = re.compile(VEHICLE_TYPE_CODE_REGEX)
+
+
+def _validate_positive_capacity(capacity: int) -> int:
+    if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity <= 0 or capacity > MAX_VEHICLE_CAPACITY:
+        raise InvalidCapacityError()
+    return capacity
+
+
+def _validate_vehicle_type_code(vehicle_type_code: str) -> str:
+    normalized = vehicle_type_code.strip()
+    if not _VEHICLE_TYPE_PATTERN.fullmatch(normalized):
+        raise InvalidCapacityError()
+    return normalized
+
+
+def _upsert_vehicle_type_capacity_locked(
+    normalized_code: str,
+    *,
+    validated_capacity: int,
+    actor_id: uuid.UUID,
+) -> tuple[VehicleTypeCapacity, int | None, int]:
+    """Lock or atomically create VehicleTypeCapacity so concurrent first-creates never share version 1 (NFR-057)."""
+    existing = VehicleTypeCapacity.objects.select_for_update().filter(vehicle_type_code=normalized_code).first()
+    if existing is None:
+        try:
+            with transaction.atomic():
+                created = VehicleTypeCapacity.objects.create(
+                    vehicle_type_code=normalized_code,
+                    capacity=validated_capacity,
+                    version=1,
+                    updated_by=actor_id,
+                )
+                return created, None, 1
+        except IntegrityError:
+            existing = VehicleTypeCapacity.objects.select_for_update().get(vehicle_type_code=normalized_code)
+
+    previous_capacity = existing.capacity
+    next_version = existing.version + 1
+    existing.capacity = validated_capacity
+    existing.version = next_version
+    existing.updated_by = actor_id
+    existing.save(update_fields=["capacity", "version", "updated_by", "updated_at"])
+    return existing, previous_capacity, next_version
+
+
+def _upsert_trip_capacity_override_locked(
+    trip_id: uuid.UUID,
+    *,
+    validated_capacity: int,
+    vehicle_type_code: str | None,
+    actor_id: uuid.UUID,
+) -> tuple[TripCapacity, int | None, int]:
+    """Lock or atomically create TripCapacity override so concurrent first-creates serialize version and audit."""
+    existing = TripCapacity.objects.select_for_update().filter(trip_id=trip_id).first()
+    if existing is None:
+        try:
+            with transaction.atomic():
+                created = TripCapacity.objects.create(
+                    trip_id=trip_id,
+                    capacity=validated_capacity,
+                    source=TripCapacity.Source.TRIP_OVERRIDE,
+                    vehicle_type_code=vehicle_type_code,
+                    version=1,
+                    updated_by=actor_id,
+                )
+                return created, None, 1
+        except IntegrityError:
+            existing = TripCapacity.objects.select_for_update().get(trip_id=trip_id)
+
+    previous_capacity = existing.capacity
+    next_version = existing.version + 1
+    existing.capacity = validated_capacity
+    existing.source = TripCapacity.Source.TRIP_OVERRIDE
+    existing.vehicle_type_code = vehicle_type_code
+    existing.version = next_version
+    existing.updated_by = actor_id
+    existing.save(update_fields=["capacity", "source", "vehicle_type_code", "version", "updated_by", "updated_at"])
+    return existing, previous_capacity, next_version
+
+
+@transaction.atomic
+def set_vehicle_type_capacity(
+    vehicle_type_code: str,
+    *,
+    capacity: int,
+    actor_id: uuid.UUID,
+    correlation_id: str = "",
+    clock: Clock = default_clock,
+) -> VehicleTypeCapacity:
+    """Configure default capacity for a vehicle type and refresh current/future non-overridden trips (FR-054, FR-103)."""
+    normalized_code = _validate_vehicle_type_code(vehicle_type_code)
+    validated_capacity = _validate_positive_capacity(capacity)
+    now = clock.now()
+    today = operating_today(now)
+
+    veh_cap, previous_capacity, next_version = _upsert_vehicle_type_capacity_locked(
+        normalized_code,
+        validated_capacity=validated_capacity,
+        actor_id=actor_id,
+    )
+
+    StaffAuditLog.objects.create(
+        actor_id=actor_id,
+        action="SET_VEHICLE_TYPE_CAPACITY",
+        entity_type="VEHICLE_TYPE",
+        entity_id=normalized_code,
+        changes={"previousCapacity": previous_capacity, "capacity": validated_capacity, "version": next_version},
+        correlation_id=correlation_id,
+        occurred_at=now,
+    )
+
+    # Refresh only current and future service dates; historical snapshots remain untouched (FR-103, A-03 §2.4).
+    overridden_trip_ids = set(
+        TripCapacity.objects.filter(source=TripCapacity.Source.TRIP_OVERRIDE).values_list("trip_id", flat=True)
+    )
+    matching_trip_ids = list(
+        TripScheduleProjection.objects.filter(
+            vehicle_type_code=normalized_code,
+            service_date__gte=today,
+        )
+        .order_by("trip_id")
+        .values_list("trip_id", flat=True)
+    )
+    for trip_id in matching_trip_ids:
+        if trip_id not in overridden_trip_ids:
+            recalculate_trip_occupancy_estimate(trip_id, clock=clock)
+
+    return veh_cap
+
+
+@transaction.atomic
+def set_trip_capacity_override(
+    trip_id: uuid.UUID,
+    *,
+    capacity: int,
+    actor_id: uuid.UUID,
+    correlation_id: str = "",
+    clock: Clock = default_clock,
+) -> TripCapacity:
+    """Configure an explicit per-trip capacity override taking precedence over vehicle type defaults (FR-054)."""
+    validated_capacity = _validate_positive_capacity(capacity)
+    now = clock.now()
+
+    # Lock the trip's OccupancyEstimate anchor first so concurrent vehicle-type refreshes cannot overwrite it.
+    _lock_or_create_estimate(trip_id, now=now)
+
+    projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
+    vehicle_type_code = projection.vehicle_type_code if projection is not None else None
+
+    trip_cap, previous_capacity, next_version = _upsert_trip_capacity_override_locked(
+        trip_id,
+        validated_capacity=validated_capacity,
+        vehicle_type_code=vehicle_type_code,
+        actor_id=actor_id,
+    )
+
+    StaffAuditLog.objects.create(
+        actor_id=actor_id,
+        action="SET_TRIP_CAPACITY_OVERRIDE",
+        entity_type="TRIP",
+        entity_id=str(trip_id),
+        changes={"previousCapacity": previous_capacity, "capacity": validated_capacity, "version": next_version},
+        correlation_id=correlation_id,
+        occurred_at=now,
+    )
+
+    recalculate_trip_occupancy_estimate(trip_id, clock=clock)
+    return trip_cap

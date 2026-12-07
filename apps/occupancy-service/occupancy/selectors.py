@@ -8,7 +8,7 @@ from decimal import Decimal
 from django.db.models import QuerySet
 
 from common.clock import Clock, default_clock
-from occupancy.models import OccupancyEstimate, TripScheduleProjection
+from occupancy.models import OccupancyEstimate, TripScheduleProjection, VehicleTypeCapacity
 from occupancy.services import resolve_completeness
 
 
@@ -115,3 +115,8 @@ def get_trip_occupancy_snapshot(
         return None
     projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
     return _to_snapshot(estimate, projection, now=clock.now())
+
+
+def list_vehicle_type_capacities() -> QuerySet[VehicleTypeCapacity]:
+    """Return configured vehicle-type capacities ordered by code (FR-054)."""
+    return VehicleTypeCapacity.objects.all().order_by("vehicle_type_code", "id")
