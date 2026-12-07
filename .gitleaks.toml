@@ -1,0 +1,20 @@
+# gitleaks configuration (read automatically by the secret-scan CI job).
+# Keeps every default rule; only narrows one known false positive.
+
+[extend]
+useDefault = true
+
+# Test evidence under docs/testing records SHA-256 digests of source files, e.g.
+# "apps/core-backend/accounts/tokens.py": "<64 hex chars>", and request UUIDs, e.g.
+# "idempotency_key": "<uuid>". The generic-api-key rule reads the field name as a key
+# name and the value as a secret. Value pattern AND path must both match, so a real
+# token in the same evidence files is still reported.
+[[allowlists]]
+description = "SHA-256 digests and UUIDs in test evidence are not secrets"
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^[a-f0-9]{64}$''',
+  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+]
+paths = ['''^docs/testing/.*\.json$''']
