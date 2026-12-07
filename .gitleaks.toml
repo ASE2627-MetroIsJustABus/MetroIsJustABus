@@ -1,0 +1,15 @@
+# Retain the complete built-in secret ruleset.
+[extend]
+useDefault = true
+
+# Evidence contains a source-file SHA-256 and a public request UUID, not credentials.
+# Constrain by both evidence path and complete JSON field line, including its type.
+[[allowlists]]
+description = "Source digest and request UUID in NFR-053 execution evidence"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^docs/testing/nfr-053-[^/]+\.json$''']
+regexes = [
+  '''^\s*"apps/core-backend/accounts/tokens\.py":\s*"[a-f0-9]{64}"[,]?\s*$''',
+  '''^\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"[,]?\s*$''',
+]
