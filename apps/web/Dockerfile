@@ -1,0 +1,24 @@
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS dependencies
+WORKDIR /app
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+
+FROM dependencies AS builder
+COPY apps/web/ ./
+RUN npm run lint && npm run build
+
+# Test-only image: actual Chromium against the separately served applications.
+FROM dependencies AS browser
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npx playwright install --with-deps chromium
+COPY apps/web/playwright.config.ts ./
+COPY apps/web/tests/ ./tests/
+USER node
+CMD ["npm", "run", "test:browser"]
+
+FROM nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8 AS runner
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist/ /usr/share/nginx/html/
+USER 101
+EXPOSE 8080
+HEALTHCHECK --interval=5s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1
