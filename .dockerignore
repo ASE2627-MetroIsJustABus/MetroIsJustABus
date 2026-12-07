@@ -10,3 +10,15 @@
 **/.env.example
 **/tests
 **/conftest.py
+**/node_modules
+**/dist
+**/playwright-report
+**/test-results
+**/.env*
+**/*.env
+**/*.pem
+**/*.key
+**/secrets
+# Browser acceptance tests are inputs to the web image's test-only build target.
+!apps/web/tests/
+!apps/web/tests/**

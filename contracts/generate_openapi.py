@@ -11,11 +11,14 @@ import json
 import sys
 from io import StringIO
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 CONTRACTS = Path(__file__).resolve().parent
 ROOT = CONTRACTS.parent
 SERVICES = {
+    "core": ROOT / "apps/core-backend",
+    "notification": ROOT / "apps/notification-service",
     "ticketing": ROOT / "apps/ticketing-service",
     "payment-sim": ROOT / "simulators/payment-sim",
 }
@@ -56,9 +59,19 @@ def configure_schema_generation(service_name: str = "ticketing") -> None:
     django.setup()
 
 
-def render_schema(service_name: str = "ticketing") -> str:
+def render_schema(service_name: str = "ticketing", paths: list[str] | None = None) -> str:
     configure_schema_generation(service_name)
     from django.core.management import call_command
+    from django.urls import path, resolve
+
+    options: dict[str, Any] = {}  # Any: Django management-command options
+    if paths:
+        # A focused client contract retains the actual view and annotations,
+        # while avoiding unrelated endpoints. Only fixed passenger routes are selected.
+        urlconf = ModuleType("passenger_schema_urls")
+        urlconf.urlpatterns = [path(route.lstrip("/"), resolve(route).func) for route in paths]
+        sys.modules[urlconf.__name__] = urlconf
+        options["urlconf"] = urlconf.__name__
 
     output = StringIO()
     call_command(
@@ -67,6 +80,7 @@ def render_schema(service_name: str = "ticketing") -> str:
         validate=True,
         fail_on_warn=True,
         stdout=output,
+        **options,
     )
     return json.dumps(json.loads(output.getvalue()), indent=2, sort_keys=True) + "\n"
 
@@ -75,9 +89,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--service", choices=SERVICES, default="ticketing", help="service to describe")
     parser.add_argument("--check", action="store_true", help="compare generated content without writing")
+    parser.add_argument("--output", type=Path, help="write a schema to a specific path (for generated web clients)")
+    parser.add_argument("--path", action="append", help="select an actual fixed API path for a focused client schema")
     args = parser.parse_args()
-    target = CONTRACTS / f"openapi/{args.service}.v1.json"
-    expected = render_schema(args.service)
+    target = args.output or CONTRACTS / f"openapi/{args.service}.v1.json"
+    expected = render_schema(args.service, args.path)
     if args.check:
         if not target.is_file() or target.read_text(encoding="utf-8") != expected:
             raise SystemExit(f"{args.service} OpenAPI contract is missing or stale.")
@@ -85,7 +101,7 @@ def main() -> None:
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(expected, encoding="utf-8")
-    print(f"Generated {target.relative_to(CONTRACTS)}; OpenAPI validation passed.")
+    print(f"Generated {target.name}; OpenAPI validation passed.")
 
 
 if __name__ == "__main__":

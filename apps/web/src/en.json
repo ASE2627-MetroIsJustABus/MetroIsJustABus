@@ -1,0 +1,16 @@
+{
+  "brand": "MetroIsJustABus",
+  "intro": "Your bus tickets and purchase confirmations, together.",
+  "account": "Passenger account", "name": "Full name", "email": "Email", "password": "Password",
+  "register": "Create account", "login": "Sign in", "registerMode": "Need an account?", "loginMode": "Already registered?",
+  "busy": "Please wait…", "logout": "Sign out", "signedIn": "Signed in as {{name}}",
+  "catalogue": "Choose a ticket", "buy": "Buy ticket", "buying": "Purchasing…",
+  "price": "{{amount}} {{currency}}", "paymentNote": "Demonstration payment only. No real money is charged.",
+  "emptyCatalogue": "No tickets are currently available.", "loading": "Loading…",
+  "purchaseComplete": "Purchase completed", "purchasePending": "Purchase pending. Confirmation will arrive after completion.",
+  "purchaseFailed": "Purchase was declined.", "ticketId": "Ticket {{id}}",
+  "inbox": "Your notifications", "emptyInbox": "No notifications yet.", "refresh": "Refresh inbox",
+  "stale": "Unable to refresh. Previously loaded information may be out of date.",
+  "error": "The request could not be completed. Please try again.", "unauthorized": "Sign-in failed. Check your credentials.",
+  "duplicateAccount": "An account with this email already exists.", "footer": "MetroIsJustABus · Passenger tickets"
+}

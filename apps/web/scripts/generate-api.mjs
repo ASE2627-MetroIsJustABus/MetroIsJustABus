@@ -1,0 +1,50 @@
+// Generate only the passenger slice from actual annotated APIs, never handwritten wire types.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import openapiTS, { astToString } from "openapi-typescript";
+
+const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(web, "../..");
+const scratch = mkdtempSync(join(tmpdir(), "met83-api-"));
+const slices = {
+  core: ["/api/core/v1/auth/register", "/api/core/v1/auth/login", "/api/core/v1/auth/logout"],
+  ticketing: ["/api/ticketing/v1/ticket-types", "/api/ticketing/v1/purchases"],
+  notification: ["/api/notifications/v1/inbox"],
+};
+try {
+  for (const [service, paths] of Object.entries(slices)) {
+    const schemaFile = join(scratch, `${service}.json`);
+    const project = service === "core" ? "apps/core-backend" : service === "ticketing" ? "apps/ticketing-service" : "apps/notification-service";
+    const result = spawnSync("uv", ["run", "--project", join(root, project), "python", join(root, "contracts/generate_openapi.py"), "--service", service, "--output", schemaFile, ...paths.flatMap((path) => ["--path", path])], { cwd: scratch, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(result.stderr || "OpenAPI generation failed");
+    const schema = JSON.parse(readFileSync(schemaFile, "utf8"));
+    schema.paths = Object.fromEntries(paths.map((path) => {
+      if (!schema.paths[path]) throw new Error(`Missing actual API path: ${path}`);
+      return [path, schema.paths[path]];
+    }));
+    const needed = new Set();
+    function refs(value) {
+      if (!value || typeof value !== "object") return;
+      if (typeof value.$ref === "string" && value.$ref.startsWith("#/components/schemas/")) needed.add(value.$ref.split("/").at(-1));
+      Object.values(value).forEach(refs);
+    }
+    refs(schema.paths);
+    for (const name of needed) refs(schema.components.schemas[name]);
+    schema.components.schemas = Object.fromEntries([...needed].sort().map((name) => [name, schema.components.schemas[name]]));
+    const target = join(web, "src/api/generated", `${service}.d.ts`);
+    const generated = astToString(await openapiTS(schema));
+    if (process.argv.includes("--check")) {
+      if (readFileSync(target, "utf8") !== generated) throw new Error(`Generated API types are stale: ${service}`);
+    } else {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, generated);
+    }
+    console.log(`Validated passenger API types: ${service}`);
+  }
+} finally {
+  // scratch is an exact, freshly generated child of the system temp directory.
+  rmSync(scratch, { recursive: true, force: true });
+}

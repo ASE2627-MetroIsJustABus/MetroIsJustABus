@@ -217,7 +217,7 @@ jobs:
           SERVICE_TOKEN_FILE: ${{ runner.temp }}/secrets/service_token
           SIM_DB_PATH: ${{ runner.temp }}/payment_sim.sqlite3
           ALLOWED_HOSTS: '["localhost","testserver"]'
-        # The simulator's first application migration is pending. Build its test schema from the models.
+        # Build tests from the models; the local architecture demo also exercises versioned migrations.
         run: uv run --locked --with pytest --with pytest-django pytest --no-migrations -m "not system"
 
   test-ticketing:
