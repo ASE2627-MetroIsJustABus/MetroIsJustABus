@@ -6,9 +6,11 @@ from typing import Any
 
 import structlog
 from django.db import transaction
+from metro_common.events import TicketPurchasedV1
 
 from inbox.selectors import is_event_processed
 from inbox.services import record_inbox_event
+from notifications.events.ticket_purchased import handle_ticket_purchased
 from notifications.models import NotificationRecord
 from notifications.services import RelevantChangeEvent, process_relevant_change
 from preferences.models import ChangeType
@@ -48,6 +50,7 @@ def handle_event_message(
     dispatchers: dict[str, Callable[[RelevantChangeEvent, uuid.UUID], None]] | None = None,
     raise_on_failure: bool = False,
     topology_resolver: Callable[[str, str], Sequence[tuple[str, str]]] | None = None,
+    routing_key: str | None = None,
 ) -> tuple[bool, str, list[NotificationRecord]]:
     """Parse, deduplicate via inbox_event, and process incoming broker event message (NFR-021, FR-063).
 
@@ -61,6 +64,11 @@ def handle_event_message(
         data = raw_message
     else:
         raise ValueError(f"Unsupported message type: {type(raw_message)}")
+
+    if routing_key == TicketPurchasedV1.ROUTING_KEY or (
+        isinstance(data, dict) and data.get("type") == TicketPurchasedV1.TYPE
+    ):
+        return handle_ticket_purchased(data)
 
     event_id_raw = data.get("eventId") or data.get("event_id")
     if not event_id_raw:

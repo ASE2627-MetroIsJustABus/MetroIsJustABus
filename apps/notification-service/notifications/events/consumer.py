@@ -4,6 +4,7 @@ from typing import Any
 import pika
 import structlog
 from django.conf import settings
+from metro_common.events import TicketPurchasedV1
 
 from notifications.events.handler import handle_event_message
 from notifications.models import NotificationRecord
@@ -15,7 +16,7 @@ DEFAULT_EXCHANGE = "metro.events"
 DEFAULT_QUEUE = "notification-service.events"
 DEFAULT_DLX = "metro.events.dlx"
 DEFAULT_DLQ = "notification-service.events.dlq"
-DEFAULT_ROUTING_KEYS = ("core.#", "metro.#", "disruptions.#", "schedule.#", "trip.#")
+DEFAULT_ROUTING_KEYS = ("core.#", "metro.#", "disruptions.#", "schedule.#", "trip.#", TicketPurchasedV1.ROUTING_KEY)
 
 
 class NotificationEventConsumer:
@@ -150,6 +151,7 @@ class NotificationEventConsumer:
                 dispatchers=self.dispatchers,
                 raise_on_failure=self.raise_on_error,
                 topology_resolver=self.topology_resolver,
+                routing_key=getattr(method, "routing_key", None),
             )
             if channel and delivery_tag is not None:
                 channel.basic_ack(delivery_tag=delivery_tag)
