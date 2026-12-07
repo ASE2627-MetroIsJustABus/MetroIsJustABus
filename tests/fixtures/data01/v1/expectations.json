@@ -1,0 +1,101 @@
+{
+  "version": "data01-v1",
+  "scenario_at": "2026-03-16T08:00:00Z",
+  "line_order": {
+    "D01-A": [
+      "D01-UNI",
+      "D01-CEN",
+      "D01-HOS"
+    ],
+    "D01-B": [
+      "D01-RIV",
+      "D01-CEN"
+    ]
+  },
+  "variants": {
+    "2026-03-16": "WEEKLY",
+    "2026-03-19": "HOLIDAY",
+    "2026-03-20": "SPECIAL_DATE",
+    "2026-03-21": null,
+    "2027-01-04": null
+  },
+  "winter_departure_utc": "2026-03-16T08:10:00+00:00",
+  "summer_departure_utc": "2026-07-06T07:10:00+00:00",
+  "entitlements": {
+    "single": [
+      "ACCEPTED",
+      "NO_JOURNEYS_LEFT",
+      0
+    ],
+    "ten": [
+      "ACCEPTED",
+      9
+    ],
+    "hour": [
+      "ACCEPTED",
+      "ACCEPTED",
+      "EXPIRED",
+      "2026-03-16T09:05:00+00:00"
+    ]
+  },
+  "purchase_confirmations": 3,
+  "targeted_change_notifications": 1,
+  "occupancy": {
+    "status": "PROVISIONAL_EXCLUDED",
+    "reason": "A-03 proposed; occupancy-service absent; no invented attribution assertions"
+  },
+  "ids": {
+    "user:passenger": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+    "user:staff": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+    "line:A": "58b8a86e-fdf0-55a0-b49e-0064eb92f15a",
+    "line:B": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+    "stop:CEN": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+    "type:single": "0bf39627-012d-5679-8321-7d71183690f7",
+    "type:ten": "64c0a80c-a7a1-544a-938d-0968fe24614d",
+    "type:hour": "aae8c20e-0d1e-5aae-990c-40a4cff9c151",
+    "validator:CEN": "00a0fb15-b057-5c01-9b81-7e4f3ab31158"
+  },
+  "trip_offsets": {
+    "D01-A": [
+      0,
+      5,
+      10
+    ],
+    "D01-B": [
+      0,
+      5
+    ]
+  },
+  "ticket_types": [
+    {
+      "code": "D01-HOUR",
+      "price_cents": 300,
+      "currency": "EUR",
+      "terms": {
+        "period_minutes": 60
+      }
+    },
+    {
+      "code": "D01-SINGLE",
+      "price_cents": 150,
+      "currency": "EUR",
+      "terms": {
+        "journeys": 1
+      }
+    },
+    {
+      "code": "D01-TEN",
+      "price_cents": 1200,
+      "currency": "EUR",
+      "terms": {
+        "journeys": 10
+      }
+    }
+  ],
+  "provisional": {
+    "occupancy": "A-03 proposed and occupancy-service absent: no authoritative assertions",
+    "calendar_precedence": "A-01 proposed: no overlapping-condition precedence acceptance assertions",
+    "sources_and_roles": "A-02/A-07 proposed: current implemented fixture roles/operations do not imply approval",
+    "transfer_and_anti_passback": "No new transfer policy or cooldown window selected; multi-journey scenario uses one distinct validation"
+  }
+}

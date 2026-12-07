@@ -1,0 +1,519 @@
+{
+  "requirement": "NFR-081",
+  "environment": "disposable local Docker Compose; NOT shared dev",
+  "started_at": "2026-12-07T16:35:08.488814+00:00",
+  "project": "data01-f282c34437bf",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        "apps/ticketing-service",
+        "apps/notification-service",
+        "apps/core-backend",
+        "apps/web",
+        "simulators/payment-sim",
+        "simulators/validator-sim",
+        "packages/metro_common",
+        "contracts",
+        ".dockerignore"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "config",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "build",
+        "core-api",
+        "ticketing-api",
+        "notification-api",
+        "payment-sim"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "pg_isready",
+        "-U",
+        "notification"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-api",
+        "payment-sim",
+        "ticketing-api",
+        "notification-api",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "core-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "notification-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f282c34437bf-piifmefq\\compose-empty",
+        "--project-name",
+        "data01-f282c34437bf",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/core:62c8a494a9ea-data01-f282c34437bf"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/ticketing:62c8a494a9ea-data01-f282c34437bf"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/notification:62c8a494a9ea-data01-f282c34437bf"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/payment:62c8a494a9ea-data01-f282c34437bf"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "result": "passed",
+  "revision": "62c8a494a9eaa2dff4eac37929771e8ef90b1991",
+  "branch": "codex/MET-172-deterministic-fixtures",
+  "working_tree": "M .github/workflows/ci.yml\n M apps/core-backend/config/env.py\n M apps/core-backend/config/settings.py\n M apps/notification-service/config/env.py\n M apps/notification-service/config/settings.py\n M apps/ticketing-service/config/env.py\n M apps/ticketing-service/config/settings.py\n M tests/system/distributed-architecture.compose.yml\n M tests/system/run_distributed_architecture.py\n?? .ai/sdd/specs/deterministic-fixtures/design.md\n?? .ai/sdd/specs/deterministic-fixtures/requirements.md\n?? .ai/sdd/specs/deterministic-fixtures/tasks.md\n?? .codex/agents/spec-reviewer.toml\n?? .worktrees/MET-118-web-security/\n?? .worktrees/MET-84-component-boundaries/\n?? apps/core-backend/network/data01.py\n?? apps/core-backend/network/fixtures/data01-v1.json\n?? apps/core-backend/network/management/commands/seed_data01.py\n?? apps/core-backend/network/tests/test_data01.py\n?? apps/notification-service/subscriptions/data01.py\n?? apps/notification-service/subscriptions/fixtures/data01-v1.json\n?? apps/notification-service/subscriptions/management/commands/seed_data01.py\n?? apps/ticketing-service/ticket_types/data01.py\n?? apps/ticketing-service/ticket_types/fixtures/data01-v1.json\n?? apps/ticketing-service/ticket_types/management/commands/seed_data01.py\n?? docs/testing/data01-attempt-1-first.json\n?? docs/testing/data01-attempt-1-second.json\n?? docs/testing/data01-attempt-1.json\n?? packages/metro_common/metro_common/testdata.py\n?? tests/fixtures/data01/v1/expectations.json\n?? tests/system/data01.py\n?? tests/system/run_data01.py\n?? tests/system/tests/test_data01_safety.py\n?? \"trate integrated passenger flow across applications\"",
+  "docker_server": "29.9.3",
+  "demonstration_sha256": {
+    "tests\\system\\run_distributed_architecture.py": "343320790aff07ecfd56c5f51e8b8b9521bc27ea4846a2191a0c475f139797b3",
+    "tests\\system\\distributed-architecture.compose.yml": "079b2c70cb6f0f426cb905627144e6da43baad3cc1cdd078a041fc637e9211b4"
+  },
+  "task": "MET-172 / DATA-01",
+  "cleanup_exit_code": 0,
+  "finished_at": "2026-12-07T16:38:02.056651+00:00",
+  "source_snapshot": {
+    "files": 438,
+    "snapshot_digest": "680b6b3dccf9819587f3f93f1d86bd969ddd6e0028639d68eb9b0c48d410d2a7"
+  }
+}

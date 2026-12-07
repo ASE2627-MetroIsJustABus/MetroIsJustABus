@@ -14,6 +14,8 @@ else:
     raise RuntimeError("SECRET_KEY_FILE must be configured when DEBUG is false.")
 
 DEBUG = env.debug
+DATA01_TARGET = env.data01_target
+DATA01_PASSWORD = read_secret(env.data01_password_file) if env.data01_password_file else ""
 ALLOWED_HOSTS = env.allowed_hosts
 
 INSTALLED_APPS = [

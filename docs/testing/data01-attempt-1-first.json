@@ -1,0 +1,76 @@
+{
+  "requirement": "NFR-081",
+  "environment": "disposable local Docker Compose; NOT shared dev",
+  "started_at": "2026-12-07T16:33:59.711748+00:00",
+  "project": "data01-b7e72d847eca",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-b7e72d847eca-sdpj4ql3\\compose-empty",
+        "--project-name",
+        "data01-b7e72d847eca",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\tests\\system\\distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "--tail",
+        "40"
+      ],
+      "exit_code": 1
+    }
+  ],
+  "result": "failed",
+  "revision": "62c8a494a9eaa2dff4eac37929771e8ef90b1991",
+  "branch": "codex/MET-172-deterministic-fixtures",
+  "working_tree": "M .github/workflows/ci.yml\n M apps/core-backend/config/env.py\n M apps/core-backend/config/settings.py\n M apps/notification-service/config/env.py\n M apps/notification-service/config/settings.py\n M apps/ticketing-service/config/env.py\n M apps/ticketing-service/config/settings.py\n M tests/system/distributed-architecture.compose.yml\n M tests/system/run_distributed_architecture.py\n?? .ai/sdd/specs/deterministic-fixtures/design.md\n?? .ai/sdd/specs/deterministic-fixtures/requirements.md\n?? .ai/sdd/specs/deterministic-fixtures/tasks.md\n?? .codex/agents/spec-reviewer.toml\n?? .worktrees/MET-118-web-security/\n?? .worktrees/MET-84-component-boundaries/\n?? apps/core-backend/network/data01.py\n?? apps/core-backend/network/fixtures/data01-v1.json\n?? apps/core-backend/network/management/commands/seed_data01.py\n?? apps/core-backend/network/tests/test_data01.py\n?? apps/notification-service/subscriptions/data01.py\n?? apps/notification-service/subscriptions/fixtures/data01-v1.json\n?? apps/notification-service/subscriptions/management/commands/seed_data01.py\n?? apps/ticketing-service/ticket_types/data01.py\n?? apps/ticketing-service/ticket_types/fixtures/data01-v1.json\n?? apps/ticketing-service/ticket_types/management/commands/seed_data01.py\n?? packages/metro_common/metro_common/testdata.py\n?? tests/fixtures/data01/v1/expectations.json\n?? tests/system/data01.py\n?? tests/system/run_data01.py\n?? tests/system/tests/test_data01_safety.py\n?? \"trate integrated passenger flow across applications\"",
+  "error": "Command failed (1): ['docker', 'version', '--format', '{{.Server.Version}}']\nfailed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\n",
+  "cleanup_exit_code": 1,
+  "finished_at": "2026-12-07T16:34:01.464817+00:00",
+  "source_snapshot": {
+    "files": 0,
+    "snapshot_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  }
+}

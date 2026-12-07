@@ -20,6 +20,7 @@ class Env(BaseSettings):
 
     secret_key_file: Path | None = None
     debug: bool = False
+    data01_target: str = ""
     allowed_hosts: list[str] = ["localhost", "127.0.0.1", "notification-service"]
 
     postgres_host: str = "localhost"
