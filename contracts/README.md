@@ -1,5 +1,9 @@
 # Versioned interface contracts — MET-88 / NFR-006
 
+For current deployed payment/TicketPurchased verification and the broader
+interface inventory, see [NFR-083](../docs/testing/nfr-083-interface-contracts.md).
+The original checks and scope below describe the initial MET-88 baseline.
+
 Status: initial contracts and local checks prepared for team review.
 See [review.md](review.md) for executed evidence and limitations. MET-87 approval
 and human acceptance remain pending.

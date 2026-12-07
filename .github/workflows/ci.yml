@@ -67,6 +67,31 @@ jobs:
         # AsyncAPI validation downloads a pinned official meta-schema over HTTPS.
         # These checks need no broker, database, credentials or self-hosted runner.
 
+  deployed-contracts:
+    name: Deployed interface contracts (NFR-083)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Check contract assertion and failure guards
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with 'jsonschema[format]>=4.23,<5'
+          python -m pytest contracts/deployed/tests -o pythonpath=. -o 'markers=req: Requirement traceability' -q
+      - name: Verify real interfaces and incompatible candidates
+        run: uv run tests/system/run_distributed_architecture.py --verify-contracts --evidence "$RUNNER_TEMP/nfr083/evidence.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-deployed-contracts
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -355,7 +380,7 @@ jobs:
 
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification]
+    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
