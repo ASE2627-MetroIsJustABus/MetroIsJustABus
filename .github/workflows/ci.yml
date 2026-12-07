@@ -442,6 +442,12 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+      - name: Prune old Docker images and cache
+        if: always()
+        run: |
+          docker container prune -f --filter "until=24h" || true
+          docker image prune -af --filter "until=24h" || true
+          docker builder prune -af --filter "until=24h" || true
       - name: Log out from GHCR
         if: always()
         run: docker logout ghcr.io || true
