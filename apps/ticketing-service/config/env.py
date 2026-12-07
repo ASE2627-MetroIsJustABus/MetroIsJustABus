@@ -43,5 +43,7 @@ class Env(BaseSettings):
     purchase_lease_seconds: int = 30
     purchase_retry_after_seconds: int = 5
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

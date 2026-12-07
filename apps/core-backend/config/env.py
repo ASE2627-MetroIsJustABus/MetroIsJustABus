@@ -40,5 +40,7 @@ class Env(BaseSettings):
     rabbitmq_user: str = "guest"
     rabbitmq_password_file: Path | None = None
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup
