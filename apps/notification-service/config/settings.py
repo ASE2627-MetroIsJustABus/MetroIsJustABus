@@ -45,6 +45,7 @@ DATABASES = {
         "NAME": env.postgres_db,
         "USER": env.postgres_user,
         "PASSWORD": read_secret(env.postgres_password_file, default="") if env.postgres_password_file else "",
+        "OPTIONS": {"connect_timeout": env.postgres_connect_timeout_seconds},
     }
 }
 
@@ -68,6 +69,14 @@ RABBITMQ_HOST = env.rabbitmq_host
 RABBITMQ_PORT = env.rabbitmq_port
 RABBITMQ_USER = env.rabbitmq_user
 RABBITMQ_PASSWORD = read_secret(env.rabbitmq_password_file, default="") if env.rabbitmq_password_file else ""
+RABBITMQ_SOCKET_TIMEOUT_SECONDS = env.rabbitmq_socket_timeout_seconds
+RABBITMQ_STACK_TIMEOUT_SECONDS = env.rabbitmq_stack_timeout_seconds
+RABBITMQ_CONNECTION_ATTEMPTS = env.rabbitmq_connection_attempts
+RABBITMQ_RETRY_DELAY_SECONDS = env.rabbitmq_retry_delay_seconds
+RABBITMQ_HEARTBEAT_SECONDS = env.rabbitmq_heartbeat_seconds
+RABBITMQ_BLOCKED_CONNECTION_TIMEOUT_SECONDS = env.rabbitmq_blocked_connection_timeout_seconds
+HTTP_CONNECT_TIMEOUT_SECONDS = env.http_connect_timeout_seconds
+HTTP_READ_TIMEOUT_SECONDS = env.http_read_timeout_seconds
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["common.auth.JWTAuthentication"],
