@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any  # Any: DRF validated_data payload mapping
 
 from rest_framework import serializers
 
@@ -269,7 +270,19 @@ class StaffScheduleResolutionResponseSerializer(serializers.Serializer):  # type
 
 
 class ServiceDateQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    """Validate optional serviceDate and inclusive local time-window query bounds (FR-006, FR-007)."""
+
     serviceDate = serializers.DateField(required=False)
+    fromTime = serializers.TimeField(required=False)
+    toTime = serializers.TimeField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Reject time windows whose lower bound exceeds their upper bound."""
+        from_time = attrs.get("fromTime")
+        to_time = attrs.get("toTime")
+        if from_time is not None and to_time is not None and from_time > to_time:
+            raise serializers.ValidationError({"toTime": ["toTime must not be earlier than fromTime."]})
+        return attrs
 
 
 class _StopTimingResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]

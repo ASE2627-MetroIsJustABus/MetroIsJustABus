@@ -633,13 +633,13 @@ class StaffLineScheduleResolutionView(APIView):
 
 
 class LineScheduleView(APIView):
-    """Public resolved schedule and disruption-adjusted timetable for an active line and date (FR-004, FR-011, FR-012, FR-013, FR-073, A-01)."""
+    """Public resolved schedule and disruption-adjusted timetable for a line, date, and optional window (FR-004, FR-007, FR-011..013, FR-073, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult published line schedules (FR-004, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show published schedule, active variant, disruption-adjusted trips, and disruptions of a line (FR-004, FR-011, FR-012, FR-013, FR-073, A-01)",
+        summary="Show published schedule, active variant, disruptions, and optional time-window filtered trips (FR-004, FR-007, FR-011..013, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: LineScheduleResponseSerializer,
@@ -648,7 +648,7 @@ class LineScheduleView(APIView):
         },
     )
     def get(self, request: Request, line_id: uuid.UUID) -> Response:
-        """Validate serviceDate and return the published schedule, variant, disruptions, and trips for an active line."""
+        """Validate serviceDate and time window and return the published schedule, variant, disruptions, and matching trips."""
         line = find_active_line(line_id)
         if line is None:
             raise NotFound("Line not found.")
@@ -658,18 +658,24 @@ class LineScheduleView(APIView):
             query.validated_data.get("serviceDate"),
             clock=default_clock,
         )
-        payload = selectors.line_schedule_body(line, service_date=service_date, clock=default_clock)
+        payload = selectors.line_schedule_body(
+            line,
+            service_date=service_date,
+            from_time=query.validated_data.get("fromTime"),
+            to_time=query.validated_data.get("toTime"),
+            clock=default_clock,
+        )
         return Response(LineScheduleResponseSerializer(payload).data)
 
 
 class StopDeparturesView(APIView):
-    """Public stop departure board ordered by expected departure time (FR-005, FR-011, FR-012, FR-013, FR-073, A-01)."""
+    """Public stop departure board filtered by optional date/time window and ordered chronologically (FR-005, FR-007, FR-011..013, A-01)."""
 
     permission_classes = [AllowAny]  # public on purpose: visitors consult stop departure boards (FR-005, FR-024)
     authentication_classes = []
 
     @extend_schema(
-        summary="Show stop departure board adjusted for and ordered by affecting disruptions (FR-005, FR-011, FR-012, FR-013, FR-073, A-01)",
+        summary="Show stop departure board filtered by optional time window and ordered by expected departure (FR-005, FR-007, FR-011..013, A-01)",
         parameters=[ServiceDateQuerySerializer],
         responses={
             200: StopDeparturesResponseSerializer,
@@ -678,6 +684,7 @@ class StopDeparturesView(APIView):
         },
     )
     def get(self, request: Request, stop_id: uuid.UUID) -> Response:
+        """Validate serviceDate and time window and return chronological stop departures."""
         stop = find_stop(stop_id)
         if stop is None or stop.status != Stop.Status.ACTIVE:
             raise NotFound("Stop not found.")
@@ -687,5 +694,11 @@ class StopDeparturesView(APIView):
             query.validated_data.get("serviceDate"),
             clock=default_clock,
         )
-        payload = selectors.stop_departures_body(stop, service_date=service_date, clock=default_clock)
+        payload = selectors.stop_departures_body(
+            stop,
+            service_date=service_date,
+            from_time=query.validated_data.get("fromTime"),
+            to_time=query.validated_data.get("toTime"),
+            clock=default_clock,
+        )
         return Response(StopDeparturesResponseSerializer(payload).data)

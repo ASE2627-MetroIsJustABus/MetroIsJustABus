@@ -333,6 +333,25 @@ def _service_day_window(service_date: date) -> tuple[datetime, datetime]:
     return (day_start, day_end)
 
 
+def _in_time_window(
+    local_time: time,
+    *,
+    day_offset: int = 0,
+    from_time: time | None = None,
+    to_time: time | None = None,
+) -> bool:
+    """Return True when a same-day local time falls within inclusive [from_time, to_time] bounds (FR-007)."""
+    if from_time is None and to_time is None:
+        return True
+    if day_offset != 0:
+        return False
+    if from_time is not None and local_time < from_time:
+        return False
+    if to_time is not None and local_time > to_time:
+        return False
+    return True
+
+
 def _load_candidate_disruptions(
     windows: Sequence[tuple[datetime, datetime]],
     *,
@@ -413,9 +432,11 @@ def line_schedule_body(
     line: Line,
     *,
     service_date: date,
+    from_time: time | None = None,
+    to_time: time | None = None,
     clock: Clock = default_clock,
 ) -> dict[str, Any]:
-    """Return resolved schedule, variant, line disruptions, and adjusted trips for a line (FR-004, FR-011, FR-012, FR-013)."""
+    """Return resolved schedule, variant, line disruptions, and window-filtered trips (FR-004, FR-007, FR-011..013)."""
     day_start, day_end = _service_day_window(service_date)
     by_line, _ = disruption_impacts_by_target(
         line_ids=[line.id],
@@ -424,7 +445,11 @@ def line_schedule_body(
         clock=clock,
     )
     schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
-    trips = list(variant.trips.all()) if variant is not None else []
+    trips = [
+        trip
+        for trip in (variant.trips.all() if variant is not None else ())
+        if _in_time_window(trip.start_time, from_time=from_time, to_time=to_time)
+    ]
     windows = [_trip_service_window(trip, service_date=service_date) for trip in trips]
     disruptions = _load_candidate_disruptions(windows, clock=clock)
     trips_payload = []
@@ -461,9 +486,11 @@ def stop_departures_body(
     stop: Stop,
     *,
     service_date: date,
+    from_time: time | None = None,
+    to_time: time | None = None,
     clock: Clock = default_clock,
 ) -> dict[str, Any]:
-    """Return stop departure board ordered by expected departure time for service_date (FR-005, FR-011, FR-012, FR-013, A-01)."""
+    """Return window-filtered stop departure board ordered by expected departure time (FR-005, FR-007, FR-011..013, A-01)."""
     day_start, day_end = _service_day_window(service_date)
     _, by_stop = disruption_impacts_by_target(
         stop_ids=[stop.id],
@@ -486,6 +513,19 @@ def stop_departures_body(
             for stop_time in trip.stop_times.all():
                 if stop_time.pattern_stop.stop_id != stop.id:
                     continue
+                if from_time is not None or to_time is not None:
+                    _, dep_local_str, dep_day = materialize_service_instant(
+                        service_date,
+                        trip.start_time,
+                        stop_time.departure_offset_minutes,
+                    )
+                    if not _in_time_window(
+                        time.fromisoformat(dep_local_str),
+                        day_offset=dep_day,
+                        from_time=from_time,
+                        to_time=to_time,
+                    ):
+                        continue
                 if trip_window is None:
                     trip_window = _trip_service_window(trip, service_date=service_date)
                 matches.append((line, schedule, variant, trip, stop_time, trip_window))
