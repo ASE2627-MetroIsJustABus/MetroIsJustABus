@@ -1,0 +1,66 @@
+{
+  "description": "Machine-readable entity ownership map (NFR-032). Checked against the ownership table of the source design and against the models in the code by tests/architecture/test_nfr032_entity_ownership.py. 'models' are '<django app>.<class>' inside the owner's component. 'in_design' false marks entities found in the code but missing from the design table (reported mismatches, not new decisions).",
+  "source": ".ai/sdd/specs/domain-data-ownership/design.md",
+  "components": {
+    "core-backend": {"path": "apps/core-backend", "database": "core (PostgreSQL)"},
+    "ticketing-service": {"path": "apps/ticketing-service", "database": "ticketing (PostgreSQL)"},
+    "notification-service": {"path": "apps/notification-service", "database": "notification (PostgreSQL)"},
+    "occupancy-service": {"path": "apps/occupancy-service", "database": "occupancy (PostgreSQL)"},
+    "payment-sim": {"path": "simulators/payment-sim", "database": "SQLite file (SIM_DB_PATH)"}
+  },
+  "entities": {
+    "User": {"owner": "core-backend", "in_design": true, "models": ["accounts.User"], "write": "POST /api/core/v1/auth/register"},
+    "AccountProfile": {"owner": "core-backend", "in_design": true, "models": ["accounts.AccountProfile"], "write": "registration (profile edits: MET-21)"},
+    "RoleAssignment": {"owner": "core-backend", "in_design": true, "models": ["accounts.RoleAssignment"], "write": "registration (passenger); server-side provisioning (staff, A-07)"},
+    "AuthSession": {"owner": "core-backend", "in_design": false, "models": ["accounts.AuthSession"], "write": "POST /api/core/v1/auth/login, /auth/logout"},
+    "Line": {"owner": "core-backend", "in_design": true, "models": ["network.Line"], "write": "/api/core/v1/staff/lines"},
+    "Stop": {"owner": "core-backend", "in_design": true, "models": ["network.Stop"], "write": "/api/core/v1/staff/stops"},
+    "RoutePattern": {"owner": "core-backend", "in_design": true, "models": ["network.RoutePattern"], "write": "/api/core/v1/staff/lines/{id}/patterns"},
+    "PatternStop": {"owner": "core-backend", "in_design": true, "models": ["network.PatternStop"], "write": "/api/core/v1/staff/lines/{id}/patterns"},
+    "Schedule": {"owner": "core-backend", "in_design": true, "models": ["schedules.Schedule"], "write": "/api/core/v1/staff/schedules"},
+    "ScheduleVariant": {"owner": "core-backend", "in_design": true, "models": ["schedules.ScheduleVariant"], "write": "/api/core/v1/staff/schedules"},
+    "Holiday": {"owner": "core-backend", "in_design": false, "models": ["schedules.Holiday"], "write": "/api/core/v1/staff/holidays"},
+    "ScheduledTrip": {"owner": "core-backend", "in_design": true, "models": ["schedules.ScheduledTrip"], "write": "/api/core/v1/staff/schedules (trips)"},
+    "StopTime": {"owner": "core-backend", "in_design": true, "models": ["schedules.StopTime"], "write": "/api/core/v1/staff/schedules (trips)"},
+    "TripOccurrence": {"owner": "core-backend", "in_design": true, "models": [], "write": "not implemented as a stored entity"},
+    "TripOperationalState": {"owner": "core-backend", "in_design": true, "models": [], "write": "not implemented as a stored entity (derived from disruptions)"},
+    "Disruption": {"owner": "core-backend", "in_design": true, "models": ["disruptions.Disruption"], "write": "/api/core/v1/staff/disruptions"},
+    "DisruptionScope": {"owner": "core-backend", "in_design": true, "models": ["disruptions.DisruptionScope"], "write": "/api/core/v1/staff/disruptions"},
+    "DisruptionChange": {"owner": "core-backend", "in_design": true, "models": ["disruptions.DisruptionChange"], "write": "append-only, with each disruption change"},
+    "core StaffAudit": {"owner": "core-backend", "in_design": true, "models": [], "write": "not implemented as a separate model"},
+    "TicketType": {"owner": "ticketing-service", "in_design": true, "models": ["ticket_types.TicketType"], "write": "/api/ticketing/v1/staff/ticket-types"},
+    "Purchase": {"owner": "ticketing-service", "in_design": true, "models": ["purchases.Purchase"], "write": "POST /api/ticketing/v1/purchases"},
+    "Ticket": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.Ticket"], "write": "issued by the purchase flow; state via validations"},
+    "TicketStateChange": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.TicketStateChange"], "write": "append-only, with each ticket state change"},
+    "Validator": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.Validator"], "write": "server-side provisioning"},
+    "ValidationAttempt": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.ValidationAttempt"], "write": "POST /api/ticketing/v1/validations"},
+    "ticketing StaffAudit": {"owner": "ticketing-service", "in_design": true, "models": [], "write": "not implemented as a separate model"},
+    "BoardingObservation": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.BoardingObservation"], "write": "event TicketValidated (consumer)"},
+    "BoardingAttribution": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.BoardingAttribution"], "write": "derived by the consumer"},
+    "TripCapacity": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.TripCapacity"], "write": "/api/occupancy/v1/staff/trips/{id}/capacity"},
+    "VehicleTypeCapacity": {"owner": "occupancy-service", "in_design": false, "models": ["occupancy.VehicleTypeCapacity"], "write": "/api/occupancy/v1/staff/vehicle-types"},
+    "OccupancyEstimate": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.OccupancyEstimate"], "write": "derived by the consumer"},
+    "HistoricalCrowding": {"owner": "occupancy-service", "in_design": true, "models": [], "write": "not implemented as a stored entity"},
+    "HistoricalDemandWeight": {"owner": "occupancy-service", "in_design": false, "models": ["occupancy.HistoricalDemandWeight"], "write": "manage.py refresh_historical_demand_weights"},
+    "occupancy StaffAudit": {"owner": "occupancy-service", "in_design": false, "models": ["occupancy.StaffAuditLog"], "write": "with each occupancy staff change"},
+    "Subscription": {"owner": "notification-service", "in_design": true, "models": ["subscriptions.Subscription"], "write": "/api/notifications/v1/subscriptions"},
+    "SubscriptionRevision": {"owner": "notification-service", "in_design": true, "models": [], "write": "not implemented as a stored entity"},
+    "NotificationPreference": {"owner": "notification-service", "in_design": true, "models": ["preferences.NotificationPreference"], "write": "/api/notifications/v1/preferences"},
+    "PreferenceRevision": {"owner": "notification-service", "in_design": true, "models": ["preferences.PreferenceHistory"], "write": "with each preference change"},
+    "Notification": {"owner": "notification-service", "in_design": true, "models": ["notifications.NotificationRecord", "inbox.InboxNotification"], "write": "change events (consumer); read state via /api/notifications/v1/inbox"},
+    "DeliveryAttempt": {"owner": "notification-service", "in_design": true, "models": [], "write": "not implemented as a stored entity (attempts are counted on NotificationRecord)"},
+    "SimulatedPayment": {"owner": "payment-sim", "in_design": true, "models": ["payments.Payment"], "write": "POST /api/payment-sim/v1/payments"}
+  },
+  "projections": {
+    "occupancy-service": {
+      "occupancy.TripScheduleProjection": {"projection_of": "ScheduledTrip", "owner": "core-backend", "fed_by": "core schedule/trip change events"},
+      "occupancy.TripStopProjection": {"projection_of": "StopTime", "owner": "core-backend", "fed_by": "core schedule/trip change events"}
+    }
+  },
+  "per_component_records": {
+    "core-backend": ["outbox.OutboxEvent"],
+    "ticketing-service": ["outbox.OutboxEvent"],
+    "notification-service": ["inbox.InboxEvent"],
+    "occupancy-service": ["occupancy.InboxEvent"]
+  }
+}
