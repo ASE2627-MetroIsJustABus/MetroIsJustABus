@@ -48,5 +48,7 @@ class Env(BaseSettings):
     rabbitmq_heartbeat_seconds: int = 60
     rabbitmq_blocked_connection_timeout_seconds: float = 300.0
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

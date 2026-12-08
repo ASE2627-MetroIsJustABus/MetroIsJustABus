@@ -54,5 +54,7 @@ class Env(BaseSettings):
     http_connect_timeout_seconds: float = 1.0
     http_read_timeout_seconds: float = 3.0
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

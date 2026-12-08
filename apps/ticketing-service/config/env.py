@@ -60,5 +60,7 @@ class Env(BaseSettings):
     purchase_reconcile_poll_interval_seconds: float = 1.0
     purchase_reconcile_batch_size: int = 20
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup
