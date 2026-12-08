@@ -165,3 +165,69 @@ class StaffPeakUsageResponseSerializer(serializers.Serializer):  # type: ignore[
     estimationNote = serializers.CharField()
     operatingTimezone = serializers.CharField()
     items = PeakHourUsageItemSerializer(many=True)
+
+
+def _validate_period_year_bounds(value: object, field_name: str) -> None:
+    """Reject timestamps outside 1900..9998 so timezone shifts cannot overflow Python datetime bounds."""
+    from datetime import datetime
+
+    if isinstance(value, datetime) and (value.year < 1900 or value.year > 9998):
+        raise serializers.ValidationError({field_name: "Timestamp year must be between 1900 and 9998."})
+
+
+class StopHourlyUsageQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    from_ = serializers.DateTimeField(required=False)
+    to = serializers.DateTimeField(required=False)
+    stopId = serializers.UUIDField(required=False)
+
+    def get_fields(self) -> dict[str, serializers.Field]:  # type: ignore[type-arg]
+        fields = super().get_fields()
+        fields["from"] = fields.pop("from_")
+        return fields
+
+    def validate(self, attrs: dict[str, object]) -> dict[str, object]:
+        from datetime import datetime
+
+        start = attrs.get("from")
+        end = attrs.get("to")
+        _validate_period_year_bounds(start, "from")
+        _validate_period_year_bounds(end, "to")
+        if isinstance(start, datetime) and isinstance(end, datetime) and end < start:
+            raise serializers.ValidationError("Query parameter 'to' must be on or after 'from'.")
+        return attrs
+
+
+class UsagePeriodDescriptorSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    basis = serializers.ChoiceField(choices=["ALL_TIME", "PERIOD"])
+    from_ = serializers.DateTimeField(allow_null=True)
+    to = serializers.DateTimeField(allow_null=True)
+
+    def get_fields(self) -> dict[str, serializers.Field]:  # type: ignore[type-arg]
+        fields = super().get_fields()
+        fields["from"] = fields.pop("from_")
+        return fields
+
+
+class StopHourlyBoardingTotalsSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    totalBoardings = serializers.IntegerField(min_value=0)
+    attributedBoardings = serializers.IntegerField(min_value=0)
+    unattributedBoardings = serializers.IntegerField(min_value=0)
+
+
+class StopHourlyBoardingItemSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    stopId = serializers.UUIDField()
+    hour = serializers.IntegerField(min_value=0, max_value=23)
+    boardings = serializers.IntegerField(min_value=0)
+    attributedBoardings = serializers.IntegerField(min_value=0)
+    unattributedBoardings = serializers.IntegerField(min_value=0)
+
+
+class StaffStopHourlyUsageResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    isEstimated = serializers.BooleanField()
+    alightingTracked = serializers.BooleanField()
+    estimationNote = serializers.CharField()
+    operatingTimezone = serializers.CharField()
+    grouping = serializers.ListField(child=serializers.CharField())
+    period = UsagePeriodDescriptorSerializer()
+    totals = StopHourlyBoardingTotalsSerializer()
+    items = StopHourlyBoardingItemSerializer(many=True)

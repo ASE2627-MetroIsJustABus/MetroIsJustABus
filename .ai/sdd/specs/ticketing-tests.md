@@ -42,7 +42,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-65 | FR-080 | Automated | Create, edit, and retire a ticket type through the staff API. Verify validation, RBAC, catalogue visibility, and audit-safe preservation. |
 | MET-66 | FR-081 | Automated | Preserve original terms, price, and currency across staff edits and retirement for PENDING purchases, issued/active tickets, and subsequent validations. |
 | MET-67 | FR-082 | Planned | Seed usage and validation records across several dates and outcomes. Exercise each supported filter and verify matching results. |
-| MET-68 | FR-083 | Planned | Compare the staff boarding and ticket-sales indicators with independently counted fixture records over the same time window. |
+| MET-68 | FR-083 | Automated | Compare the staff stop-by-hour boarding (`/api/occupancy/v1/staff/usage/stop-hours`) and ticket-sales per type (`/api/ticketing/v1/staff/usage/sales`) indicators with independently counted fixture records over all-time and bounded `[from, to]` windows, verifying preserved issued prices (`FR-081`), excluded `PENDING`/`FAILED` purchases, `0`-sale `ACTIVE`/`RETIRED` types, and explicit `period`/`grouping` metadata. |
 | MET-69 | FR-084 | Planned | Verify a staff support lookup can find a ticket and its validation history. Check authorization and record visibility. |
 | MET-78 | FR-101 | Planned | Call each staff endpoint as unauthenticated, passenger and staff identities. Verify only authorized staff can act. |
 | MET-79 | FR-102 | Partial | Verify another passenger's purchase returns 404 and each passenger has their own idempotency scope. Extend the isolation checks to tickets and validation history. |
