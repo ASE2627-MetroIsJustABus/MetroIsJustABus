@@ -1,0 +1,72 @@
+{
+  "files": [
+    {
+      "path": "apps/ticketing-service/common/auth.py",
+      "restored": "CRLF, matching 5acb766",
+      "functional_content_sha256_lf": "ba5507409ef8c1ad8068199f5d74990351b882c511d174488af7c6ff5542fe96",
+      "bytes_before": 3114,
+      "bytes_after": 3204,
+      "matches_deployed_input_after_lf_normalisation": true
+    },
+    {
+      "path": "apps/ticketing-service/common/http.py",
+      "restored": "CRLF, matching 5acb766",
+      "functional_content_sha256_lf": "1f27a89f23851fcba9acc0b1e1bc35c5cff3d1b119835016bd4d27babbd48370",
+      "bytes_before": 2143,
+      "bytes_after": 2193,
+      "matches_deployed_input_after_lf_normalisation": true
+    },
+    {
+      "path": "apps/ticketing-service/config/settings.py",
+      "restored": "CRLF, matching 5acb766",
+      "functional_content_sha256_lf": "a274c1e12faa7be83ea8d5b9f39c5ecff08108fc00ce56c081500aa0c312abfd",
+      "bytes_before": 3053,
+      "bytes_after": 3149,
+      "matches_deployed_input_after_lf_normalisation": true
+    },
+    {
+      "path": "simulators/payment-sim/config/env.py",
+      "restored": "CRLF, matching 5acb766",
+      "functional_content_sha256_lf": "78f64b9a4c90451ff5d8060eac84d1023afafb5d9282e61ab8bf2b14a7d3823b",
+      "bytes_before": 797,
+      "bytes_after": 825,
+      "matches_deployed_input_after_lf_normalisation": true
+    },
+    {
+      "path": "simulators/payment-sim/payments/api/auth.py",
+      "restored": "CRLF, matching 5acb766",
+      "functional_content_sha256_lf": "24a8ffb9917ea598b23ccf51361d643574394327aa64f7d150ea6f9d89b1c984",
+      "bytes_before": 1205,
+      "bytes_after": 1241,
+      "matches_deployed_input_after_lf_normalisation": true
+    }
+  ],
+  "before_stat": " .github/workflows/ci.yml                           |   2 +-\n apps/core-backend/config/env.py                    |   3 +-\n apps/core-backend/config/settings.py               |   1 +\n apps/core-backend/outbox/publisher.py              |   6 +-\n apps/notification-service/config/env.py            |   3 +-\n apps/notification-service/config/settings.py       |   1 +\n .../notifications/events/consumer.py               |   8 +-\n apps/ticketing-service/common/auth.py              | 175 ++++++++++---------\n apps/ticketing-service/common/http.py              |  83 +++++----\n apps/ticketing-service/common/schema.py            |   6 +-\n apps/ticketing-service/config/env.py               |   3 +-\n apps/ticketing-service/config/settings.py          | 191 +++++++++++----------\n apps/ticketing-service/outbox/publisher.py         |   6 +-\n contracts/deployed/Dockerfile                      |   6 +-\n contracts/deployed/README.md                       |   6 +\n contracts/deployed/gate.py                         |  47 +++++\n contracts/deployed/probe.py                        |   9 +-\n contracts/openapi/payment-sim.v1.json              |   2 +-\n contracts/openapi/ticketing.v1.json                |   1 +\n docs/ai-evidence/log.csv                           |   1 +\n simulators/payment-sim/config/env.py               |  49 +++---\n simulators/payment-sim/config/settings.py          |   4 +-\n simulators/payment-sim/payments/api/auth.py        |  64 ++++---\n simulators/payment-sim/payments/api/schema.py      |   2 +-\n tests/system/distributed-architecture.compose.yml  |   7 +-\n tests/system/run_distributed_architecture.py       |  24 ++-\n 26 files changed, 425 insertions(+), 285 deletions(-)\n",
+  "after_stat": " .github/workflows/ci.yml                           |  2 +-\n apps/core-backend/config/env.py                    |  3 +-\n apps/core-backend/config/settings.py               |  1 +\n apps/core-backend/outbox/publisher.py              |  6 ++-\n apps/notification-service/config/env.py            |  3 +-\n apps/notification-service/config/settings.py       |  1 +\n .../notifications/events/consumer.py               |  8 +++-\n apps/ticketing-service/common/auth.py              |  7 +++-\n apps/ticketing-service/common/http.py              | 19 ++++++++-\n apps/ticketing-service/common/schema.py            |  6 ++-\n apps/ticketing-service/config/env.py               |  3 +-\n apps/ticketing-service/config/settings.py          |  1 +\n apps/ticketing-service/outbox/publisher.py         |  6 ++-\n contracts/deployed/Dockerfile                      |  6 ++-\n contracts/deployed/README.md                       |  6 +++\n contracts/deployed/gate.py                         | 47 ++++++++++++++++++++++\n contracts/deployed/probe.py                        |  9 ++++-\n contracts/openapi/payment-sim.v1.json              |  2 +-\n contracts/openapi/ticketing.v1.json                |  1 +\n docs/ai-evidence/log.csv                           |  1 +\n simulators/payment-sim/config/env.py               |  7 ++++\n simulators/payment-sim/config/settings.py          |  4 +-\n simulators/payment-sim/payments/api/auth.py        | 12 +++++-\n simulators/payment-sim/payments/api/schema.py      |  2 +-\n tests/system/distributed-architecture.compose.yml  |  7 +++-\n tests/system/run_distributed_architecture.py       | 24 +++++++++--\n 26 files changed, 167 insertions(+), 27 deletions(-)\n",
+  "default_whitespace_check": {
+    "argv": [
+      "git",
+      "-c",
+      "core.safecrlf=false",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 2,
+    "stdout": "apps/ticketing-service/common/auth.py:80: trailing whitespace.\n+        if (\napps/ticketing-service/common/auth.py:81: trailing whitespace.\n+            not expected\napps/ticketing-service/common/auth.py:82: trailing whitespace.\n+            or any(c.isspace() for c in token)\napps/ticketing-service/common/auth.py:83: trailing whitespace.\n+            or any(c.isspace() for c in expected)\napps/ticketing-service/common/auth.py:84: trailing whitespace.\n+            or not hmac.compare_digest(token.encode(\"utf-8\"), expected.encode(\"utf-8\"))\napps/ticketing-service/common/auth.py:85: trailing whitespace.\n+        ):\napps/ticketing-service/common/http.py:20: trailing whitespace.\n+        if not service_token or not service_token.isascii() or any(c.isspace() for c in service_token):\napps/ticketing-service/common/http.py:21: trailing whitespace.\n+            raise ValueError(\"A non-empty service credential is required\")\napps/ticketing-service/common/http.py:22: trailing whitespace.\n+        target = httpx.URL(base_url)\napps/ticketing-service/common/http.py:23: trailing whitespace.\n+        if (\napps/ticketing-service/common/http.py:24: trailing whitespace.\n+            target.scheme not in {\"http\", \"https\"}\napps/ticketing-service/common/http.py:25: trailing whitespace.\n+            or not target.host\napps/ticketing-service/common/http.py:26: trailing whitespace.\n+            or target.userinfo\napps/ticketing-service/common/http.py:27: trailing whitespace.\n+            or target.query\napps/ticketing-service/common/http.py:28: trailing whitespace.\n+            or target.fragment\napps/ticketing-service/common/http.py:29: trailing whitespace.\n+        ):\napps/ticketing-service/common/http.py:30: trailing whitespace.\n+            raise ValueError(\"Service destination must be an HTTP(S) URL without userinfo, query or fragment\")\napps/ticketing-service/common/http.py:36: trailing whitespace.\n+            follow_redirects=False,\napps/ticketing-service/common/http.py:41: trailing whitespace.\n+        relative = httpx.URL(path)\napps/ticketing-service/common/http.py:42: trailing whitespace.\n+        if relative.scheme or relative.host or path.startswith((\"//\", \"\\\\\")):\napps/ticketing-service/common/http.py:43: trailing whitespace.\n+            raise ValueError(\"Service requests require a relative path at the configured destination\")\napps/ticketing-service/common/http.py:44: trailing whitespace.\n+        if any(name.lower() == \"authorization\" for name in (headers or {})):\napps/ticketing-service/common/http.py:45: trailing whitespace.\n+            raise ValueError(\"Authorization is owned by the service client\")\napps/ticketing-service/common/http.py:46: trailing whitespace.\n+        request_headers = {**(headers or {}), \"Authorization\": f\"Bearer {self._service_token}\"}\napps/ticketing-service/config/settings.py:59: trailing whitespace.\n+RABBITMQ_VHOST = env.rabbitmq_vhost\nsimulators/payment-sim/config/env.py:10: trailing whitespace.\n+def read_service_token(path: Path) -> str:\nsimulators/payment-sim/config/env.py:11: trailing whitespace.\n+    token = read_secret(path)\nsimulators/payment-sim/config/env.py:12: trailing whitespace.\n+    if not token or not token.isascii() or any(c.isspace() for c in token):\nsimulators/payment-sim/config/env.py:13: trailing whitespace.\n+        raise ValueError(\"SERVICE_TOKEN_FILE must contain a non-empty bearer credential\")\nsimulators/payment-sim/config/env.py:14: trailing whitespace.\n+    return token\nsimulators/payment-sim/config/env.py:15: trailing whitespace.\n+\nsimulators/payment-sim/config/env.py:16: trailing whitespace.\n+\nsimulators/payment-sim/payments/api/auth.py:16: trailing whitespace.\n+    \"\"\"Payment trusted-group secret, not a unique caller identity or a human JWT.\"\"\"\nsimulators/payment-sim/payments/api/auth.py:23: trailing whitespace.\n+        expected = settings.SERVICE_TOKEN\nsimulators/payment-sim/payments/api/auth.py:24: trailing whitespace.\n+        if (\nsimulators/payment-sim/payments/api/auth.py:25: trailing whitespace.\n+            scheme.lower() != \"bearer\"\nsimulators/payment-sim/payments/api/auth.py:26: trailing whitespace.\n+            or not token\nsimulators/payment-sim/payments/api/auth.py:27: trailing whitespace.\n+            or not expected\nsimulators/payment-sim/payments/api/auth.py:28: trailing whitespace.\n+            or any(c.isspace() for c in token)\nsimulators/payment-sim/payments/api/auth.py:29: trailing whitespace.\n+            or any(c.isspace() for c in expected)\nsimulators/payment-sim/payments/api/auth.py:30: trailing whitespace.\n+            or not hmac.compare_digest(token.encode(\"utf-8\"), expected.encode(\"utf-8\"))\nsimulators/payment-sim/payments/api/auth.py:31: trailing whitespace.\n+        ):\n",
+    "stderr": ""
+  },
+  "CRLF-aware_whitespace_check": {
+    "argv": [
+      "git",
+      "-c",
+      "core.safecrlf=false",
+      "-c",
+      "core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

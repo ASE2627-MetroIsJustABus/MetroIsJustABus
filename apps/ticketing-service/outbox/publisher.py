@@ -14,6 +14,7 @@ from uuid import UUID
 import structlog
 from django.conf import settings
 from django.db import transaction
+from metro_common.broker_auth import require_broker_credentials
 
 from common.clock import Clock, default_clock
 from outbox.models import OutboxEvent
@@ -51,13 +52,16 @@ class BrokerUnavailable(Exception):
     """RabbitMQ could not be reached or the connection was lost (NFR-012). Pending rows stay PENDING."""
 
 
-def connection_parameters(*, host: str, port: int, user: str, password: str) -> Any:  # Any: pika.ConnectionParameters
+def connection_parameters(
+    *, host: str, port: int, user: str, password: str, virtual_host: str = "/"
+) -> Any:  # Any: pika.ConnectionParameters
     """Bounded connection parameters from settings (.ai/sdd/specs/call-timeouts/design.md, calls #2-#3)."""
     pika = _load_pika()
     return pika.ConnectionParameters(
         host=host,
         port=port,
         credentials=pika.PlainCredentials(user, password),
+        virtual_host=virtual_host,
         socket_timeout=settings.RABBITMQ_SOCKET_TIMEOUT_SECONDS,
         stack_timeout=settings.RABBITMQ_STACK_TIMEOUT_SECONDS,
         connection_attempts=settings.RABBITMQ_CONNECTION_ATTEMPTS,
@@ -115,8 +119,9 @@ class OutboxPublisher:
     ) -> None:
         self.host = host or getattr(settings, "RABBITMQ_HOST", "localhost")
         self.port = port or getattr(settings, "RABBITMQ_PORT", 5672)
-        self.user = user or getattr(settings, "RABBITMQ_USER", "guest")
+        self.user = user if user is not None else settings.RABBITMQ_USER
         self.password = password if password is not None else getattr(settings, "RABBITMQ_PASSWORD", "")
+        self.virtual_host = settings.RABBITMQ_VHOST
         self.exchange = exchange
         self.connection = connection
         self.channel = channel
@@ -132,8 +137,13 @@ class OutboxPublisher:
         pika = _load_pika()
         try:
             if self.connection is None or getattr(self.connection, "is_closed", False):
+                require_broker_credentials(self.user, self.password)
                 parameters = connection_parameters(
-                    host=self.host, port=self.port, user=self.user, password=self.password
+                    host=self.host,
+                    port=self.port,
+                    user=self.user,
+                    password=self.password,
+                    virtual_host=self.virtual_host,
                 )
                 self.connection = pika.BlockingConnection(parameters)
 

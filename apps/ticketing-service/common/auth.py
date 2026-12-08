@@ -77,7 +77,12 @@ class ValidatorTokenAuthentication(BaseAuthentication):
         if token is None:
             return None
         expected = getattr(settings, "VALIDATOR_TOKEN", "")
-        if not expected or not hmac.compare_digest(token, expected):
+        if (
+            not expected
+            or any(c.isspace() for c in token)
+            or any(c.isspace() for c in expected)
+            or not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
+        ):
             raise AuthenticationFailed()
         return AuthenticatedValidatorDevice(), None
 

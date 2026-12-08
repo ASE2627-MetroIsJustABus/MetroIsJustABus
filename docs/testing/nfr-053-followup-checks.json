@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "check": "ticketing focused auth/correlation",
+      "argv": [
+        "uv",
+        "run",
+        "--locked",
+        "--project",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service",
+        "--group",
+        "contracts",
+        "--with",
+        "pytest",
+        "--with",
+        "pytest-django",
+        "python",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service\\common\\tests\\test_service_http_auth.py",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service\\tickets\\tests\\test_service_auth.py",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service\\outbox\\tests\\test_service_auth.py",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service\\common\\tests\\test_correlation.py",
+        "--ds=config.test_settings",
+        "--no-migrations",
+        "-q"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-followup-checks-nj5noxmr",
+      "exit_code": 0,
+      "stdout": "............................                                             [100%]\n28 passed in 1.32s\n",
+      "stderr": ""
+    },
+    {
+      "check": "payment complete CI selection",
+      "argv": [
+        "uv",
+        "run",
+        "--locked",
+        "--project",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\payment-sim",
+        "--with",
+        "pytest",
+        "--with",
+        "pytest-django",
+        "python",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\payment-sim\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\payment-sim",
+        "--ds=config.settings",
+        "--no-migrations",
+        "-m",
+        "not system",
+        "-q"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-followup-checks-nj5noxmr",
+      "exit_code": 0,
+      "stdout": ".................                                                        [100%]\n17 passed in 0.76s\n",
+      "stderr": ""
+    },
+    {
+      "check": "ticketing OpenAPI drift",
+      "argv": [
+        "uv",
+        "run",
+        "--locked",
+        "--project",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\apps\\ticketing-service",
+        "python",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\contracts\\generate_openapi.py",
+        "--check"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-followup-checks-nj5noxmr",
+      "exit_code": 0,
+      "stdout": "ticketing OpenAPI matches the source routes and annotations.\n",
+      "stderr": ""
+    },
+    {
+      "check": "payment OpenAPI drift",
+      "argv": [
+        "uv",
+        "run",
+        "--locked",
+        "--project",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\payment-sim",
+        "python",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\contracts\\generate_openapi.py",
+        "--service",
+        "payment-sim",
+        "--check"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-followup-checks-nj5noxmr",
+      "exit_code": 0,
+      "stdout": "payment-sim OpenAPI matches the source routes and annotations.\n",
+      "stderr": ""
+    }
+  ],
+  "temporary_directory_removed": true,
+  "no_existing_dotenv_or_secret_inputs": true
+}

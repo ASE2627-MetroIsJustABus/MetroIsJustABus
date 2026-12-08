@@ -70,6 +70,7 @@ DEFAULT_FROM_EMAIL = env.default_from_email
 RABBITMQ_HOST = env.rabbitmq_host
 RABBITMQ_PORT = env.rabbitmq_port
 RABBITMQ_USER = env.rabbitmq_user
+RABBITMQ_VHOST = env.rabbitmq_vhost
 RABBITMQ_PASSWORD = read_secret(env.rabbitmq_password_file, default="") if env.rabbitmq_password_file else ""
 RABBITMQ_SOCKET_TIMEOUT_SECONDS = env.rabbitmq_socket_timeout_seconds
 RABBITMQ_STACK_TIMEOUT_SECONDS = env.rabbitmq_stack_timeout_seconds
