@@ -2,7 +2,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["cryptography>=42", "jsonschema[format]>=4.23,<5"]
 # ///
-"""NFR-001 / MET-83: real HTTP -> payment -> outbox -> AMQP -> passenger inbox.
+"""NFR-001/002: real HTTP -> payment -> outbox -> AMQP -> passenger inbox.
 
 Run with uv run tests/system/run_distributed_architecture.py --evidence <new.json>.
 Only task-owned Compose resources are removed, including on failure. No shared deployment is changed.
@@ -60,20 +60,25 @@ def demonstrate(
     contract_candidate: str | None = None,
     verify_service_auth: bool = False,
     fixture_hook: Callable[[dict[str, Any]], None] | None = None,
+    verify_independence: bool = False,
 ) -> None:
     """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    run_id = f"{'data01' if fixture_hook else 'met116' if verify_service_auth else 'met132' if verify_contracts else 'met83'}-{uuid.uuid4().hex[:12]}"
+    if fixture_hook:
+        prefix, requirement = "data01", "NFR-081"
+    elif verify_service_auth:
+        prefix, requirement = "met116", "NFR-053"
+    elif verify_contracts:
+        prefix, requirement = "met132", "NFR-083"
+    elif verify_independence:
+        prefix, requirement = "met84", "NFR-002"
+    else:
+        prefix, requirement = "met83", "NFR-001"
+    run_id = f"{prefix}-{uuid.uuid4().hex[:12]}"
     evidence: dict[str, Any] = {
-        "requirement": "NFR-081"
-        if fixture_hook
-        else "NFR-053"
-        if verify_service_auth
-        else "NFR-083"
-        if verify_contracts
-        else "NFR-001",
+        "requirement": requirement,
         "environment": "disposable local Docker Compose; NOT shared dev",
         "started_at": datetime.now(UTC).isoformat(),
         "project": run_id,
@@ -124,23 +129,45 @@ def demonstrate(
             )
 
         def purchase_totals() -> dict[str, int]:
+            ticketing_counts = shell(
+                "ticketing-api",
+                "import json; from purchases.models import Purchase; "
+                "from tickets.models import Ticket; from outbox.models import OutboxEvent; "
+                "print('MET83_JSON='+json.dumps({"
+                "'purchases':Purchase.objects.count(),"
+                "'tickets':Ticket.objects.count(),"
+                "'outbox_events':OutboxEvent.objects.count()}))",
+            )
+            notification_counts = shell(
+                "notification-api",
+                "import json; from inbox.models import InboxEvent, InboxNotification; "
+                "from notifications.models import NotificationRecord; "
+                "print('MET83_JSON='+json.dumps({"
+                "'inbox_events':InboxEvent.objects.count(),"
+                "'inbox_notifications':InboxNotification.objects.count(),"
+                "'notifications':NotificationRecord.objects.count()}))",
+            )
             return {
                 "payments": shell(
                     "payment-sim",
                     "import json; from payments.models import Payment; "
                     "print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))",
                 )["count"],
-                "outbox_events": shell(
-                    "ticketing-api",
-                    "import json; from outbox.models import OutboxEvent; "
-                    "print('MET83_JSON='+json.dumps({'count':OutboxEvent.objects.count()}))",
-                )["count"],
-                "notifications": shell(
-                    "notification-api",
-                    "import json; from notifications.models import NotificationRecord; "
-                    "print('MET83_JSON='+json.dumps({'count':NotificationRecord.objects.count()}))",
-                )["count"],
+                **ticketing_counts,
+                **notification_counts,
             }
+
+        def container_identity(service: str) -> dict[str, Any]:
+            raw = command(
+                "docker",
+                "inspect",
+                "--format",
+                "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+                dc("ps", "-q", service),
+            )
+            identity = json.loads("[" + raw.replace("|", ",") + "]")
+            require(identity[4], f"{service} is not running")
+            return dict(zip(("id", "image_id", "image", "pid", "running"), identity))
 
         try:
             evidence["revision"] = command("git", "-C", str(ROOT), "rev-parse", "HEAD")
@@ -330,6 +357,120 @@ def demonstrate(
                     ),
                     "Passenger web assets did not become ready",
                 )
+            if verify_independence:
+                # Owning-service fixture setup, not an inter-service database call.
+                line = shell(
+                    "core-api",
+                    "import json; from network.models import Line; "
+                    "line=Line.objects.create(code='MET84',name='Component boundary demonstration'); "
+                    "print('MET83_JSON='+json.dumps({'id':str(line.id),'code':line.code}))",
+                )
+                status, network = http("core-api", "/api/core/v1/lines")
+                require(
+                    status == 200 and any(row["id"] == line["id"] for row in network["results"]),
+                    "Core network API did not serve its persisted line",
+                )
+                evidence["core_domain_http"] = {"status": status, "body": network, "fixture": line}
+
+                observed = ("web", "core-api", "core-db", "ticketing-api", "ticketing-db")
+                before = {service: container_identity(service) for service in observed}
+                print(
+                    "NFR-002: independently building/recreating ticketing; recording web/core identities...", flush=True
+                )
+                dc("build", "ticketing-api", timeout=900)
+
+                def network_ip(service: str) -> str:
+                    return command(
+                        "docker",
+                        "inspect",
+                        "--format",
+                        "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                        dc("ps", "-q", service),
+                    )
+
+                urls["web"] = "http://" + dc("port", "web", "8080")
+                require(
+                    http("web", "/api/ticketing/v1/ticket-types?limit=1")[0] == 200, "Initial web proxy call failed"
+                )
+                old_ip = network_ip("ticketing-api")
+                dc("rm", "--stop", "--force", "ticketing-api")
+                # Explicitly reserve the released address; do not rely on IPAM allocation order.
+                # The labels make this owned placeholder an orphan that `down` also removes.
+                placeholder = command(
+                    "docker", "run", "-d", "--network", f"{run_id}_default", "--ip", old_ip,
+                    "--label", f"com.docker.compose.project={run_id}",
+                    "--label", "com.docker.compose.service=ip-placeholder",
+                    "alpine:3", "sleep", "900",
+                )  # fmt: skip
+                try:
+                    placeholder_ip = command(
+                        "docker", "inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                        placeholder,
+                    )  # fmt: skip
+                    require(placeholder_ip == old_ip, "Placeholder did not reserve the old ticketing IP")
+                    dc("up", "-d", "--no-deps", "ticketing-api")
+                    new_ip = network_ip("ticketing-api")
+                    require(new_ip != old_ip, f"Ticketing API kept its address {old_ip}; the IP-change test is void")
+                    # A recreated container receives a fresh ephemeral loopback port.
+                    urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+                    urls["web"] = "http://" + dc("port", "web", "8080")
+                    poll(
+                        lambda: http("ticketing-api", "/health/ready")[0] == 200, "Recreated ticketing API is not ready"
+                    )
+                    # Through the unchanged web container (no nginx reload): nginx must resolve the new address.
+                    web_attempts: list[str] = []
+
+                    def through_web() -> bool:
+                        try:
+                            status, body = http("web", "/api/ticketing/v1/ticket-types?limit=1")
+                            ok = status == 200 and any(row["id"] == type_id for row in body["results"])
+                        except (URLError, TimeoutError, OSError) as exc:
+                            web_attempts.append(type(exc).__name__ + ": " + str(exc)[:120])
+                            return False
+                        return ok
+
+                    started = time.monotonic()
+                    reached = False
+                    try:
+                        poll(through_web, "Web proxy did not reach the recreated ticketing API", timeout=30)
+                        reached = True
+                    finally:
+                        evidence["upstream_address_change"] = {
+                            "old_ip": old_ip,
+                            "placeholder_ip": placeholder_ip,
+                            "new_ip": new_ip,
+                            "web_call_succeeded": reached,
+                            "web_wait_s": round(time.monotonic() - started, 1),
+                            "failed_attempts_through_web": len(web_attempts),
+                            "last_failure": web_attempts[-1] if web_attempts else None,
+                        }
+                finally:
+                    command("docker", "rm", "-f", placeholder)
+                poll(lambda: http("ticketing-api", "/health/ready")[0] == 200, "Recreated ticketing API is not ready")
+                status, catalogue = http("ticketing-api", "/api/ticketing/v1/ticket-types")
+                require(
+                    status == 200 and any(row["id"] == type_id for row in catalogue["results"]),
+                    "Recreated ticketing API did not serve its existing catalogue",
+                )
+                after = {service: container_identity(service) for service in observed}
+                require(
+                    before["ticketing-api"]["id"] != after["ticketing-api"]["id"],
+                    "Ticketing API container was not recreated",
+                )
+                for service in ("web", "core-api", "core-db", "ticketing-db"):
+                    require(before[service] == after[service], f"Independent ticketing operation changed {service}")
+                require(
+                    http("core-api", "/api/core/v1/lines")[1] == network,
+                    "Core network API result changed during ticketing deployment",
+                )
+                evidence["independent_supporting_deployment"] = {
+                    "application": "ticketing",
+                    "before": before,
+                    "after": after,
+                    "catalogue_http": {"status": status, "body": catalogue},
+                    "web_core_unchanged": True,
+                    "passenger_flow_follows_operation": True,
+                }
             # The continuous production consumer declares its topology before the relay starts.
             poll(
                 lambda: (
@@ -536,9 +677,17 @@ def demonstrate(
             require(
                 all(
                     after_totals[key] - before_totals[key] == 1
-                    for key in ("payments", "outbox_events", "notifications")
+                    for key in (
+                        "payments",
+                        "purchases",
+                        "tickets",
+                        "outbox_events",
+                        "inbox_events",
+                        "inbox_notifications",
+                        "notifications",
+                    )
                 ),
-                "Browser purchase did not add exactly one payment, outbox event, and notification",
+                "Browser purchase did not add exactly one row to each payment, purchase, ticket, outbox, and notification table",
             )
             evidence["browser"] = json.loads((browser_dir / "browser.json").read_text())
             evidence["browser_runtime"] = json.loads((browser_dir / "runtime.json").read_text())
@@ -568,16 +717,7 @@ def demonstrate(
                 "notification-db",
                 "rabbitmq",
             ):
-                raw_identity = command(
-                    "docker",
-                    "inspect",
-                    "--format",
-                    "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
-                    dc("ps", "-q", service),
-                )
-                identity = json.loads("[" + raw_identity.replace("|", ",") + "]")
-                require(identity[4], f"{service} is not running")
-                evidence["containers"][service] = dict(zip(("id", "image_id", "image", "pid", "running"), identity))
+                evidence["containers"][service] = container_identity(service)
             evidence["result"] = "passed"
             print(
                 "Observed HTTP 201 purchase -> real payment -> AMQP -> HTTP 200 passenger inbox; duplicate count remains one.",
@@ -636,6 +776,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "--contract-candidate", choices=("http", "event"), help="Isolated initially incompatible source; gate must fail"
     )
+    parser.add_argument(
+        "--verify-independence",
+        action="store_true",
+        help="verify NFR-002 supporting-service deployment and core network API",
+    )
     args = parser.parse_args()
     if args.contract_candidate and not args.verify_contracts:
         parser.error("--contract-candidate requires --verify-contracts")
@@ -644,4 +789,5 @@ if __name__ == "__main__":
         verify_contracts=args.verify_contracts or args.verify_service_auth,
         contract_candidate=args.contract_candidate,
         verify_service_auth=args.verify_service_auth,
+        verify_independence=args.verify_independence,
     )
