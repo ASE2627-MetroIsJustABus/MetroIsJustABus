@@ -55,6 +55,7 @@ def test_all_staff_ticketing_routes_declare_is_staff_permission() -> None:
         "api/ticketing/v1/staff/ticket-types",
         "api/ticketing/v1/staff/ticket-types/<uuid:ticket_type_id>",
         "api/ticketing/v1/staff/ticket-types/<uuid:ticket_type_id>/retire",
+        "api/ticketing/v1/staff/usage/sales",
     }
     for route, view_class in discovered.items():
         assert view_class is not None

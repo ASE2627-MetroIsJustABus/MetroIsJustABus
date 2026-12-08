@@ -51,12 +51,15 @@ jobs:
         run: |
           uv sync --locked --project packages/metro_common --group contracts
           uv sync --locked --project apps/ticketing-service --group contracts
+          uv sync --locked --project apps/occupancy-service --group contracts
           uv sync --locked --project simulators/payment-sim
       - name: Check generated contracts for drift
         run: |
           uv run --locked --project packages/metro_common python contracts/generate_events.py --check
+          uv run --locked --project packages/metro_common python contracts/generate_events.py --event ticket-validated --check
           uv run --locked --project packages/metro_common python contracts/generate_events.py --asyncapi --check
           uv run --locked --project apps/ticketing-service python contracts/generate_openapi.py --check
+          uv run --locked --project apps/occupancy-service python contracts/generate_openapi.py --service occupancy --check
           uv run --locked --project simulators/payment-sim python contracts/generate_openapi.py --service payment-sim --check
       - name: Validate examples and component boundaries
         run: |
@@ -195,6 +198,41 @@ jobs:
             exit 1
           fi
 
+  security:
+    name: Security scan (bandit, Trivy) (NFR-055)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Fails only on HIGH/CRITICAL findings so existing low findings do not block the team.
+    # Findings, decisions and how to read the results: docs/testing/nfr-055-security.md.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: bandit (Python code, fail on high severity)
+        run: >-
+          uvx bandit==1.9.4 -r apps simulators packages -lll -ii
+          -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+      - name: Install Trivy CLI
+        env:
+          TRIVY_VERSION: "0.77.0"
+          TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP/trivy"
+          mkdir -p "$tmp"
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}" -o "$tmp/$archive"
+          echo "${TRIVY_SHA256}  $tmp/$archive" | sha256sum -c -
+          tar -xzf "$tmp/$archive" -C "$tmp" trivy
+          echo "$tmp" >> "$GITHUB_PATH"
+      # Scans the committed lockfiles (uv.lock, apps/web/package-lock.json). Projects without a lockfile are not
+      # covered here; see the open points in docs/testing/nfr-055-security.md.
+      - name: Trivy dependency scan (fail on high/critical)
+        run: |
+          trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .
+          trivy version
+
   test-metro-common:
     name: Tests (metro_common)
     runs-on: ubuntu-latest
@@ -208,9 +246,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: packages/metro_common
-        run: uv run --with pytest pytest -m "not integration and not system" || [ $? -eq 5 ]
-        # `|| [ $? -eq 5 ]` tolerates "no tests collected" while the repo has no tests yet.
-        # Remove it once tests exist.
+        run: uv run --with pytest pytest -m "not integration and not system"
 
   test-disruption-sim:
     name: Tests (disruption-sim)
@@ -226,6 +262,42 @@ jobs:
       - name: Run pytest
         working-directory: simulators/disruption-sim
         run: uv run --group dev pytest -m "not integration and not system"
+
+  test-validator-sim:
+    name: Tests (validator-sim)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run pytest
+        working-directory: simulators/validator-sim
+        run: uv run --group dev pytest -m "not integration and not system"
+
+  test-web:
+    name: Tests (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24" # as in apps/web/Dockerfile (node:24-bookworm-slim)
+      - name: Install dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Unit tests
+        working-directory: apps/web
+        run: npm run test:unit
 
   test-payment-sim:
     name: Tests (payment-sim)
@@ -352,9 +424,85 @@ jobs:
         working-directory: apps/notification-service
         run: uv run --group dev pytest -m "not integration and not system"
 
+  test-occupancy:
+    name: Tests (occupancy-service)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U occupancy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Create throw-away test secrets
+        run: |
+          d="$RUNNER_TEMP/secrets"
+          mkdir -p "$d"
+          echo "ci-only-not-a-secret-key" > "$d/secret_key"
+          echo "ci-only-password" > "$d/db_password"
+          echo "guest" > "$d/rabbitmq_password"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
+          openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
+      - name: Check for model changes without a migration (NFR-088)
+        working-directory: apps/occupancy-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          RABBITMQ_HOST: localhost
+          RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
+        run: uv run --locked --group dev python manage.py makemigrations --check --dry-run
+      - name: Run pytest (unit, PostgreSQL concurrency, and RabbitMQ integration)
+        working-directory: apps/occupancy-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          RABBITMQ_HOST: localhost
+          RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
+        run: uv run --locked --group dev pytest --no-migrations -m "not system"
+
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification]
+    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -366,6 +514,7 @@ jobs:
         include:
           - { name: core-backend, dockerfile: apps/core-backend/Dockerfile }
           - { name: notification-service, dockerfile: apps/notification-service/Dockerfile }
+          - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
     steps:

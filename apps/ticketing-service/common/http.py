@@ -3,10 +3,8 @@
 from typing import Any
 
 import httpx
+from django.conf import settings
 from metro_common.correlation import HEADER, get_correlation_id
-
-CONNECT_TIMEOUT_SECONDS = 1.0
-READ_TIMEOUT_SECONDS = 3.0
 
 
 class ServiceHttpClient:
@@ -31,7 +29,8 @@ class ServiceHttpClient:
         self._service_token = service_token
         self._client = httpx.Client(
             base_url=base_url,
-            timeout=httpx.Timeout(READ_TIMEOUT_SECONDS, connect=CONNECT_TIMEOUT_SECONDS),
+            # Timeouts from settings (HTTP_*_TIMEOUT_SECONDS, NFR-012); write and pool use the read timeout.
+            timeout=httpx.Timeout(settings.HTTP_READ_TIMEOUT_SECONDS, connect=settings.HTTP_CONNECT_TIMEOUT_SECONDS),
             transport=transport,
             follow_redirects=False,
         )

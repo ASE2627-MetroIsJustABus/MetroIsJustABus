@@ -1,4 +1,4 @@
-"""Validate AsyncAPI structure, references and event consistency (NFR-006).
+"""Validate AsyncAPI structure, references and event consistency for TicketPurchased and TicketValidated (NFR-006).
 
 Downloads only a pinned official validation schema over HTTPS. No broker,
 service credentials, database or application endpoint is contacted.
@@ -7,12 +7,13 @@ service credentials, database or application endpoint is contacted.
 import hashlib
 import json
 from pathlib import Path
+from typing import Any  # Any: decoded AsyncAPI JSON document dictionary
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from generate_events import render_asyncapi, render_schema
+from generate_events import render_asyncapi, render_schema, render_ticket_validated_schema
 from jsonschema import Draft7Validator, Draft202012Validator, FormatChecker
-from metro_common.events import TicketPurchasedV1
+from metro_common.events import TicketPurchasedV1, TicketValidatedV1
 from referencing import Registry, Resource
 
 CONTRACTS = Path(__file__).resolve().parent
@@ -21,6 +22,46 @@ OFFICIAL_SCHEMA_URL = (
     "eee8d2217d23b22c475090c0e12f20801f531f11/schemas/3.0.0.json"
 )
 OFFICIAL_SCHEMA_SHA256 = "1786a007ac00344a8f529e5a6fc5db786b0be6757e0b94a8b95a8a6a52b7fe9a"
+
+
+def _verify_event_channel(
+    document: dict[str, Any],
+    *,
+    description_path: Path,
+    channel_name: str,
+    operation_name: str,
+    message_name: str,
+    expected_routing_key: str,
+    expected_type: str,
+    expected_version: int,
+    expected_schema_ref: str,
+    expected_rendered_schema: str,
+    example_rel_path: str,
+) -> None:
+    channel = document["channels"][channel_name]
+    assert channel["address"] == expected_routing_key
+    assert document["operations"][operation_name]["action"] == "send"
+    assert channel["bindings"]["amqp"] == {
+        "is": "routingKey",
+        "exchange": {"name": "metro.events", "type": "topic", "durable": True, "autoDelete": False},
+        "bindingVersion": "0.3.0",
+    }
+    message = document["components"]["messages"][message_name]
+    assert message["name"] == expected_type
+    assert message["payload"]["schemaFormat"] == "application/schema+json;version=draft-2020-12"
+    assert message["payload"]["schema"]["$ref"] == expected_schema_ref
+    schema_path = description_path.parent / message["payload"]["schema"]["$ref"]
+    if schema_path.read_text(encoding="utf-8") != expected_rendered_schema:
+        raise SystemExit(f"Referenced event JSON Schema is stale ({expected_schema_ref}); regenerate it first.")
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    assert schema["properties"]["version"]["const"] == expected_version
+
+    example = json.loads((CONTRACTS / example_rel_path).read_text(encoding="utf-8"))
+    assert message["examples"][0]["payload"] == example
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
+    assert message["correlationId"]["location"] == "$message.payload#/correlationId"
+    assert isinstance(example["correlationId"], str)
 
 
 def main() -> None:
@@ -41,8 +82,6 @@ def main() -> None:
     Draft7Validator(official, registry=registry, format_checker=FormatChecker()).validate(document)
     print("PASS: AsyncAPI 3.0.0 structure against pinned official schema (SHA-256 verified)")
 
-    # Resolve all local AsyncAPI JSON pointers. External payload schema refs
-    # belong to a different document and are checked separately below.
     pending = [document]
     count = 0
     while pending:
@@ -59,33 +98,35 @@ def main() -> None:
             pending.extend(item)
     print(f"PASS: {count} internal AsyncAPI references resolve")
 
-    channel = document["channels"]["ticketPurchased"]
-    assert channel["address"] == TicketPurchasedV1.ROUTING_KEY
-    assert document["operations"]["publishTicketPurchased"]["action"] == "send"
-    assert channel["bindings"]["amqp"] == {
-        "is": "routingKey",
-        "exchange": {"name": "metro.events", "type": "topic", "durable": True, "autoDelete": False},
-        "bindingVersion": "0.3.0",
-    }
-    message = document["components"]["messages"]["TicketPurchasedV1"]
-    assert message["name"] == TicketPurchasedV1.TYPE
-    assert message["payload"]["schemaFormat"] == "application/schema+json;version=draft-2020-12"
-    assert message["payload"]["schema"]["$ref"] == "./ticket-purchased.v1.schema.json"
-    schema_path = description_path.parent / message["payload"]["schema"]["$ref"]
-    if schema_path.read_text(encoding="utf-8") != render_schema():
-        raise SystemExit("Referenced event JSON Schema is stale; regenerate it first.")
-    schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    Draft202012Validator.check_schema(schema)
-    assert schema["properties"]["version"]["const"] == TicketPurchasedV1.VERSION
-    print("PASS: routing key, publisher operation, AMQP design binding and event schema are consistent")
+    _verify_event_channel(
+        document,
+        description_path=description_path,
+        channel_name="ticketPurchased",
+        operation_name="publishTicketPurchased",
+        message_name="TicketPurchasedV1",
+        expected_routing_key=TicketPurchasedV1.ROUTING_KEY,
+        expected_type=TicketPurchasedV1.TYPE,
+        expected_version=TicketPurchasedV1.VERSION,
+        expected_schema_ref="./ticket-purchased.v1.schema.json",
+        expected_rendered_schema=render_schema(),
+        example_rel_path="examples/ticket-purchased.v1.json",
+    )
+    print("PASS: TicketPurchased channel, operation, AMQP binding, schema, and example are consistent")
 
-    example = json.loads((CONTRACTS / "examples/ticket-purchased.v1.json").read_text(encoding="utf-8"))
-    assert message["examples"][0]["payload"] == example
-    Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
-    assert message["correlationId"]["location"] == "$message.payload#/correlationId"
-    assert isinstance(example["correlationId"], str)
-    print("PASS: embedded example matches the standalone example, event schema and correlation location")
-    print("AsyncAPI checks passed; broker topology and independent event consumers remain unverified.")
+    _verify_event_channel(
+        document,
+        description_path=description_path,
+        channel_name="ticketValidated",
+        operation_name="publishTicketValidated",
+        message_name="TicketValidatedV1",
+        expected_routing_key=TicketValidatedV1.ROUTING_KEY,
+        expected_type=TicketValidatedV1.TYPE,
+        expected_version=TicketValidatedV1.VERSION,
+        expected_schema_ref="./ticket-validated.v1.schema.json",
+        expected_rendered_schema=render_ticket_validated_schema(),
+        example_rel_path="examples/ticket-validated.v1.json",
+    )
+    print("PASS: TicketValidated channel, operation, AMQP binding, schema, and example are consistent")
 
 
 if __name__ == "__main__":

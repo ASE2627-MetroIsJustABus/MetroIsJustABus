@@ -3,7 +3,7 @@
 from typing import Any
 
 import structlog
-from django.http import Http404
+from django.http import Http404, HttpRequest, JsonResponse
 from metro_common.correlation import get_correlation_id
 from rest_framework import exceptions
 from rest_framework.response import Response
@@ -17,6 +17,12 @@ class DomainError(Exception):
     code = "BUSINESS_RULE_VIOLATED"
     http_status = 422
     message = "The request could not be completed."
+
+
+class DependencyUnavailable(DomainError):
+    code = "DEPENDENCY_UNAVAILABLE"
+    http_status = 503
+    message = "A required service is unavailable. Please try again later."
 
 
 def error_body(code: str, message: str) -> dict[str, Any]:
@@ -62,3 +68,29 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
 
     logger.exception("unexpected_failure")
     return Response(error_body("INTERNAL_ERROR", "Something went wrong. Please try again later."), status=500)
+
+
+# Django's own error views (NFR-063). They answer requests that never reach a DRF view, such as an unknown
+# path or an exception outside DRF, with the same JSON shape instead of Django's HTML pages.
+
+
+def _json_error(code: str, message: str, status: int) -> JsonResponse:
+    return JsonResponse(error_body(code, message), status=status)
+
+
+def bad_request_view(request: HttpRequest, exception: Exception | None = None) -> JsonResponse:
+    return _json_error("VALIDATION_ERROR", "The request is not valid.", 400)
+
+
+def permission_denied_view(request: HttpRequest, exception: Exception | None = None) -> JsonResponse:
+    return _json_error("PERMISSION_DENIED", "You are not allowed to do this.", 403)
+
+
+def not_found_view(request: HttpRequest, exception: Exception | None = None) -> JsonResponse:
+    return _json_error("NOT_FOUND", "The requested item was not found.", 404)
+
+
+def server_error_view(request: HttpRequest) -> JsonResponse:
+    """Called by Django while the exception is being handled: log it with its traceback and correlation_id."""
+    logger.exception("unexpected_failure", path=request.path, method=request.method)
+    return _json_error("INTERNAL_ERROR", "Something went wrong. Please try again later.", 500)

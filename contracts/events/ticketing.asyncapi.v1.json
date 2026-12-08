@@ -20,6 +20,26 @@
           "$ref": "#/components/messages/TicketPurchasedV1"
         }
       }
+    },
+    "ticketValidated": {
+      "address": "ticketing.ticket.validated",
+      "bindings": {
+        "amqp": {
+          "bindingVersion": "0.3.0",
+          "exchange": {
+            "autoDelete": false,
+            "durable": true,
+            "name": "metro.events",
+            "type": "topic"
+          },
+          "is": "routingKey"
+        }
+      },
+      "messages": {
+        "TicketValidatedV1": {
+          "$ref": "#/components/messages/TicketValidatedV1"
+        }
+      }
     }
   },
   "components": {
@@ -29,7 +49,7 @@
         "correlationId": {
           "location": "$message.payload#/correlationId"
         },
-        "description": "Envelope and payload form one JSON message. Deduplicate activity by eventId; do not apply entity-state snapshot ordering. Delivery is designed as at least once.",
+        "description": "Envelope and payload form one JSON message. Deduplicate activity by eventId; do not apply entity-state snapshot ordering. Delivery is at least once.",
         "examples": [
           {
             "name": "SyntheticPurchase",
@@ -59,12 +79,45 @@
           },
           "schemaFormat": "application/schema+json;version=draft-2020-12"
         }
+      },
+      "TicketValidatedV1": {
+        "contentType": "application/json",
+        "correlationId": {
+          "location": "$message.payload#/correlationId"
+        },
+        "description": "Anonymized accepted entrance validation activity event (carries no ticketId or passengerId). Deduplicate by eventId; delivery is at least once.",
+        "examples": [
+          {
+            "name": "SyntheticValidation",
+            "payload": {
+              "correlationId": "met-42-contract-example",
+              "eventId": "60000000-0000-4000-8000-000000000001",
+              "occurredAt": "2026-12-07T09:00:00Z",
+              "payload": {
+                "stopId": "90000000-0000-4000-8000-000000000001",
+                "validatedAt": "2026-12-07T09:00:00Z",
+                "validationId": "70000000-0000-4000-8000-000000000001",
+                "validatorId": "80000000-0000-4000-8000-000000000001"
+              },
+              "producer": "ticketing-service",
+              "type": "TicketValidated",
+              "version": 1
+            }
+          }
+        ],
+        "name": "TicketValidated",
+        "payload": {
+          "schema": {
+            "$ref": "./ticket-validated.v1.schema.json"
+          },
+          "schemaFormat": "application/schema+json;version=draft-2020-12"
+        }
       }
     }
   },
   "defaultContentType": "application/json",
   "info": {
-    "description": "TicketPurchased contract based on existing payload/outbox code and adopted AMQP design. Broker topology, relay deployment and notification consumer remain unimplemented/unverified. No broker address or credentials are specified.",
+    "description": "TicketPurchased and TicketValidated v1 contracts emitted by ticketing-service via its transactional outbox onto the durable topic exchange metro.events. No broker address or credentials are specified.",
     "title": "MetroIsJustABus ticketing events",
     "version": "1.0.0"
   },
@@ -79,9 +132,21 @@
           "$ref": "#/channels/ticketPurchased/messages/TicketPurchasedV1"
         }
       ],
-      "summary": "Publish committed purchase activity through a future outbox relay"
+      "summary": "Publish committed purchase activity through the ticketing outbox relay"
+    },
+    "publishTicketValidated": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/ticketValidated"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/ticketValidated/messages/TicketValidatedV1"
+        }
+      ],
+      "summary": "Publish anonymized accepted entrance validation activity through the ticketing outbox relay"
     }
   },
   "x-requirement": "NFR-006",
-  "x-status": "Draft for team review; transport and consumers not verified"
+  "x-status": "Versioned v1 ticketing event contracts"
 }

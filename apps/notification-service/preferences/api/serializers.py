@@ -28,5 +28,16 @@ class PreferenceUpdateRequestSerializer(serializers.Serializer):  # type: ignore
     )
 
 
+class PreferenceBulkItemRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    """One item of a bulk update, validated like the single-channel update (NFR-055)."""
+
+    channel = serializers.ChoiceField(choices=NotificationChannel.choices)
+    enabled = serializers.BooleanField()
+    enabledChangeTypes = serializers.ListField(  # type: ignore[var-annotated]
+        child=serializers.ChoiceField(choices=ChangeType.choices),
+        default=list,
+    )
+
+
 class PreferencesBulkUpdateRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
-    preferences = serializers.ListField(child=serializers.DictField())  # type: ignore[var-annotated]
+    preferences = PreferenceBulkItemRequestSerializer(many=True)

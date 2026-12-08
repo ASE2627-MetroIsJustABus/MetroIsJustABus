@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "BasisEnum": {
+        "description": "* `ALL_TIME` - ALL_TIME\n* `PERIOD` - PERIOD",
+        "enum": [
+          "ALL_TIME",
+          "PERIOD"
+        ],
+        "type": "string"
+      },
+      "CurrencyRevenueSummary": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "grossRevenueCents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ticketsSold": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "grossRevenueCents",
+          "ticketsSold"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -213,6 +242,77 @@
           "REJECTED"
         ],
         "type": "string"
+      },
+      "SalesPeriodDescriptor": {
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/BasisEnum"
+          },
+          "from": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "basis",
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "SalesTotals": {
+        "properties": {
+          "revenueByCurrency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyRevenueSummary"
+            },
+            "type": "array"
+          },
+          "totalTicketsSold": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revenueByCurrency",
+          "totalTicketsSold"
+        ],
+        "type": "object"
+      },
+      "StaffSalesUsageResponse": {
+        "properties": {
+          "grouping": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TicketTypeSalesItem"
+            },
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/SalesPeriodDescriptor"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesTotals"
+          }
+        },
+        "required": [
+          "grouping",
+          "items",
+          "period",
+          "totals"
+        ],
+        "type": "object"
       },
       "StaffTicketTypeCreateRequest": {
         "properties": {
@@ -440,6 +540,50 @@
           "id",
           "name",
           "priceCents"
+        ],
+        "type": "object"
+      },
+      "TicketTypeSalesItem": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "currentPriceCents": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "grossRevenueCents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ticketTypeCode": {
+            "type": "string"
+          },
+          "ticketTypeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ticketTypeName": {
+            "type": "string"
+          },
+          "ticketTypeStatus": {
+            "$ref": "#/components/schemas/StaffTicketTypeResponseStatusEnum"
+          },
+          "ticketsSold": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "currentPriceCents",
+          "grossRevenueCents",
+          "ticketTypeCode",
+          "ticketTypeId",
+          "ticketTypeName",
+          "ticketTypeStatus",
+          "ticketsSold"
         ],
         "type": "object"
       },
@@ -690,6 +834,16 @@
             "description": ""
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1223,6 +1377,102 @@
           }
         ],
         "summary": "Retire a ticket type (FR-080)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/ticketing/v1/staff/usage/sales": {
+      "get": {
+        "description": "Aggregated ticket-sales indicators per ticket type and currency for operational staff (FR-083, FR-101).",
+        "operationId": "staff_usage_sales_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticketTypeId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "* `ACTIVE` - ACTIVE\n* `RETIRED` - RETIRED",
+            "in": "query",
+            "name": "ticketTypeStatus",
+            "schema": {
+              "enum": [
+                "ACTIVE",
+                "RETIRED"
+              ],
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSalesUsageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "View aggregated ticket-sales indicators per ticket type and currency (FR-083, FR-081, FR-101)",
         "tags": [
           "staff"
         ]
