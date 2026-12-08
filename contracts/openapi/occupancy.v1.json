@@ -1,6 +1,19 @@
 {
   "components": {
     "schemas": {
+      "CapacityConfigurationRequest": {
+        "properties": {
+          "capacity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capacity"
+        ],
+        "type": "object"
+      },
       "CompletenessEnum": {
         "description": "* `COMPLETE` - COMPLETE\n* `UNKNOWN_CAPACITY` - UNKNOWN_CAPACITY\n* `NO_BOARDING_DATA` - NO_BOARDING_DATA\n* `STALE` - STALE",
         "enum": [
@@ -64,6 +77,79 @@
         },
         "required": [
           "results"
+        ],
+        "type": "object"
+      },
+      "PaginatedVehicleTypeCapacityResponseList": {
+        "properties": {
+          "next": {
+            "example": "http://api.example.org/accounts/?cursor=cD00ODY%3D\"",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?cursor=cj0xJnA9NDg3",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleTypeCapacityResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "SourceEnum": {
+        "description": "* `TRIP_OVERRIDE` - TRIP_OVERRIDE\n* `VEHICLE_TYPE` - VEHICLE_TYPE",
+        "enum": [
+          "TRIP_OVERRIDE",
+          "VEHICLE_TYPE"
+        ],
+        "type": "string"
+      },
+      "TripCapacityResponse": {
+        "properties": {
+          "capacity": {
+            "type": "integer"
+          },
+          "serviceDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceEnum"
+          },
+          "tripId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "vehicleTypeCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capacity",
+          "serviceDate",
+          "source",
+          "tripId",
+          "updatedAt",
+          "vehicleTypeCode",
+          "version"
         ],
         "type": "object"
       },
@@ -150,6 +236,30 @@
           "ruleVersion",
           "serviceDate",
           "tripId",
+          "vehicleTypeCode",
+          "version"
+        ],
+        "type": "object"
+      },
+      "VehicleTypeCapacityResponse": {
+        "properties": {
+          "capacity": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "vehicleTypeCode": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capacity",
+          "updatedAt",
           "vehicleTypeCode",
           "version"
         ],
@@ -389,6 +499,244 @@
           }
         ],
         "summary": "Get trip capacity and boarding-derived occupancy estimate (FR-050, FR-056)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/trips/{trip_id}/capacity": {
+      "put": {
+        "operationId": "staff_trips_capacity_update",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "serviceDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapacityConfigurationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripCapacityResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Configure per-trip capacity override (1..1000) taking precedence over vehicle type default (FR-054, FR-101)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/vehicle-types": {
+      "get": {
+        "operationId": "staff_vehicle_types_list",
+        "parameters": [
+          {
+            "description": "The pagination cursor value.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to return per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedVehicleTypeCapacityResponseList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List configured vehicle-type default capacities for staff (FR-054)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/vehicle-types/{vehicle_type_code}": {
+      "put": {
+        "operationId": "staff_vehicle_types_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicle_type_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapacityConfigurationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTypeCapacityResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Configure default capacity (1..1000) for a vehicle type code (FR-054, FR-101)",
         "tags": [
           "staff"
         ]
