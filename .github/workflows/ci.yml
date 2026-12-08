@@ -91,6 +91,8 @@ jobs:
           -o 'markers=req: Requirement traceability' -q
       - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
+      - name: Verify post-effect duplicate prevention (NFR-022)
+        run: uv run tests/system/run_duplicate_effects.py --evidence "$RUNNER_TEMP/nfr083/met98.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4

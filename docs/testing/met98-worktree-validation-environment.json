@@ -1,0 +1,848 @@
+{
+  "requirement": "NFR-081",
+  "environment": "disposable local Docker Compose; NOT shared dev",
+  "started_at": "2026-12-08T17:55:43.170149+00:00",
+  "project": "data01-a800caa34bc0",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects",
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        "apps/ticketing-service",
+        "apps/notification-service",
+        "apps/core-backend",
+        "apps/web",
+        "simulators/payment-sim",
+        "simulators/validator-sim",
+        "packages/metro_common",
+        "contracts",
+        ".dockerignore"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "config",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "build",
+        "core-api",
+        "ticketing-api",
+        "notification-api",
+        "payment-sim"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "pg_isready",
+        "-U",
+        "notification"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-api",
+        "payment-sim",
+        "ticketing-api",
+        "notification-api",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "core-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "notification-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "stop",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "cp",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\context\\apps\\ticketing-service\\purchases\\tests\\post_effect_probe.py",
+        "ticketing-api:/tmp/met98_probe.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "cp",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\context\\apps\\notification-service\\notifications\\tests\\post_effect_probe.py",
+        "notification-api:/tmp/met98_probe.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "seed_data01",
+        "--target",
+        "data01-a800caa34bc0",
+        "--action",
+        "seed"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "seed_data01",
+        "--target",
+        "data01-a800caa34bc0",
+        "--action",
+        "seed"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "seed_data01",
+        "--target",
+        "data01-a800caa34bc0",
+        "--action",
+        "seed"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,sys; sys.path.insert(0,'/tmp'); from met98_probe import run; print('MET83_JSON='+json.dumps(run(json.load(sys.stdin)['token'])))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,sys; sys.path.insert(0,'/tmp'); from met98_probe import publish_with_confirmation_loss; print('MET83_JSON='+json.dumps(publish_with_confirmation_loss()))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,sys; sys.path.insert(0,'/tmp'); from met98_probe import run; print('MET83_JSON='+json.dumps(run()))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; rows=list(Payment.objects.filter(idempotency_key__in=['8b07a78c-a98a-4d87-b47d-e1d9577ab9dd', '476de767-eebb-4308-b8f7-715d2ac5f611', '9ba85192-36f5-4ef6-ad09-63255157505c']).values('idempotency_key','charge_count','request_count','status')); assert len(rows)==3 and all(r['charge_count']==1 and r['status']=='APPROVED' for r in rows); rows=[{'purchase_id':r.pop('idempotency_key'),**r} for r in rows]; print('MET83_JSON='+json.dumps(rows,default=str))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "/usr/local/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--quiet",
+        "--disable-pip-version-check",
+        "--target",
+        "/tmp/met98-testdeps",
+        "pytest==8.4.2",
+        "pytest-django==4.11.1",
+        "jsonschema[format]>=4.23,<5"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "cp",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\context",
+        "ticketing-api:/tmp/met98-repo"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "-c",
+        "import sys,os; sys.stderr=sys.stdout; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); os.chdir('/tmp/met98-repo/apps/ticketing-service'); sys.path[:0]=['/tmp/met98-testdeps','/tmp/met98-repo/apps/ticketing-service']; import django; django.setup(); from django.conf import settings; settings.ALLOWED_HOSTS=[*settings.ALLOWED_HOSTS,'testserver']; import pytest; sys.exit(pytest.main(['--ds=config.settings', '--no-migrations', '-m', 'not system', '-p', 'no:cacheprovider', '--tb=short', '-q']))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "/usr/local/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--quiet",
+        "--disable-pip-version-check",
+        "--target",
+        "/tmp/met98-testdeps",
+        "pytest==8.4.2",
+        "pytest-django==4.11.1",
+        "jsonschema[format]>=4.23,<5"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "cp",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\context",
+        "notification-api:/tmp/met98-repo"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "-c",
+        "import sys,os; sys.stderr=sys.stdout; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); os.chdir('/tmp/met98-repo/apps/notification-service'); sys.path[:0]=['/tmp/met98-testdeps','/tmp/met98-repo/apps/notification-service']; import django; django.setup(); from django.conf import settings; settings.ALLOWED_HOSTS=[*settings.ALLOWED_HOSTS,'testserver']; import pytest; sys.exit(pytest.main(['--ds=config.settings', '--no-migrations', '-m', 'not system', '-p', 'no:cacheprovider', '--tb=short', '-q', 'notifications/tests/test_ticket_purchased.py', 'notifications/tests/test_deduplication.py', 'notifications/tests/test_services.py', 'inbox/tests/test_api.py']))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "makemigrations",
+        "--check",
+        "--dry-run"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-a800caa34bc0-x8a_orxy\\compose-empty",
+        "--project-name",
+        "data01-a800caa34bc0",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-98-duplicate-effects\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "makemigrations",
+        "--check",
+        "--dry-run"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/core:4bc3ec8a5c86-data01-a800caa34bc0"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/ticketing:4bc3ec8a5c86-data01-a800caa34bc0"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/notification:4bc3ec8a5c86-data01-a800caa34bc0"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/payment:4bc3ec8a5c86-data01-a800caa34bc0"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "result": "passed",
+  "revision": "4bc3ec8a5c86df31fd45d51bfaf7b4a61f31b61e",
+  "branch": "MET-98-duplicate-effects",
+  "working_tree": "M .ai/sdd/specs/ticket-purchase/requirements.md\n M .ai/steering/tech-stack.md\n M .github/workflows/ci.yml\n M apps/ticketing-service/config/env.py\n M apps/ticketing-service/config/settings.py\n M apps/ticketing-service/purchases/services.py\n M tests/system/run_distributed_architecture.py\n?? .ai/sdd/specs/duplicate-effects/design.md\n?? .ai/sdd/specs/duplicate-effects/requirements.md\n?? .ai/sdd/specs/duplicate-effects/tasks.md\n?? apps/notification-service/notifications/tests/post_effect_probe.py\n?? apps/ticketing-service/purchases/management/__init__.py\n?? apps/ticketing-service/purchases/management/commands/__init__.py\n?? apps/ticketing-service/purchases/management/commands/reconcile_purchases.py\n?? apps/ticketing-service/purchases/tests/post_effect_probe.py\n?? apps/ticketing-service/purchases/tests/test_reconciler.py\n?? apps/ticketing-service/purchases/tests/test_reconciler_payment_sim.py\n?? docs/testing/nfr-022-duplicate-effects.md\n?? tests/system/duplicate_effects.py\n?? tests/system/run_duplicate_effects.py\n?? tests/system/tests/test_duplicate_effects.py",
+  "docker_server": "29.9.3",
+  "demonstration_sha256": {
+    "tests\\system\\run_distributed_architecture.py": "f28c5d7769b4a45b3fc067ccbc8d41cd0de292cf2515d632449d51727aca317e",
+    "tests\\system\\distributed-architecture.compose.yml": "4c6d550a66c737d6d28c190b5bb3202a409245958da461994ad933ddba1511a7"
+  },
+  "task": "MET-98 / NFR-022",
+  "scope": "Environment bootstrap and owned cleanup; fixture/business assertions are in the coordinator evidence",
+  "cleanup_exit_code": 0,
+  "finished_at": "2026-12-08T17:57:58.093444+00:00",
+  "source_snapshot": {
+    "files": 445,
+    "snapshot_digest": "e12b9cc67b00710b0fbfb9daa9fbb52b00967c32d61476215512fd93a94ee4cd"
+  }
+}

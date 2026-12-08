@@ -66,6 +66,10 @@ VALIDATOR_TOKEN = read_secret(env.validator_token_file, default="") if env.valid
 
 PURCHASE_LEASE_SECONDS = env.purchase_lease_seconds
 PURCHASE_RETRY_AFTER_SECONDS = env.purchase_retry_after_seconds
+PURCHASE_RECONCILE_BACKOFF_BASE_SECONDS = env.purchase_reconcile_backoff_base_seconds
+PURCHASE_RECONCILE_BACKOFF_CAP_SECONDS = env.purchase_reconcile_backoff_cap_seconds
+PURCHASE_RECONCILE_POLL_INTERVAL_SECONDS = env.purchase_reconcile_poll_interval_seconds
+PURCHASE_RECONCILE_BATCH_SIZE = env.purchase_reconcile_batch_size
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["common.auth.JWTAuthentication"],

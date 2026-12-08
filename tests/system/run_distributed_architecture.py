@@ -96,8 +96,10 @@ def demonstrate(
         empty_env = scratch_path / "compose-empty"
         empty_env.write_bytes(b"")
 
-        def command(*args: str, check: bool = True, timeout: int = 120) -> str:
-            result = subprocess.run(args, cwd=scratch, env=env, capture_output=True, text=True, timeout=timeout)
+        def command(*args: str, check: bool = True, timeout: int = 120, input_text: str | None = None) -> str:
+            result = subprocess.run(
+                args, cwd=scratch, env=env, input=input_text, capture_output=True, text=True, timeout=timeout
+            )
             evidence["commands"].append({"argv": list(args), "exit_code": result.returncode})
             if check and result.returncode:
                 raise RuntimeError(
