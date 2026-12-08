@@ -77,3 +77,77 @@ class TripCapacityResponseSerializer(serializers.Serializer):  # type: ignore[ty
     vehicleTypeCode = serializers.CharField(source="vehicle_type_code", allow_null=True)
     version = serializers.IntegerField()
     updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class UsagePeriodQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    from_ = serializers.DateTimeField(required=False)
+    to = serializers.DateTimeField(required=False)
+    stopId = serializers.UUIDField(required=False)
+    lineId = serializers.UUIDField(required=False)
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=200, default=50)
+
+    def get_fields(self) -> dict[str, serializers.Field]:  # type: ignore[type-arg]
+        fields = super().get_fields()
+        fields["from"] = fields.pop("from_")
+        return fields
+
+    def validate(self, attrs: dict[str, object]) -> dict[str, object]:
+        start = attrs.get("from")
+        end = attrs.get("to")
+        if isinstance(start, object) and isinstance(end, object) and start is not None and end is not None:
+            from datetime import datetime
+
+            if isinstance(start, datetime) and isinstance(end, datetime) and end < start:
+                raise serializers.ValidationError("Query parameter 'to' must be on or after 'from'.")
+        return attrs
+
+
+class StopBoardingCountItemSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    stopId = serializers.UUIDField()
+    boardings = serializers.IntegerField()
+    attributedBoardings = serializers.IntegerField()
+    unattributedBoardings = serializers.IntegerField()
+
+
+class StaffStopUsageResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    isEstimated = serializers.BooleanField()
+    alightingTracked = serializers.BooleanField()
+    estimationNote = serializers.CharField()
+    items = StopBoardingCountItemSerializer(many=True)
+
+
+class BusiestTripUsageItemSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    tripId = serializers.UUIDField()
+    lineId = serializers.UUIDField(allow_null=True)
+    lineCode = serializers.CharField(allow_blank=True)
+    serviceDate = serializers.DateField(allow_null=True)
+    publicIdentifier = serializers.CharField(allow_blank=True)
+    capacity = serializers.IntegerField(allow_null=True)
+    estimatedBoardings = serializers.FloatField(allow_null=True)
+    estimatedAvailableCapacity = serializers.IntegerField(allow_null=True)
+    basis = serializers.ChoiceField(choices=["ALL_TIME", "PERIOD"])
+    completeness = serializers.ChoiceField(choices=["COMPLETE", "UNKNOWN_CAPACITY", "NO_BOARDING_DATA", "STALE"])
+
+
+class StaffTripUsageResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    isEstimated = serializers.BooleanField()
+    alightingTracked = serializers.BooleanField()
+    estimationNote = serializers.CharField()
+    basis = serializers.ChoiceField(choices=["ALL_TIME", "PERIOD"])
+    totalEntranceBoardings = serializers.IntegerField()
+    attributedBoardings = serializers.IntegerField()
+    unattributedBoardings = serializers.IntegerField()
+    items = BusiestTripUsageItemSerializer(many=True)
+
+
+class PeakHourUsageItemSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    hour = serializers.IntegerField(min_value=0, max_value=23)
+    boardings = serializers.IntegerField()
+
+
+class StaffPeakUsageResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    isEstimated = serializers.BooleanField()
+    alightingTracked = serializers.BooleanField()
+    estimationNote = serializers.CharField()
+    operatingTimezone = serializers.CharField()
+    items = PeakHourUsageItemSerializer(many=True)
