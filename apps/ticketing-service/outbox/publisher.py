@@ -36,6 +36,37 @@ def _load_pika() -> ModuleType:
     return importlib.import_module("pika")
 
 
+def _connection_lost_errors() -> tuple[type[BaseException], ...]:
+    """pika exceptions meaning the connection or channel is gone, not that one message failed."""
+    exceptions = _load_pika().exceptions
+    return (
+        exceptions.AMQPConnectionError,
+        exceptions.ConnectionWrongStateError,
+        exceptions.ChannelWrongStateError,
+        exceptions.ChannelClosed,
+    )
+
+
+class BrokerUnavailable(Exception):
+    """RabbitMQ could not be reached or the connection was lost (NFR-012). Pending rows stay PENDING."""
+
+
+def connection_parameters(*, host: str, port: int, user: str, password: str) -> Any:  # Any: pika.ConnectionParameters
+    """Bounded connection parameters from settings (.ai/sdd/specs/call-timeouts/design.md, calls #2-#3)."""
+    pika = _load_pika()
+    return pika.ConnectionParameters(
+        host=host,
+        port=port,
+        credentials=pika.PlainCredentials(user, password),
+        socket_timeout=settings.RABBITMQ_SOCKET_TIMEOUT_SECONDS,
+        stack_timeout=settings.RABBITMQ_STACK_TIMEOUT_SECONDS,
+        connection_attempts=settings.RABBITMQ_CONNECTION_ATTEMPTS,
+        retry_delay=settings.RABBITMQ_RETRY_DELAY_SECONDS,
+        heartbeat=settings.RABBITMQ_HEARTBEAT_SECONDS,
+        blocked_connection_timeout=settings.RABBITMQ_BLOCKED_CONNECTION_TIMEOUT_SECONDS,
+    )
+
+
 def _build_properties(
     event: OutboxEvent, correlation_id: str
 ) -> Any:  # Any: pika BasicProperties or fallback dataclass
@@ -98,19 +129,18 @@ class OutboxPublisher:
         if self.channel is not None and not getattr(self.channel, "is_closed", False):
             return
 
-        if self.connection is None or getattr(self.connection, "is_closed", False):
-            pika = _load_pika()
-            credentials = pika.PlainCredentials(self.user, self.password)
-            parameters = pika.ConnectionParameters(
-                host=self.host,
-                port=self.port,
-                credentials=credentials,
-                heartbeat=60,
-                blocked_connection_timeout=300,
-            )
-            self.connection = pika.BlockingConnection(parameters)
+        pika = _load_pika()
+        try:
+            if self.connection is None or getattr(self.connection, "is_closed", False):
+                parameters = connection_parameters(
+                    host=self.host, port=self.port, user=self.user, password=self.password
+                )
+                self.connection = pika.BlockingConnection(parameters)
 
-        self.channel = self.connection.channel()
+            self.channel = self.connection.channel()
+        # pika raises the socket error itself (e.g. socket.gaierror) when the broker host cannot be resolved.
+        except (pika.exceptions.AMQPError, OSError) as exc:
+            raise BrokerUnavailable(f"{type(exc).__name__}: {exc}") from exc
         self._topology_ready = False
 
     def _on_returned_message(
@@ -128,40 +158,43 @@ class OutboxPublisher:
         """Declare durable topic exchange, consumer bindings, and publisher confirms before publishing."""
         self.connect()
         assert self.channel is not None
-        self.channel.exchange_declare(
-            exchange=self.exchange,
-            exchange_type="topic",
-            durable=True,
-        )
-        queue_declare = getattr(self.channel, "queue_declare", None)
-        queue_bind = getattr(self.channel, "queue_bind", None)
-        if callable(queue_declare) and callable(queue_bind):
+        try:
             self.channel.exchange_declare(
-                exchange="metro.events.dlx",
+                exchange=self.exchange,
                 exchange_type="topic",
                 durable=True,
             )
-            queue_unbind = getattr(self.channel, "queue_unbind", None)
-            for consumer_queue, dlq_name, routing_key in (
-                ("notification-service.events", "notification-service.events.dlq", "ticketing.ticket.purchased"),
-                ("occupancy-service.events", "occupancy-service.events.dlq", "ticketing.ticket.validated"),
-            ):
-                queue_declare(queue=dlq_name, durable=True)
-                queue_bind(queue=dlq_name, exchange="metro.events.dlx", routing_key=dlq_name)
-                if callable(queue_unbind):
-                    queue_unbind(queue=dlq_name, exchange="metro.events.dlx", routing_key="#")
-                queue_declare(
-                    queue=consumer_queue,
+            queue_declare = getattr(self.channel, "queue_declare", None)
+            queue_bind = getattr(self.channel, "queue_bind", None)
+            if callable(queue_declare) and callable(queue_bind):
+                self.channel.exchange_declare(
+                    exchange="metro.events.dlx",
+                    exchange_type="topic",
                     durable=True,
-                    arguments={
-                        "x-dead-letter-exchange": "metro.events.dlx",
-                        "x-dead-letter-routing-key": dlq_name,
-                    },
                 )
-                queue_bind(queue=consumer_queue, exchange=self.exchange, routing_key=routing_key)
-        confirm_delivery = getattr(self.channel, "confirm_delivery", None)
-        if callable(confirm_delivery):
-            confirm_delivery()
+                queue_unbind = getattr(self.channel, "queue_unbind", None)
+                for consumer_queue, dlq_name, routing_key in (
+                    ("notification-service.events", "notification-service.events.dlq", "ticketing.ticket.purchased"),
+                    ("occupancy-service.events", "occupancy-service.events.dlq", "ticketing.ticket.validated"),
+                ):
+                    queue_declare(queue=dlq_name, durable=True)
+                    queue_bind(queue=dlq_name, exchange="metro.events.dlx", routing_key=dlq_name)
+                    if callable(queue_unbind):
+                        queue_unbind(queue=dlq_name, exchange="metro.events.dlx", routing_key="#")
+                    queue_declare(
+                        queue=consumer_queue,
+                        durable=True,
+                        arguments={
+                            "x-dead-letter-exchange": "metro.events.dlx",
+                            "x-dead-letter-routing-key": dlq_name,
+                        },
+                    )
+                    queue_bind(queue=consumer_queue, exchange=self.exchange, routing_key=routing_key)
+            confirm_delivery = getattr(self.channel, "confirm_delivery", None)
+            if callable(confirm_delivery):
+                confirm_delivery()
+        except (_load_pika().exceptions.AMQPError, OSError) as exc:
+            raise BrokerUnavailable(f"{type(exc).__name__}: {exc}") from exc
         add_return_cb = getattr(self.channel, "add_on_return_callback", None)
         if callable(add_return_cb):
             add_return_cb(self._on_returned_message)
@@ -183,6 +216,10 @@ class OutboxPublisher:
                 properties=properties,
                 mandatory=True,
             )
+        except _connection_lost_errors() as exc:
+            # The broker connection itself is gone (NFR-012, CT-05): stop instead of failing every remaining row.
+            # Raising inside the row's transaction rolls back its attempts increment; the row stays PENDING.
+            raise BrokerUnavailable(f"{type(exc).__name__}: {exc}") from exc
         except Exception as exc:
             logger.error(
                 "outbox_event_publish_failed",

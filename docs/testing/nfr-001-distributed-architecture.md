@@ -1,5 +1,8 @@
 # MET-83 / NFR-001 — distributed application demonstration
 
+For focused role separation and independently deployable supporting-service
+verification, see [MET-84 / NFR-002](nfr-002-component-boundaries.md).
+
 Requirement: “The system shall be a distributed multi-component system, not a
 single application exposing everything through one REST API.” The authoritative
 acceptance text supplied for this task asks for cooperating components with

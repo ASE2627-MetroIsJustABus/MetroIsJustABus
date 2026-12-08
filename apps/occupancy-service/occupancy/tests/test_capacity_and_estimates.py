@@ -139,13 +139,14 @@ def test_trip_capacity_association_and_estimate_calculation_under_a03_weights() 
     trip_id = uuid.uuid4()
     line_id = uuid.uuid4()
 
+    service_day = date(2026, 12, 7)
     VehicleTypeCapacity.objects.create(vehicle_type_code="STD_BUS", capacity=60)
     services.sync_trip_projection(
         services.TripProjectionInput(
             trip_id=trip_id,
             line_id=line_id,
             line_code="L1",
-            service_date=date(2026, 12, 7),
+            service_date=service_day,
             public_identifier="L1-0900",
             vehicle_type_code="STD_BUS",
             operational_status=OperationalStatus.ON_TIME,
@@ -154,7 +155,7 @@ def test_trip_capacity_association_and_estimate_calculation_under_a03_weights() 
     )
 
     # Before any boarding data arrives, estimate reports NO_BOARDING_DATA with null estimates (Principle 9).
-    initial_est = OccupancyEstimate.objects.get(trip_id=trip_id)
+    initial_est = OccupancyEstimate.objects.get(trip_id=trip_id, service_date=service_day)
     assert initial_est.capacity == 60
     assert initial_est.estimated_boardings is None
     assert initial_est.estimated_available_capacity is None
@@ -173,12 +174,13 @@ def test_trip_capacity_association_and_estimate_calculation_under_a03_weights() 
         BoardingAttribution.objects.create(
             observation=obs,
             trip_id=trip_id,
+            service_date=service_day,
             line_id=line_id,
             weight=share,
             attributed_boardings=share,
         )
 
-    estimate = services.recalculate_trip_occupancy_estimate(trip_id, clock=clock)
+    estimate = services.recalculate_trip_occupancy_estimate(trip_id, service_day, clock=clock)
 
     # Total capacity stays separate from derived available capacity (2.5 rounds half-up to 3 -> 60 - 3 = 57).
     assert estimate.capacity == 60
@@ -192,11 +194,12 @@ def test_trip_capacity_association_and_estimate_calculation_under_a03_weights() 
     # Trip override takes precedence over vehicle type default without losing attributed boardings.
     TripCapacity.objects.create(
         trip_id=trip_id,
+        service_date=service_day,
         capacity=80,
         source=TripCapacity.Source.TRIP_OVERRIDE,
         vehicle_type_code="STD_BUS",
     )
-    updated = services.recalculate_trip_occupancy_estimate(trip_id, clock=clock)
+    updated = services.recalculate_trip_occupancy_estimate(trip_id, service_day, clock=clock)
     assert updated.capacity == 80
     assert updated.capacity_source == TripCapacity.Source.TRIP_OVERRIDE
     assert updated.estimated_boardings == Decimal("2.5000")
@@ -225,7 +228,12 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
         public_identifier="T-COMPLETE",
         last_synced_at=now,
     )
-    TripCapacity.objects.create(trip_id=trip_complete, capacity=50, source=TripCapacity.Source.TRIP_OVERRIDE)
+    TripCapacity.objects.create(
+        trip_id=trip_complete,
+        service_date=now.date(),
+        capacity=50,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
     obs = BoardingObservation.objects.create(
         event_id=uuid.uuid4(),
         stop_id=uuid.uuid4(),
@@ -237,11 +245,12 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
     BoardingAttribution.objects.create(
         observation=obs,
         trip_id=trip_complete,
+        service_date=now.date(),
         line_id=line_id,
         weight=Decimal("1.000000"),
         attributed_boardings=Decimal("1.000000"),
     )
-    services.recalculate_trip_occupancy_estimate(trip_complete, clock=_FixedClock(now))
+    services.recalculate_trip_occupancy_estimate(trip_complete, now.date(), clock=_FixedClock(now))
 
     TripScheduleProjection.objects.create(
         trip_id=trip_no_boardings,
@@ -251,8 +260,13 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
         public_identifier="T-NO-BOARDINGS",
         last_synced_at=now,
     )
-    TripCapacity.objects.create(trip_id=trip_no_boardings, capacity=50, source=TripCapacity.Source.TRIP_OVERRIDE)
-    services.recalculate_trip_occupancy_estimate(trip_no_boardings, clock=_FixedClock(now))
+    TripCapacity.objects.create(
+        trip_id=trip_no_boardings,
+        service_date=now.date(),
+        capacity=50,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
+    services.recalculate_trip_occupancy_estimate(trip_no_boardings, now.date(), clock=_FixedClock(now))
 
     TripScheduleProjection.objects.create(
         trip_id=trip_unknown,
@@ -262,7 +276,7 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
         public_identifier="T-UNKNOWN",
         last_synced_at=now,
     )
-    services.recalculate_trip_occupancy_estimate(trip_unknown, clock=_FixedClock(now))
+    services.recalculate_trip_occupancy_estimate(trip_unknown, now.date(), clock=_FixedClock(now))
 
     TripScheduleProjection.objects.create(
         trip_id=trip_stale,
@@ -272,8 +286,13 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
         public_identifier="T-STALE",
         last_synced_at=now - timedelta(minutes=90),
     )
-    TripCapacity.objects.create(trip_id=trip_stale, capacity=45, source=TripCapacity.Source.TRIP_OVERRIDE)
-    services.recalculate_trip_occupancy_estimate(trip_stale, clock=_FixedClock(now))
+    TripCapacity.objects.create(
+        trip_id=trip_stale,
+        service_date=now.date(),
+        capacity=45,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
+    services.recalculate_trip_occupancy_estimate(trip_stale, now.date(), clock=_FixedClock(now))
 
     # Anonymous and passenger access are rejected until A-11 public exposure is settled (FR-101, A-03 §2.4).
     assert APIClient().get("/api/occupancy/v1/staff/trips").status_code == 401
@@ -321,16 +340,23 @@ def test_staff_api_returns_complete_no_boardings_unknown_and_stale_states_and_is
     assert by_id[str(trip_stale)]["capacity"] == 45
     assert by_id[str(trip_stale)]["completeness"] == "STALE"
 
-    detail_res = staff.get(f"/api/occupancy/v1/staff/trips/{trip_complete}")
+    detail_res = staff.get(f"/api/occupancy/v1/staff/trips/{trip_complete}?serviceDate={now.date().isoformat()}")
     assert detail_res.status_code == 200
     assert detail_res.json()["tripId"] == str(trip_complete)
 
-    missing_res = staff.get(f"/api/occupancy/v1/staff/trips/{uuid.uuid4()}")
+    missing_date_res = staff.get(f"/api/occupancy/v1/staff/trips/{trip_complete}")
+    assert missing_date_res.status_code == 400
+
+    missing_res = staff.get(f"/api/occupancy/v1/staff/trips/{uuid.uuid4()}?serviceDate={now.date().isoformat()}")
     assert missing_res.status_code == 404
     assert missing_res.json()["error"]["code"] == "TRIP_OCCUPANCY_NOT_FOUND"
 
     # Selector helper also reflects live staleness without mutating stored capacity.
-    fetched = selectors.get_trip_occupancy_snapshot(trip_complete, clock=_FixedClock(now + timedelta(minutes=90)))
+    fetched = selectors.get_trip_occupancy_snapshot(
+        trip_complete,
+        service_date=now.date(),
+        clock=_FixedClock(now + timedelta(minutes=90)),
+    )
     assert fetched is not None
     assert fetched.completeness == OccupancyEstimate.Completeness.STALE
     assert fetched.capacity == 50
@@ -460,7 +486,12 @@ def test_concurrent_recalculations_do_not_lose_boarding_updates_on_postgresql() 
         ),
         clock=_FixedClock(now),
     )
-    TripCapacity.objects.create(trip_id=trip_id, capacity=50, source=TripCapacity.Source.TRIP_OVERRIDE)
+    TripCapacity.objects.create(
+        trip_id=trip_id,
+        service_date=date(2026, 12, 7),
+        capacity=50,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
 
     worker_count = 6
     barrier = threading.Barrier(worker_count)
@@ -480,11 +511,12 @@ def test_concurrent_recalculations_do_not_lose_boarding_updates_on_postgresql() 
                 BoardingAttribution.objects.create(
                     observation=obs,
                     trip_id=trip_id,
+                    service_date=date(2026, 12, 7),
                     line_id=line_id,
                     weight=Decimal("1.000000"),
                     attributed_boardings=Decimal("1.000000"),
                 )
-                services.recalculate_trip_occupancy_estimate(trip_id, clock=_FixedClock(now))
+                services.recalculate_trip_occupancy_estimate(trip_id, date(2026, 12, 7), clock=_FixedClock(now))
         finally:
             connections.close_all()
 
@@ -492,7 +524,114 @@ def test_concurrent_recalculations_do_not_lose_boarding_updates_on_postgresql() 
         for fut in [pool.submit(_insert_and_recalculate, i) for i in range(worker_count)]:
             fut.result()
 
-    est = OccupancyEstimate.objects.get(trip_id=trip_id)
+    est = OccupancyEstimate.objects.get(trip_id=trip_id, service_date=date(2026, 12, 7))
     assert est.estimated_boardings == Decimal("6.0000")
     assert est.estimated_available_capacity == 44
     assert est.completeness == OccupancyEstimate.Completeness.COMPLETE
+
+
+@pytest.mark.req("FR-050")
+def test_recurring_trip_id_is_scoped_by_service_date_across_models_and_api(
+    staff_client: Callable[[uuid.UUID], APIClient],
+) -> None:
+    trip_id = uuid.uuid4()
+    line_id = uuid.uuid4()
+    day_1 = date(2026, 12, 7)
+    day_2 = date(2026, 12, 8)
+    now_day_2 = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
+
+    services.sync_trip_projection(
+        services.TripProjectionInput(
+            trip_id=trip_id,
+            line_id=line_id,
+            line_code="L1",
+            service_date=day_1,
+            public_identifier="L1-0900",
+        ),
+        clock=_FixedClock(datetime(2026, 12, 7, 23, 55, tzinfo=UTC)),
+    )
+    services.sync_trip_projection(
+        services.TripProjectionInput(
+            trip_id=trip_id,
+            line_id=line_id,
+            line_code="L1",
+            service_date=day_2,
+            public_identifier="L1-0900",
+        ),
+        clock=_FixedClock(now_day_2),
+    )
+
+    TripCapacity.objects.create(
+        trip_id=trip_id, service_date=day_1, capacity=40, source=TripCapacity.Source.TRIP_OVERRIDE
+    )
+    TripCapacity.objects.create(
+        trip_id=trip_id, service_date=day_2, capacity=60, source=TripCapacity.Source.TRIP_OVERRIDE
+    )
+
+    obs_1 = BoardingObservation.objects.create(
+        event_id=uuid.uuid4(),
+        stop_id=uuid.uuid4(),
+        validated_at=datetime(2026, 12, 7, 9, 0, tzinfo=UTC),
+        received_at=datetime(2026, 12, 7, 9, 0, tzinfo=UTC),
+        attributed=True,
+        allocation_mode=BoardingObservation.AllocationMode.EQUAL_SHARE,
+    )
+    BoardingAttribution.objects.create(
+        observation=obs_1,
+        trip_id=trip_id,
+        service_date=day_1,
+        line_id=line_id,
+        weight=Decimal("1.000000"),
+        attributed_boardings=Decimal("1.000000"),
+    )
+
+    obs_2 = BoardingObservation.objects.create(
+        event_id=uuid.uuid4(),
+        stop_id=uuid.uuid4(),
+        validated_at=now_day_2 - timedelta(minutes=5),
+        received_at=now_day_2 - timedelta(minutes=5),
+        attributed=True,
+        allocation_mode=BoardingObservation.AllocationMode.EQUAL_SHARE,
+    )
+    BoardingAttribution.objects.create(
+        observation=obs_2,
+        trip_id=trip_id,
+        service_date=day_2,
+        line_id=line_id,
+        weight=Decimal("0.500000"),
+        attributed_boardings=Decimal("0.500000"),
+    )
+
+    est_1 = services.recalculate_trip_occupancy_estimate(
+        trip_id, day_1, clock=_FixedClock(datetime(2026, 12, 7, 23, 55, tzinfo=UTC))
+    )
+    est_2 = services.recalculate_trip_occupancy_estimate(trip_id, day_2, clock=_FixedClock(now_day_2))
+
+    assert est_1.capacity == 40
+    assert est_1.estimated_boardings == Decimal("1.0000")
+    assert est_2.capacity == 60
+    assert est_2.estimated_boardings == Decimal("0.5000")
+
+    staff = staff_client(uuid.uuid4())
+    assert staff.get(f"/api/occupancy/v1/staff/trips/{trip_id}").status_code == 400
+    assert staff.get(f"/api/occupancy/v1/staff/trips/{trip_id}?serviceDate=invalid").status_code == 400
+
+    res_day_1 = staff.get(f"/api/occupancy/v1/staff/trips/{trip_id}?serviceDate={day_1.isoformat()}")
+    assert res_day_1.status_code == 200
+    assert res_day_1.json()["capacity"] == 40
+    assert res_day_1.json()["estimatedBoardings"] == 1.0
+    assert res_day_1.json()["serviceDate"] == day_1.isoformat()
+
+    res_day_2 = staff.get(f"/api/occupancy/v1/staff/trips/{trip_id}?serviceDate={day_2.isoformat()}")
+    assert res_day_2.status_code == 200
+    assert res_day_2.json()["capacity"] == 60
+    assert res_day_2.json()["estimatedBoardings"] == 0.5
+    assert res_day_2.json()["serviceDate"] == day_2.isoformat()
+
+    res_missing_day = staff.get(f"/api/occupancy/v1/staff/trips/{trip_id}?serviceDate=2026-12-09")
+    assert res_missing_day.status_code == 404
+
+    list_day_1 = staff.get(f"/api/occupancy/v1/staff/trips?serviceDate={day_1.isoformat()}")
+    assert list_day_1.status_code == 200
+    assert len(list_day_1.json()["results"]) == 1
+    assert list_day_1.json()["results"][0]["capacity"] == 40

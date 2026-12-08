@@ -220,7 +220,7 @@ None.
 | ID | Question | Blocks |
 |---|---|---|
 | OQ-01 ⛔ | 202 `PENDING` vs 503 for payment-sim failure: which does the team adopt, and which document is updated (conventions.md or this spec)? | API contract task | **priorize other documents to this one**
-| OQ-02 ⛔ | Add a `reconciler` deployment role to ticketing (update tech-stack.md), or reconcile lazily on read? Lazy-only cannot satisfy principle 3 if the client never returns. | Reconciler task, deployment | **
+| OQ-02 ✅ | Add a `reconciler` deployment role to ticketing (update tech-stack.md), or reconcile lazily on read? Lazy-only cannot satisfy principle 3 if the client never returns. **Resolved 2026-12-07 (team decision, planning session):** reconciliation runs as a background `manage.py reconcile_purchases` deployment role of ticketing-service, not lazily on read; tech-stack.md updated. | Reconciler task, deployment | **
 | OQ-03 ⛔ | `payment-sim` route namespace and persistence mechanism. | payment-sim tasks |
 | OQ-05 | Threshold for alerting on stuck `PENDING` purchases (with D-15); any manual resolution procedure? | Alert rule only |
 | OQ-06 | JWKS cache TTL and cold-cache behaviour (N-13). | Auth task |
@@ -229,7 +229,7 @@ None.
 | OQ-10 | Confirm D-14: the numeric bound on `PENDING` resolution (proposed 5 min). | Reconciler configuration, AS-06/07 timing |
 | OQ-11 | Policy for retained purchases and tickets when an account is deleted (FR-023 vs FR-103). Owned by the accounts feature. | Not blocking |
 
-**Closed:** OQ-04 (ID mapping, resolved by v0.2). OQ-07 (staff purchases, decided in N-08).
+**Closed:** OQ-04 (ID mapping, resolved by v0.2). OQ-07 (staff purchases, decided in N-08). OQ-02 (reconciler role, team decision 2026-12-07).
 
 ## 8. Acceptance scenarios
 

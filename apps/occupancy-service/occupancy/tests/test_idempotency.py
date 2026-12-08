@@ -66,8 +66,13 @@ def _setup_shared_stop_trips(now: datetime) -> tuple[uuid.UUID, uuid.UUID, uuid.
             ),
             clock=_FixedClock(now),
         )
-        TripCapacity.objects.create(trip_id=tid, capacity=40, source=TripCapacity.Source.TRIP_OVERRIDE)
-        services.recalculate_trip_occupancy_estimate(tid, clock=_FixedClock(now))
+        TripCapacity.objects.create(
+            trip_id=tid,
+            service_date=dep.date(),
+            capacity=40,
+            source=TripCapacity.Source.TRIP_OVERRIDE,
+        )
+        services.recalculate_trip_occupancy_estimate(tid, dep.date(), clock=_FixedClock(now))
 
     HistoricalDemandWeight.objects.create(
         stop_id=stop_id,
@@ -380,7 +385,7 @@ def test_real_rabbitmq_bounded_retries_non_blocking_queue_and_isolated_dlq_routi
         consumer = OccupancyEventConsumer(
             queue=occ_queue,
             dlq=occ_dlq,
-            retry_delays_ms=(80, 120),
+            retry_delays_ms=(1000, 1500),
             message_handler=_controlled_handler,
         )
         consumer.setup_topology()
@@ -413,7 +418,7 @@ def test_real_rabbitmq_bounded_retries_non_blocking_queue_and_isolated_dlq_routi
         # Healthy event processed immediately even while flaky event is waiting in retry.1!
         assert OccupancyEstimate.objects.get(trip_id=trip_a).estimated_boardings == Decimal("0.7500")
 
-        # Poll consumer until flaky_event_id returns from retry.1 after 80ms TTL and succeeds!
+        # Poll consumer until flaky_event_id returns from retry.1 after 1000ms TTL and succeeds!
         deadline = time.monotonic() + 3.0
         while time.monotonic() < deadline:
             consumer.drain_available(max_messages=5)
@@ -433,7 +438,7 @@ def test_real_rabbitmq_bounded_retries_non_blocking_queue_and_isolated_dlq_routi
             properties=pika.BasicProperties(delivery_mode=2),
         )
         dead_body: bytes | None = None
-        deadline = time.monotonic() + 4.0
+        deadline = time.monotonic() + 6.0
         while time.monotonic() < deadline:
             consumer.drain_available(max_messages=5)
             dead_body = _poll_message(admin_ch, occ_dlq, timeout=0.05)

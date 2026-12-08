@@ -19,21 +19,21 @@
 All models extend `common.models.BaseModel` (`UUIDField` PK, UTC `created_at`, `updated_at`), with explicit `db_table`, `UniqueConstraint`, and `CheckConstraint`.
 
 1. **`trip_schedule_projections`**
-   - `trip_id` (`UUIDField`, unique), `line_id`, `line_code`, `route_pattern_id`, `service_date`, `public_identifier`, `vehicle_type_code` (nullable), `operational_status` (`ON_TIME`, `DELAYED`, `CANCELLED`, `DIVERTED`), `delay_minutes` (nullable), `version` (schedule snapshot version), `disruption_id` (nullable), `disruption_version` (int >= 0), `status_updated_at` (nullable UTC), `is_stale` (`False`), `last_synced_at` (UTC).
+   - Unique `(trip_id, service_date)`, `line_id`, `line_code`, `route_pattern_id`, `public_identifier`, `vehicle_type_code` (nullable), `operational_status` (`ON_TIME`, `DELAYED`, `CANCELLED`, `DIVERTED`), `delay_minutes` (nullable), `version` (schedule snapshot version), `disruption_id` (nullable), `disruption_version` (int >= 0), `status_updated_at` (nullable UTC), `is_stale` (`False`), `last_synced_at` (UTC).
 2. **`trip_stop_projections`**
    - `trip` (FK -> `TripScheduleProjection`), `stop_id` (`UUIDField`), `position`, `scheduled_departure_at` (UTC), `effective_departure_at` (UTC).
 3. **`vehicle_type_capacities`**
    - `vehicle_type_code` (unique, `^[A-Za-z0-9_-]{1,64}$`), `capacity` (`1 <= capacity <= 1000`), `version`, `updated_by`.
 4. **`trip_capacities`**
-   - `trip_id` (`UUIDField`, unique), `capacity` (`1 <= capacity <= 1000`), `source` (`TRIP_OVERRIDE` | `VEHICLE_TYPE`), `vehicle_type_code` (nullable), `version`, `updated_by`.
-   - **Confirmed Precedence (`FR-054`, `DES-01` §5, `A-03` §2.4):** `TRIP_OVERRIDE > VEHICLE_TYPE > UNKNOWN_CAPACITY`. Updating a `VehicleTypeCapacity` refreshes only non-overridden trips with `service_date >= operating_today(now)`; historical trips (`service_date < operating_today(now)`) keep their previously recorded capacity snapshot even on later estimate recalculations (`FR-103`).
+   - Unique `(trip_id, service_date)`, `capacity` (`1 <= capacity <= 1000`), `source` (`TRIP_OVERRIDE` | `VEHICLE_TYPE`), `vehicle_type_code` (nullable), `version`, `updated_by`.
+   - **Confirmed Precedence (`FR-054`, `DES-01` §5, `A-03` §2.4):** `TRIP_OVERRIDE > VEHICLE_TYPE > UNKNOWN_CAPACITY`. Updating a `VehicleTypeCapacity` refreshes only non-overridden trips with `service_date >= operating_today(now)`; historical trips (`service_date < operating_today(now)`) keep their previously recorded capacity snapshot even on later estimate recalculations (`FR-103`). Per-trip overrides require an existing `TripScheduleProjection` for `(trip_id, service_date)` and return `404 TRIP_OCCUPANCY_NOT_FOUND` otherwise.
 5. **`boarding_observations`** (append-only)
    - `event_id` (`UUIDField`, unique), `stop_id`, `validated_at` (UTC), `received_at` (UTC), `attributed` (bool), `allocation_mode` (`HISTORICAL_DEMAND` | `EQUAL_SHARE` | `UNATTRIBUTED`), `rule_version`.
 6. **`boarding_attributions`** (append-only)
-   - `observation` (FK -> `BoardingObservation`), `trip_id` (`UUIDField`), `line_id` (`UUIDField`), `weight` (`DecimalField(7, 6)`), `attributed_boardings` (`DecimalField(10, 6)`), `rule_version`.
-   - Unique (`observation`, `trip_id`), `0 < weight <= 1`, and `CheckConstraint(attributed_boardings == weight)`. When a line has $m$ active candidate route patterns at a stop, its historical demand weight $d_{\text{line}}$ is split evenly ($d_{\text{line}} / m$) across those $m$ patterns so the line's total share remains proportional to $d_{\text{line}}$.
+   - `observation` (FK -> `BoardingObservation`), `trip_id` (`UUIDField`), `service_date` (`DateField`), `line_id` (`UUIDField`), `weight` (`DecimalField(7, 6)`), `attributed_boardings` (`DecimalField(10, 6)`), `rule_version`.
+   - Unique (`observation`, `trip_id`, `service_date`), `0 < weight <= 1`, and `CheckConstraint(attributed_boardings == weight)`. When a line has $m$ active candidate route patterns at a stop, its historical demand weight $d_{\text{line}}$ is split evenly ($d_{\text{line}} / m$) across those $m$ patterns so the line's total share remains proportional to $d_{\text{line}}$.
 7. **`occupancy_estimates`**
-   - `trip_id` (`UUIDField`, unique), `capacity` (nullable `1..1000`), `capacity_source` (nullable), `estimated_boardings` (nullable `DecimalField(10, 4)`, `null` when zero attributions exist), `estimated_available_capacity` (nullable int >= 0), `completeness` (`COMPLETE` | `UNKNOWN_CAPACITY` | `NO_BOARDING_DATA` | `STALE`), `is_estimated` (`True`), `alighting_tracked` (`False`), `as_of` (UTC), `rule_version`, `version`.
+   - Unique `(trip_id, service_date)`, `capacity` (nullable `1..1000`), `capacity_source` (nullable), `estimated_boardings` (nullable `DecimalField(10, 4)`, `null` when zero attributions exist), `estimated_available_capacity` (nullable int >= 0), `completeness` (`COMPLETE` | `UNKNOWN_CAPACITY` | `NO_BOARDING_DATA` | `STALE`), `is_estimated` (`True`), `alighting_tracked` (`False`), `as_of` (UTC), `rule_version`, `version`.
    - **Locking order (prevents PostgreSQL lost updates & override races):** Every estimate recalculation and trip override acquires `SELECT ... FOR UPDATE` on the trip's `OccupancyEstimate` row first (creating an anchor row inside a savepoint if absent) *before* reading `TripScheduleProjection`, `TripCapacity`, `VehicleTypeCapacity`, or `SUM(BoardingAttribution)`. First-creates on `VehicleTypeCapacity` and `TripCapacity` likewise use savepoint create + `SELECT ... FOR UPDATE` so concurrent staff writes serialize `version` and `StaffAuditLog.changes.previousCapacity`.
 8. **`historical_demand_weights`**
    - Weights per `(stop_id, line_id, window_start_hour, window_end_hour)` (`weight > 0`), populated from historical `BoardingAttribution` aggregates via `refresh_historical_demand_weights` (`manage.py refresh_historical_demand_weights`).
@@ -43,9 +43,9 @@ All models extend `common.models.BaseModel` (`UUIDField` PK, UTC `created_at`, `
 
 - **AMQP (`metro.events`):** Consumer queue `occupancy-service.events`; bounded TTL retry queues `occupancy-service.events.retry.{1..3}` on `metro.events.retry` dead-lettering back exclusively to `occupancy-service.events`; dead-letter queue `occupancy-service.events.dlq` bound on `metro.events.dlx` strictly with `routing_key="occupancy-service.events.dlq"` (no `#` wildcard).
 - **REST API (`/api/occupancy/v1/...`, `IsStaff` until `A-11` resolves public crowding):**
-  - `GET /api/occupancy/v1/staff/trips` & `GET /api/occupancy/v1/staff/trips/{trip_id}`
+  - `GET /api/occupancy/v1/staff/trips` & `GET /api/occupancy/v1/staff/trips/{trip_id}?serviceDate=YYYY-MM-DD`
   - `GET /api/occupancy/v1/staff/vehicle-types` & `PUT /api/occupancy/v1/staff/vehicle-types/{vehicle_type_code}`
-  - `PUT /api/occupancy/v1/staff/trips/{trip_id}/capacity`
+  - `PUT /api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate=YYYY-MM-DD`
   - `GET /api/occupancy/v1/staff/usage/stops`, `GET /api/occupancy/v1/staff/usage/trips`, `GET /api/occupancy/v1/staff/usage/peaks`
   - `GET /health/live`, `GET /health/ready`, `GET /api/occupancy/v1/schema`
 

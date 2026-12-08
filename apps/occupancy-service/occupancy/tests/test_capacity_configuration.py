@@ -10,6 +10,7 @@ from django.db import connection, connections
 from rest_framework.test import APIClient
 
 from occupancy import services
+from occupancy.exceptions import InvalidCapacityError, TripOccupancyNotFound
 from occupancy.models import (
     BoardingAttribution,
     BoardingObservation,
@@ -37,9 +38,11 @@ class _FixedClock:
 def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snapshots(
     staff_client: Callable[[uuid.UUID], APIClient],
     passenger_client: Callable[[uuid.UUID], APIClient],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     past_now = datetime(2026, 1, 5, 11, 0, tzinfo=UTC)
     now = datetime(2026, 12, 7, 11, 0, tzinfo=UTC)
+    monkeypatch.setattr("occupancy.api.views.default_clock", _FixedClock(now))
     staff_id = uuid.uuid4()
     line_id = uuid.uuid4()
     trip_past_id = uuid.uuid4()
@@ -59,16 +62,18 @@ def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snap
         ),
         clock=_FixedClock(past_now),
     )
-    est_past = OccupancyEstimate.objects.get(trip_id=trip_past_id)
+    est_past = OccupancyEstimate.objects.get(trip_id=trip_past_id, service_date=date(2026, 1, 5))
     assert est_past.capacity == 90
 
-    # Current/future trips on 2026-12-07.
+    # Current/future trips on 2026-12-07 and a recurring trip_id on 2026-12-08.
+    service_day = date(2026, 12, 7)
+    next_day = date(2026, 12, 8)
     services.sync_trip_projection(
         services.TripProjectionInput(
             trip_id=trip_default_id,
             line_id=line_id,
             line_code="L2",
-            service_date=date(2026, 12, 7),
+            service_date=service_day,
             public_identifier="L2-1100",
             vehicle_type_code="ARTICULATED",
         ),
@@ -79,7 +84,18 @@ def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snap
             trip_id=trip_override_id,
             line_id=line_id,
             line_code="L2",
-            service_date=date(2026, 12, 7),
+            service_date=service_day,
+            public_identifier="L2-1130",
+            vehicle_type_code="ARTICULATED",
+        ),
+        clock=_FixedClock(now),
+    )
+    services.sync_trip_projection(
+        services.TripProjectionInput(
+            trip_id=trip_override_id,
+            line_id=line_id,
+            line_code="L2",
+            service_date=next_day,
             public_identifier="L2-1130",
             vehicle_type_code="ARTICULATED",
         ),
@@ -101,40 +117,48 @@ def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snap
     )
     assert (
         passenger_client(uuid.uuid4())
-        .put(f"/api/occupancy/v1/staff/trips/{trip_override_id}/capacity", {"capacity": 72}, format="json")
+        .put(
+            f"/api/occupancy/v1/staff/trips/{trip_override_id}/capacity?serviceDate={service_day.isoformat()}",
+            {"capacity": 72},
+            format="json",
+        )
         .status_code
         == 403
     )
 
     staff = staff_client(staff_id)
 
-    # 1. Configure per-trip override -> takes precedence over vehicle type default.
+    # 1. Configure per-trip override -> takes precedence over vehicle type default for that service_date only.
     ovr_res = staff.put(
-        f"/api/occupancy/v1/staff/trips/{trip_override_id}/capacity",
+        f"/api/occupancy/v1/staff/trips/{trip_override_id}/capacity?serviceDate={service_day.isoformat()}",
         {"capacity": 72},
         format="json",
     )
     assert ovr_res.status_code == 200
     assert ovr_res.json()["tripId"] == str(trip_override_id)
+    assert ovr_res.json()["serviceDate"] == service_day.isoformat()
     assert ovr_res.json()["capacity"] == 72
     assert ovr_res.json()["source"] == TripCapacity.Source.TRIP_OVERRIDE
 
     # 2. Update vehicle type default capacity from 90 to 40:
-    #    - current non-overridden trip updates to 40
-    #    - current overridden trip stays at 72
+    #    - current non-overridden trip (including recurring trip_override_id on next_day) updates to 40
+    #    - overridden (trip_override_id, service_day) stays at 72
     #    - past 2026-01-05 trip stays at 90 AND keeps 90 even on later recalculation!
     veh_res = staff.put("/api/occupancy/v1/staff/vehicle-types/ARTICULATED", {"capacity": 40}, format="json")
     assert veh_res.status_code == 200
     assert veh_res.json()["capacity"] == 40
     assert veh_res.json()["version"] == 2
 
-    est_default = OccupancyEstimate.objects.get(trip_id=trip_default_id)
-    est_override = OccupancyEstimate.objects.get(trip_id=trip_override_id)
+    est_default = OccupancyEstimate.objects.get(trip_id=trip_default_id, service_date=service_day)
+    est_override = OccupancyEstimate.objects.get(trip_id=trip_override_id, service_date=service_day)
+    est_next_day = OccupancyEstimate.objects.get(trip_id=trip_override_id, service_date=next_day)
     est_past.refresh_from_db()
     assert est_default.capacity == 40
     assert est_default.capacity_source == TripCapacity.Source.VEHICLE_TYPE
     assert est_override.capacity == 72
     assert est_override.capacity_source == TripCapacity.Source.TRIP_OVERRIDE
+    assert est_next_day.capacity == 40
+    assert est_next_day.capacity_source == TripCapacity.Source.VEHICLE_TYPE
     assert est_past.capacity == 90
     assert est_past.capacity_source == TripCapacity.Source.VEHICLE_TYPE
 
@@ -150,11 +174,16 @@ def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snap
     BoardingAttribution.objects.create(
         observation=obs,
         trip_id=trip_past_id,
+        service_date=date(2026, 1, 5),
         line_id=line_id,
         weight=Decimal("1.000000"),
         attributed_boardings=Decimal("1.000000"),
     )
-    est_past_after = services.recalculate_trip_occupancy_estimate(trip_past_id, clock=_FixedClock(now))
+    est_past_after = services.recalculate_trip_occupancy_estimate(
+        trip_past_id,
+        date(2026, 1, 5),
+        clock=_FixedClock(now),
+    )
     assert est_past_after.capacity == 90
     assert est_past_after.estimated_available_capacity == 89
 
@@ -168,7 +197,12 @@ def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snap
     audits = list(StaffAuditLog.objects.filter(actor_id=staff_id).order_by("created_at"))
     assert len(audits) == 3
     assert audits[0].changes == {"previousCapacity": None, "capacity": 90, "version": 1}
-    assert audits[1].changes == {"previousCapacity": None, "capacity": 72, "version": 1}
+    assert audits[1].changes == {
+        "serviceDate": service_day.isoformat(),
+        "previousCapacity": None,
+        "capacity": 72,
+        "version": 1,
+    }
     assert audits[2].changes == {"previousCapacity": 90, "capacity": 40, "version": 2}
 
 
@@ -178,23 +212,50 @@ def test_invalid_capacity_and_vehicle_code_inputs_are_rejected_with_400(
 ) -> None:
     staff = staff_client(uuid.uuid4())
     trip_id = uuid.uuid4()
+    service_day = date(2026, 12, 7)
+    services.sync_trip_projection(
+        services.TripProjectionInput(
+            trip_id=trip_id,
+            line_id=uuid.uuid4(),
+            line_code="L1",
+            service_date=service_day,
+            public_identifier="L1-0900",
+        ),
+        clock=_FixedClock(datetime(2026, 12, 7, 11, 0, tzinfo=UTC)),
+    )
 
     for bad_payload in [
         {"capacity": 0},
         {"capacity": -5},
         {"capacity": 1001},
         {"capacity": 2147483648},
+        {"capacity": "5"},
+        {"capacity": 5.0},
         {"capacity": "not-an-int"},
         {"capacity": True},
+        {"capacity": False},
         {},
     ]:
         res_veh = staff.put("/api/occupancy/v1/staff/vehicle-types/MINI", bad_payload, format="json")
         assert res_veh.status_code == 400
         assert res_veh.json()["error"]["code"] == "VALIDATION_ERROR"
 
-        res_trip = staff.put(f"/api/occupancy/v1/staff/trips/{trip_id}/capacity", bad_payload, format="json")
+        res_trip = staff.put(
+            f"/api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate={service_day.isoformat()}",
+            bad_payload,
+            format="json",
+        )
         assert res_trip.status_code == 400
         assert res_trip.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # Missing or malformed serviceDate query parameter returns 400 VALIDATION_ERROR.
+    for bad_url in [
+        f"/api/occupancy/v1/staff/trips/{trip_id}/capacity",
+        f"/api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate=not-a-date",
+    ]:
+        res_date = staff.put(bad_url, {"capacity": 40}, format="json")
+        assert res_date.status_code == 400
+        assert res_date.json()["error"]["code"] == "VALIDATION_ERROR"
 
     # Over-length (65 chars) or malformed vehicle type codes return 400, never 500.
     for bad_code in ["A" * 65, "invalid space", "bad$char"]:
@@ -207,13 +268,48 @@ def test_invalid_capacity_and_vehicle_code_inputs_are_rejected_with_400(
 
 
 @pytest.mark.req("FR-054")
+def test_trip_override_for_unknown_projection_returns_404_without_creating_rows(
+    staff_client: Callable[[uuid.UUID], APIClient],
+) -> None:
+    staff = staff_client(uuid.uuid4())
+    unknown_trip_id = uuid.uuid4()
+    service_day = date(2026, 12, 7)
+
+    res = staff.put(
+        f"/api/occupancy/v1/staff/trips/{unknown_trip_id}/capacity?serviceDate={service_day.isoformat()}",
+        {"capacity": 55},
+        format="json",
+    )
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "TRIP_OCCUPANCY_NOT_FOUND"
+
+    with pytest.raises(TripOccupancyNotFound):
+        services.set_trip_capacity_override(
+            unknown_trip_id,
+            service_day,
+            capacity=55,
+            actor_id=uuid.uuid4(),
+        )
+
+    assert TripCapacity.objects.filter(trip_id=unknown_trip_id).count() == 0
+    assert OccupancyEstimate.objects.filter(trip_id=unknown_trip_id).count() == 0
+    assert StaffAuditLog.objects.count() == 0
+
+
+@pytest.mark.req("FR-054")
 def test_service_rejects_out_of_range_capacity_and_invalid_vehicle_type() -> None:
-    for invalid_cap in (0, -1, 1001, 2147483648):
-        with pytest.raises(services.InvalidCapacityError):
-            services.set_trip_capacity_override(uuid.uuid4(), capacity=invalid_cap, actor_id=uuid.uuid4())
+    service_day = date(2026, 12, 7)
+    for invalid_cap in (0, -1, 1001, 2147483648, True):
+        with pytest.raises(InvalidCapacityError):
+            services.set_trip_capacity_override(
+                uuid.uuid4(),
+                service_day,
+                capacity=invalid_cap,
+                actor_id=uuid.uuid4(),
+            )
 
     for invalid_code in ("   ", "X" * 65, "bad code!"):
-        with pytest.raises(services.InvalidCapacityError):
+        with pytest.raises(InvalidCapacityError):
             services.set_vehicle_type_capacity(invalid_code, capacity=40, actor_id=uuid.uuid4())
 
 
@@ -280,7 +376,13 @@ def test_concurrent_first_creates_and_override_vs_vehicle_type_races_on_postgres
     def _run_trip_override() -> None:
         try:
             b2.wait(timeout=5)
-            services.set_trip_capacity_override(trip_id, capacity=72, actor_id=actor_id, clock=_FixedClock(now))
+            services.set_trip_capacity_override(
+                trip_id,
+                date(2026, 12, 7),
+                capacity=72,
+                actor_id=actor_id,
+                clock=_FixedClock(now),
+            )
         finally:
             connections.close_all()
 
@@ -290,6 +392,6 @@ def test_concurrent_first_creates_and_override_vs_vehicle_type_races_on_postgres
         f_veh.result()
         f_ovr.result()
 
-    est = OccupancyEstimate.objects.get(trip_id=trip_id)
+    est = OccupancyEstimate.objects.get(trip_id=trip_id, service_date=date(2026, 12, 7))
     assert est.capacity == 72
     assert est.capacity_source == TripCapacity.Source.TRIP_OVERRIDE

@@ -16,6 +16,10 @@ class TripOccupancyQuerySerializer(serializers.Serializer):  # type: ignore[type
     lineId = serializers.UUIDField(required=False)
 
 
+class TripOccupancyDetailQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    serviceDate = serializers.DateField(required=True)
+
+
 class TripOccupancyEstimateResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     tripId = serializers.UUIDField(source="trip_id")
     lineId = serializers.UUIDField(source="line_id", allow_null=True)
@@ -59,8 +63,17 @@ class VehicleTypeCodePathSerializer(serializers.Serializer):  # type: ignore[typ
     )
 
 
+class StrictIntegerField(serializers.IntegerField):
+    """Integer field rejecting coerced strings, floats, and booleans (FR-054)."""
+
+    def to_internal_value(self, data: object) -> int:
+        if isinstance(data, bool) or not isinstance(data, int):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class CapacityConfigurationRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
-    capacity = serializers.IntegerField(min_value=1, max_value=MAX_VEHICLE_CAPACITY)
+    capacity = StrictIntegerField(min_value=1, max_value=MAX_VEHICLE_CAPACITY)
 
 
 class VehicleTypeCapacityResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
@@ -72,6 +85,7 @@ class VehicleTypeCapacityResponseSerializer(serializers.Serializer):  # type: ig
 
 class TripCapacityResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     tripId = serializers.UUIDField(source="trip_id")
+    serviceDate = serializers.DateField(source="service_date")
     capacity = serializers.IntegerField()
     source = serializers.ChoiceField(choices=["TRIP_OVERRIDE", "VEHICLE_TYPE"])
     vehicleTypeCode = serializers.CharField(source="vehicle_type_code", allow_null=True)

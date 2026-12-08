@@ -48,8 +48,13 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
         public_identifier="L1-EMPTY",
         last_synced_at=now,
     )
-    TripCapacity.objects.create(trip_id=trip_empty, capacity=40, source=TripCapacity.Source.TRIP_OVERRIDE)
-    services.recalculate_trip_occupancy_estimate(trip_empty, clock=_FixedClock(now))
+    TripCapacity.objects.create(
+        trip_id=trip_empty,
+        service_date=now.date(),
+        capacity=40,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
+    services.recalculate_trip_occupancy_estimate(trip_empty, now.date(), clock=_FixedClock(now))
 
     # 2. Single-candidate trip with 15 direct boardings against capacity 10 -> clamps available to 0, no overCapacity!
     TripScheduleProjection.objects.create(
@@ -60,7 +65,12 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
         public_identifier="L3-1200",
         last_synced_at=now,
     )
-    TripCapacity.objects.create(trip_id=trip_over, capacity=10, source=TripCapacity.Source.TRIP_OVERRIDE)
+    TripCapacity.objects.create(
+        trip_id=trip_over,
+        service_date=now.date(),
+        capacity=10,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
     for idx in range(15):
         obs = BoardingObservation.objects.create(
             event_id=uuid.uuid4(),
@@ -73,11 +83,12 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
         BoardingAttribution.objects.create(
             observation=obs,
             trip_id=trip_over,
+            service_date=now.date(),
             line_id=line_a,
             weight=Decimal("1.000000"),
             attributed_boardings=Decimal("1.000000"),
         )
-    services.recalculate_trip_occupancy_estimate(trip_over, clock=_FixedClock(now))
+    services.recalculate_trip_occupancy_estimate(trip_over, now.date(), clock=_FixedClock(now))
 
     # 3. Shared-stop equal-share split -> COLD_START_EQUAL_SHARE_SPLIT uncertainty visible.
     dep = now + timedelta(minutes=15)
@@ -100,7 +111,12 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
             ),
             clock=_FixedClock(now),
         )
-        TripCapacity.objects.create(trip_id=tid, capacity=30, source=TripCapacity.Source.TRIP_OVERRIDE)
+        TripCapacity.objects.create(
+            trip_id=tid,
+            service_date=now.date(),
+            capacity=30,
+            source=TripCapacity.Source.TRIP_OVERRIDE,
+        )
 
     services.attribute_boarding_event(
         services.BoardingEventInput(event_id=uuid.uuid4(), stop_id=stop_shared, validated_at=now),
@@ -108,15 +124,16 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
     )
 
     staff = staff_client(uuid.uuid4())
+    service_date_str = now.date().isoformat()
 
-    res_empty = staff.get(f"/api/occupancy/v1/staff/trips/{trip_empty}").json()
+    res_empty = staff.get(f"/api/occupancy/v1/staff/trips/{trip_empty}?serviceDate={service_date_str}").json()
     assert res_empty["completeness"] == "NO_BOARDING_DATA"
     assert res_empty["estimatedBoardings"] is None
     assert res_empty["estimatedAvailableCapacity"] is None
     assert res_empty["attributionConfidence"] == "NONE"
     assert res_empty["allocationModes"] == []
 
-    res_over = staff.get(f"/api/occupancy/v1/staff/trips/{trip_over}")
+    res_over = staff.get(f"/api/occupancy/v1/staff/trips/{trip_over}?serviceDate={service_date_str}")
     assert res_over.status_code == 200
     body = res_over.json()
     assert body["isEstimated"] is True
@@ -131,7 +148,7 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
     assert "overCapacity" not in body
     assert "onboardCount" not in body
 
-    res_split = staff.get(f"/api/occupancy/v1/staff/trips/{trip_split_equal}").json()
+    res_split = staff.get(f"/api/occupancy/v1/staff/trips/{trip_split_equal}?serviceDate={service_date_str}").json()
     assert res_split["directAttributionCount"] == 0
     assert res_split["splitAttributionCount"] == 1
     assert res_split["allocationModes"] == ["EQUAL_SHARE"]
@@ -160,7 +177,12 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
             ),
             clock=_FixedClock(now),
         )
-        TripCapacity.objects.create(trip_id=tid, capacity=30, source=TripCapacity.Source.TRIP_OVERRIDE)
+        TripCapacity.objects.create(
+            trip_id=tid,
+            service_date=now.date(),
+            capacity=30,
+            source=TripCapacity.Source.TRIP_OVERRIDE,
+        )
         HistoricalDemandWeight.objects.create(
             stop_id=stop_hist,
             line_id=lid,
@@ -173,7 +195,7 @@ def test_occupancy_response_presents_estimates_attribution_uncertainty_and_never
         services.BoardingEventInput(event_id=uuid.uuid4(), stop_id=stop_hist, validated_at=now),
         clock=_FixedClock(now),
     )
-    res_hist = staff.get(f"/api/occupancy/v1/staff/trips/{trip_h1}").json()
+    res_hist = staff.get(f"/api/occupancy/v1/staff/trips/{trip_h1}?serviceDate={service_date_str}").json()
     assert res_hist["attributionConfidence"] == "HISTORICAL_DEMAND_SPLIT"
     assert res_hist["allocationModes"] == ["HISTORICAL_DEMAND"]
     assert res_hist["splitAttributionCount"] == 1

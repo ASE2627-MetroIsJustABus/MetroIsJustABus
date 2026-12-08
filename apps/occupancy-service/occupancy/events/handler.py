@@ -187,28 +187,13 @@ def _handle_trip_operational_event(
                 correlation_id=correlation_id,
             )
 
-            proj = (
+            projections = list(
                 TripScheduleProjection.objects.select_for_update()
                 .prefetch_related("stop_projections")
                 .filter(trip_id=payload.trip_id)
-                .first()
+                .order_by("service_date")
             )
-            if proj is None:
-                return {"status": "PROCESSED", "eventId": str(envelope.event_id), "applied": False}
-
-            if not _disruption_overlaps_projection(
-                proj,
-                effective_from=payload.effective_from,
-                effective_to=payload.effective_to,
-            ):
-                return {"status": "PROCESSED", "eventId": str(envelope.event_id), "applied": False}
-
-            if _is_stale_trip_event(
-                proj,
-                disruption_id=payload.disruption_id,
-                disruption_version=payload.disruption_version,
-                occurred_at=envelope.occurred_at,
-            ):
+            if not projections:
                 return {"status": "PROCESSED", "eventId": str(envelope.event_id), "applied": False}
 
             delay_minutes = (
@@ -216,36 +201,55 @@ def _handle_trip_operational_event(
                 if payload.operational_status == OperationalStatus.DELAYED and payload.delay_minutes
                 else None
             )
-            proj.operational_status = payload.operational_status
-            proj.delay_minutes = delay_minutes
-            proj.disruption_id = payload.disruption_id
-            proj.disruption_version = payload.disruption_version
-            proj.status_updated_at = envelope.occurred_at
-            proj.last_synced_at = now
-            proj.save(
-                update_fields=[
-                    "operational_status",
-                    "delay_minutes",
-                    "disruption_id",
-                    "disruption_version",
-                    "status_updated_at",
-                    "last_synced_at",
-                    "updated_at",
-                ]
-            )
+            applied_any = False
+            for proj in projections:
+                if not _disruption_overlaps_projection(
+                    proj,
+                    effective_from=payload.effective_from,
+                    effective_to=payload.effective_to,
+                ):
+                    continue
 
-            stop_rows = list(TripStopProjection.objects.select_for_update().filter(trip=proj))
-            for stop_row in stop_rows:
-                stop_row.effective_departure_at = (
-                    stop_row.scheduled_departure_at + timedelta(minutes=delay_minutes)
-                    if delay_minutes is not None
-                    else stop_row.scheduled_departure_at
+                if _is_stale_trip_event(
+                    proj,
+                    disruption_id=payload.disruption_id,
+                    disruption_version=payload.disruption_version,
+                    occurred_at=envelope.occurred_at,
+                ):
+                    continue
+
+                proj.operational_status = payload.operational_status
+                proj.delay_minutes = delay_minutes
+                proj.disruption_id = payload.disruption_id
+                proj.disruption_version = payload.disruption_version
+                proj.status_updated_at = envelope.occurred_at
+                proj.last_synced_at = now
+                proj.save(
+                    update_fields=[
+                        "operational_status",
+                        "delay_minutes",
+                        "disruption_id",
+                        "disruption_version",
+                        "status_updated_at",
+                        "last_synced_at",
+                        "updated_at",
+                    ]
                 )
-            if stop_rows:
-                TripStopProjection.objects.bulk_update(stop_rows, ["effective_departure_at", "updated_at"])
 
-            services.recalculate_trip_occupancy_estimate(payload.trip_id, clock=clock)
-            return {"status": "PROCESSED", "eventId": str(envelope.event_id), "applied": True}
+                stop_rows = list(TripStopProjection.objects.select_for_update().filter(trip=proj))
+                for stop_row in stop_rows:
+                    stop_row.effective_departure_at = (
+                        stop_row.scheduled_departure_at + timedelta(minutes=delay_minutes)
+                        if delay_minutes is not None
+                        else stop_row.scheduled_departure_at
+                    )
+                if stop_rows:
+                    TripStopProjection.objects.bulk_update(stop_rows, ["effective_departure_at", "updated_at"])
+
+                services.recalculate_trip_occupancy_estimate(proj.trip_id, proj.service_date, clock=clock)
+                applied_any = True
+
+            return {"status": "PROCESSED", "eventId": str(envelope.event_id), "applied": applied_any}
     except IntegrityError:
         if InboxEvent.objects.filter(event_id=envelope.event_id).exists():
             return {"status": "DUPLICATE", "eventId": str(envelope.event_id)}
@@ -308,7 +312,7 @@ def _handle_schedule_changed_event(
                 for proj in stale_projs:
                     proj.is_stale = True
                     proj.save(update_fields=["is_stale", "updated_at"])
-                    services.recalculate_trip_occupancy_estimate(proj.trip_id, clock=clock)
+                    services.recalculate_trip_occupancy_estimate(proj.trip_id, proj.service_date, clock=clock)
                 return {"status": "PROCESSED", "eventId": str(envelope.event_id), "synced": False}
 
             active_trip_ids: set[uuid.UUID] = set()
@@ -330,7 +334,7 @@ def _handle_schedule_changed_event(
                 proj.is_stale = False
                 proj.last_synced_at = now
                 proj.save(update_fields=["operational_status", "is_stale", "last_synced_at", "updated_at"])
-                services.recalculate_trip_occupancy_estimate(proj.trip_id, clock=clock)
+                services.recalculate_trip_occupancy_estimate(proj.trip_id, proj.service_date, clock=clock)
 
             return {"status": "PROCESSED", "eventId": str(envelope.event_id), "synced": True}
     except IntegrityError:

@@ -65,8 +65,13 @@ def test_staff_usage_analytics_reconcile_boardings_unattributed_zero_boarding_tr
             ),
             clock=finalized_sync_clock,
         )
-        TripCapacity.objects.create(trip_id=tid, capacity=cap, source=TripCapacity.Source.TRIP_OVERRIDE)
-        services.recalculate_trip_occupancy_estimate(tid, clock=finalized_sync_clock)
+        TripCapacity.objects.create(
+            trip_id=tid,
+            service_date=base.date(),
+            capacity=cap,
+            source=TripCapacity.Source.TRIP_OVERRIDE,
+        )
+        services.recalculate_trip_occupancy_estimate(tid, base.date(), clock=finalized_sync_clock)
 
     # 3 boardings at stop_a during winter 08:xx Lisbon (08:00, 08:05, 08:25 UTC) -> attributed to trip_peak
     events_stop_a = [base, base + timedelta(minutes=5), base + timedelta(minutes=25)]
