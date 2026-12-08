@@ -1,0 +1,170 @@
+{
+  "started_at": "2026-12-07T20:36:41.936531+00:00",
+  "project": "met83-946fc5562bfe",
+  "healthy": {
+    "core-api": {
+      "live": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "ready": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "metrics_status": 200,
+      "http_families_present": {
+        "django_http_requests_total_by_view_transport_method_total": true,
+        "django_http_responses_total_by_status_view_method_total": true,
+        "django_http_requests_latency_seconds_by_view_method_bucket": true
+      },
+      "service_gauges": {
+        "outbox_metrics_available": 1.0,
+        "outbox_events_pending": 0.0,
+        "outbox_oldest_pending_age_seconds": 0.0
+      },
+      "multiproc_files": "4"
+    },
+    "ticketing-api": {
+      "live": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "ready": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "metrics_status": 200,
+      "http_families_present": {
+        "django_http_requests_total_by_view_transport_method_total": true,
+        "django_http_responses_total_by_status_view_method_total": true,
+        "django_http_requests_latency_seconds_by_view_method_bucket": true
+      },
+      "service_gauges": {
+        "outbox_metrics_available": 1.0,
+        "outbox_events_pending": 0.0,
+        "outbox_oldest_pending_age_seconds": 0.0
+      },
+      "multiproc_files": "4"
+    },
+    "notification-api": {
+      "live": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "ready": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "metrics_status": 200,
+      "http_families_present": {
+        "django_http_requests_total_by_view_transport_method_total": true,
+        "django_http_responses_total_by_status_view_method_total": true,
+        "django_http_requests_latency_seconds_by_view_method_bucket": true
+      },
+      "service_gauges": {
+        "notification_metrics_available": 1.0,
+        "notification_records{channel=\"all\",status=\"PENDING\"}": 0.0,
+        "notification_records{channel=\"all\",status=\"FAILED\"}": 0.0
+      },
+      "multiproc_files": "4"
+    },
+    "payment-sim": {
+      "live": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "ready": {
+        "status": 200,
+        "body": "{\"status\": \"ok\"}"
+      },
+      "metrics_status": 200,
+      "http_families_present": {
+        "django_http_requests_total_by_view_transport_method_total": true,
+        "django_http_responses_total_by_status_view_method_total": true,
+        "django_http_requests_latency_seconds_by_view_method_bucket": true
+      },
+      "service_gauges": {},
+      "multiproc_files": "4"
+    }
+  },
+  "multiprocess_ticketing": {
+    "live_requests_before": 5.0,
+    "after_20_requests_5_scrapes": [
+      25.0,
+      25.0,
+      25.0,
+      25.0,
+      25.0
+    ]
+  },
+  "web_nginx_from_host": {
+    "/health/live": {
+      "status": 200,
+      "is_prometheus_text": false,
+      "is_html": false,
+      "excerpt": "ok"
+    },
+    "/health/ready": {
+      "status": 200,
+      "is_prometheus_text": false,
+      "is_html": true,
+      "excerpt": "<!doctype html>\n<html lang=\"en\">\n  <head><meta charset=\"UTF-8\" /><meta name=\"viewport\" content=\"width=device-width, init"
+    },
+    "/metrics": {
+      "status": 200,
+      "is_prometheus_text": false,
+      "is_html": true,
+      "excerpt": "<!doctype html>\n<html lang=\"en\">\n  <head"
+    },
+    "/metrics/nginx": {
+      "status": 200,
+      "is_prometheus_text": false,
+      "is_html": false,
+      "excerpt": "Active connections: 1 \nserver accepts handled requests\n 20 20 35 \nReading: 0 Writing: 1 Waiting: 0 \n"
+    }
+  },
+  "rabbitmq_prometheus": {
+    "aggregated_ok": true,
+    "queue_depth_lines": [
+      "rabbitmq_detailed_queue_messages{vhost=\"/\",queue=\"notification-service.events\"} 0",
+      "rabbitmq_detailed_queue_messages{vhost=\"/\",queue=\"notification-service.events.dlq\"} 0"
+    ]
+  },
+  "ticketing_db_stopped": {
+    "live": {
+      "status": 200,
+      "elapsed_s": 0.04,
+      "body": "{\"status\": \"ok\"}"
+    },
+    "ready": {
+      "status": 503,
+      "elapsed_s": 3.834,
+      "body": "{\"status\": \"unavailable\", \"dependency\": \"database\"}"
+    },
+    "metrics_status": 200,
+    "service_gauges": {
+      "outbox_metrics_available": 0.0
+    },
+    "ready_503_responses": {
+      "django_http_responses_total_by_status_view_method_total{method=\"GET\",status=\"503\",view=\"common.health.ready\"}": 2.0
+    },
+    "other_services_ready": {
+      "core-api": 200,
+      "notification-api": 200,
+      "payment-sim": 200
+    }
+  },
+  "ticketing_db_restarted": {
+    "ready_after_start_s": 1.9,
+    "ready": {
+      "status": 200,
+      "body": "{\"status\": \"ok\"}"
+    },
+    "service_gauges": {
+      "outbox_metrics_available": 1.0,
+      "outbox_events_pending": 0.0,
+      "outbox_oldest_pending_age_seconds": 0.0
+    }
+  },
+  "finished_at": "2026-12-07T20:37:13.952036+00:00"
+}

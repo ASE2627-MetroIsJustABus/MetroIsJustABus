@@ -4,9 +4,12 @@ import signal
 import threading
 from typing import Any  # Any: Django BaseCommand parser/options and signal frame
 
-from django.core.management.base import BaseCommand
+import structlog
+from django.core.management.base import BaseCommand, CommandError
 
-from outbox.publisher import OutboxPublisher
+from outbox.publisher import BrokerUnavailable, OutboxPublisher
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -40,6 +43,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        """Exit non-zero when RabbitMQ is unavailable; the container restart policy recovers (NFR-012)."""
+        try:
+            self._relay(**options)
+        except BrokerUnavailable as exc:
+            logger.error("outbox_relay_connection_failed", error=str(exc))
+            raise CommandError("RabbitMQ is unavailable; pending events stay PENDING. Exiting for restart.") from exc
+
+    def _relay(self, **options: Any) -> None:
         batch_size = int(options.get("batch_size") or 100)
         poll_interval = float(options.get("poll_interval") or 1.0)
         exchange = options.get("exchange")

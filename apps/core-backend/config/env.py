@@ -29,6 +29,7 @@ class Env(BaseSettings):
     postgres_db: str = "test_core"
     postgres_user: str = "postgres"
     postgres_password_file: Path | None = None
+    postgres_connect_timeout_seconds: int = 5  # bounds start-up and readiness waits (NFR-012)
 
     jwt_private_key_file: Path | None = None
     jwt_public_key_file: Path | None = None
@@ -42,6 +43,15 @@ class Env(BaseSettings):
     rabbitmq_user: str = ""
     rabbitmq_vhost: str = "/"
     rabbitmq_password_file: Path | None = None
+    # RabbitMQ connection bounds (NFR-012, .ai/sdd/specs/call-timeouts/design.md)
+    rabbitmq_socket_timeout_seconds: float = 5.0
+    rabbitmq_stack_timeout_seconds: float = 10.0
+    rabbitmq_connection_attempts: int = 3
+    rabbitmq_retry_delay_seconds: float = 2.0
+    rabbitmq_heartbeat_seconds: int = 60
+    rabbitmq_blocked_connection_timeout_seconds: float = 300.0
+
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
 
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

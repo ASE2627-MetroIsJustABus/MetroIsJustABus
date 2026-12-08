@@ -60,6 +60,7 @@ def provider() -> None:
 def check() -> None:
     configure_schema_generation("ticketing")
     import httpx
+    from django.test import override_settings
     from jsonschema import Draft4Validator, FormatChecker, ValidationError
     from referencing import Registry, Resource
     from referencing.jsonschema import DRAFT4
@@ -149,9 +150,13 @@ def check() -> None:
             validate(response_schema, received["body"])
             return httpx.Response(received["status"], json=received["body"])
 
-        client = HttpPaymentClient(
-            ServiceHttpClient("https://payment-sim.invalid", SYNTHETIC_TOKEN, transport=httpx.MockTransport(exchange))
-        )
+        # Schema-generation settings carry no runtime timeouts; the mock transport never waits (NFR-012).
+        with override_settings(HTTP_CONNECT_TIMEOUT_SECONDS=1.0, HTTP_READ_TIMEOUT_SECONDS=3.0):
+            client = HttpPaymentClient(
+                ServiceHttpClient(
+                    "https://payment-sim.invalid", SYNTHETIC_TOKEN, transport=httpx.MockTransport(exchange)
+                )
+            )
         result = client.pay(
             idempotency_key=UUID(expected["request"]["headers"]["Idempotency-Key"]),
             amount_cents=expected["request"]["body"]["amountCents"],

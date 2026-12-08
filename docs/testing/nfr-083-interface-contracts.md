@@ -199,6 +199,8 @@ deployment were not run. No production promotion job or real rolling deployment
 was exercised. The gate verifies builds from the same source, not a pulled GHCR
 artifact with byte-identical digest; future artifact-promotion verification and
 released consumer matrices remain separate work.
+No dev-VM deployment evidence exists yet: the current dev stack lacks RabbitMQ,
+relays and web; this limitation is tracked by MET-147.
 
 ## Acceptance status and limits
 

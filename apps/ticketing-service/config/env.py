@@ -28,6 +28,7 @@ class Env(BaseSettings):
     postgres_db: str = "ticketing"
     postgres_user: str = "ticketing"
     postgres_password_file: Path | None = None
+    postgres_connect_timeout_seconds: int = 5  # bounds start-up and readiness waits (NFR-012)
 
     jwt_public_key_file: Path | None = None
     jwt_issuer: str | None = None
@@ -37,6 +38,17 @@ class Env(BaseSettings):
     rabbitmq_user: str = ""
     rabbitmq_vhost: str = "/"
     rabbitmq_password_file: Path | None = None
+    # RabbitMQ connection bounds (NFR-012, .ai/sdd/specs/call-timeouts/design.md)
+    rabbitmq_socket_timeout_seconds: float = 5.0
+    rabbitmq_stack_timeout_seconds: float = 10.0
+    rabbitmq_connection_attempts: int = 3
+    rabbitmq_retry_delay_seconds: float = 2.0
+    rabbitmq_heartbeat_seconds: int = 60
+    rabbitmq_blocked_connection_timeout_seconds: float = 300.0
+
+    # Outbound HTTP timeouts of the service's single HTTP client (conventions.md, Calls; NFR-012)
+    http_connect_timeout_seconds: float = 1.0
+    http_read_timeout_seconds: float = 3.0
 
     payment_sim_url: str = "http://localhost:8001"
     payment_sim_token_file: Path | None = None
@@ -44,6 +56,13 @@ class Env(BaseSettings):
 
     purchase_lease_seconds: int = 30
     purchase_retry_after_seconds: int = 5
+    # Purchase reconciler (design §6.3): backoff base x 2^n with jitter, capped; starting values per the design.
+    purchase_reconcile_backoff_base_seconds: float = 5.0
+    purchase_reconcile_backoff_cap_seconds: float = 300.0
+    purchase_reconcile_poll_interval_seconds: float = 1.0
+    purchase_reconcile_batch_size: int = 20
+
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
 
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

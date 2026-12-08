@@ -141,7 +141,7 @@ def check_event() -> dict[str, Any]:
     try:
         ticket_type = TicketType.objects.get(code="DEMO")
         receipt = http.post(
-            "http://ticketing-api:8000/api/ticketing/v1/purchases",
+            "http://ticketing-api:8000/api/ticketing/v1/purchases",  # gitleaks:allow
             headers={"Idempotency-Key": str(uuid.uuid4())},
             json={"ticketTypeId": str(ticket_type.id), "expectedPriceCents": 150, "paymentMethodToken": "sim_approve"},
         )
@@ -170,7 +170,7 @@ def check_event() -> dict[str, Any]:
         assert row.body == wire, "EVENT_WIRE_DIFFERS_FROM_OUTBOX"
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            inbox = http.get("http://notification-api:8000/api/notifications/v1/inbox")
+            inbox = http.get("http://notification-api:8000/api/notifications/v1/inbox")  # gitleaks:allow
             assert inbox.status_code == 200, "EVENT_RECEIVER_HTTP"
             records = [item for item in inbox.json()["items"] if item["eventId"] == wire["eventId"]]
             if records:
