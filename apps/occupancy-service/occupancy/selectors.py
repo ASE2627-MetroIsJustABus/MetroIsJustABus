@@ -8,13 +8,29 @@ from decimal import Decimal
 from django.db.models import QuerySet
 
 from common.clock import Clock, default_clock
-from occupancy.models import OccupancyEstimate, TripScheduleProjection, VehicleTypeCapacity
+from occupancy.models import (
+    BoardingAttribution,
+    BoardingObservation,
+    OccupancyEstimate,
+    TripScheduleProjection,
+    VehicleTypeCapacity,
+)
 from occupancy.services import resolve_completeness
 
 
 @dataclass(frozen=True)
+class AttributionUncertaintySummary:
+    """Quantifies whether a trip's estimated boardings came from direct or shared-stop split attributions (FR-056)."""
+
+    allocation_modes: tuple[str, ...] = ()
+    direct_attribution_count: int = 0
+    split_attribution_count: int = 0
+    attribution_confidence: str = "NONE"
+
+
+@dataclass(frozen=True)
 class TripOccupancySnapshot:
-    """Read DTO pairing stored capacity with live-evaluated estimate completeness (FR-050, A-03 §2.4)."""
+    """Read DTO pairing stored capacity with live-evaluated estimate completeness and attribution uncertainty."""
 
     id: uuid.UUID
     trip_id: uuid.UUID
@@ -31,14 +47,63 @@ class TripOccupancySnapshot:
     completeness: str
     is_estimated: bool
     alighting_tracked: bool
+    allocation_modes: tuple[str, ...]
+    direct_attribution_count: int
+    split_attribution_count: int
+    attribution_confidence: str
     as_of: datetime
     rule_version: str
     version: int
 
 
+def summarize_attribution_uncertainty(trip_ids: list[uuid.UUID]) -> dict[uuid.UUID, AttributionUncertaintySummary]:
+    """Batch-load direct vs shared-stop split attribution counts and allocation modes per trip (FR-056)."""
+    if not trip_ids:
+        return {}
+    rows = BoardingAttribution.objects.filter(trip_id__in=trip_ids).values_list(
+        "trip_id",
+        "weight",
+        "observation__allocation_mode",
+    )
+    modes_by_trip: dict[uuid.UUID, set[str]] = {}
+    direct_by_trip: dict[uuid.UUID, int] = {}
+    split_by_trip: dict[uuid.UUID, int] = {}
+    split_modes_by_trip: dict[uuid.UUID, set[str]] = {}
+
+    for tid, weight, mode in rows:
+        modes_by_trip.setdefault(tid, set()).add(str(mode))
+        if weight >= Decimal("1.000000"):
+            direct_by_trip[tid] = direct_by_trip.get(tid, 0) + 1
+        else:
+            split_by_trip[tid] = split_by_trip.get(tid, 0) + 1
+            split_modes_by_trip.setdefault(tid, set()).add(str(mode))
+
+    summaries: dict[uuid.UUID, AttributionUncertaintySummary] = {}
+    for tid in trip_ids:
+        direct = direct_by_trip.get(tid, 0)
+        split = split_by_trip.get(tid, 0)
+        modes = tuple(sorted(modes_by_trip.get(tid, set())))
+        if direct == 0 and split == 0:
+            confidence = "NONE"
+        elif split == 0:
+            confidence = "SINGLE_CANDIDATE"
+        elif BoardingObservation.AllocationMode.EQUAL_SHARE in split_modes_by_trip.get(tid, set()):
+            confidence = "COLD_START_EQUAL_SHARE_SPLIT"
+        else:
+            confidence = "HISTORICAL_DEMAND_SPLIT"
+        summaries[tid] = AttributionUncertaintySummary(
+            allocation_modes=modes,
+            direct_attribution_count=direct,
+            split_attribution_count=split,
+            attribution_confidence=confidence,
+        )
+    return summaries
+
+
 def _to_snapshot(
     estimate: OccupancyEstimate,
     projection: TripScheduleProjection | None,
+    uncertainty: AttributionUncertaintySummary,
     *,
     now: datetime,
 ) -> TripOccupancySnapshot:
@@ -69,6 +134,10 @@ def _to_snapshot(
         completeness=completeness,
         is_estimated=estimate.is_estimated,
         alighting_tracked=estimate.alighting_tracked,
+        allocation_modes=uncertainty.allocation_modes,
+        direct_attribution_count=uncertainty.direct_attribution_count,
+        split_attribution_count=uncertainty.split_attribution_count,
+        attribution_confidence=uncertainty.attribution_confidence,
         as_of=estimate.as_of,
         rule_version=estimate.rule_version,
         version=estimate.version,
@@ -97,11 +166,21 @@ def serialize_estimates(
     *,
     clock: Clock = default_clock,
 ) -> list[TripOccupancySnapshot]:
-    """Attach projection metadata and live completeness to a page of OccupancyEstimate rows."""
+    """Attach projection metadata, live completeness, and attribution uncertainty to OccupancyEstimate rows."""
     now = clock.now()
     trip_ids = [est.trip_id for est in estimates]
     projections = {proj.trip_id: proj for proj in TripScheduleProjection.objects.filter(trip_id__in=trip_ids)}
-    return [_to_snapshot(est, projections.get(est.trip_id), now=now) for est in estimates]
+    uncertainties = summarize_attribution_uncertainty(trip_ids)
+    default_uncertainty = AttributionUncertaintySummary()
+    return [
+        _to_snapshot(
+            est,
+            projections.get(est.trip_id),
+            uncertainties.get(est.trip_id, default_uncertainty),
+            now=now,
+        )
+        for est in estimates
+    ]
 
 
 def get_trip_occupancy_snapshot(
@@ -109,14 +188,194 @@ def get_trip_occupancy_snapshot(
     *,
     clock: Clock = default_clock,
 ) -> TripOccupancySnapshot | None:
-    """Return a single trip occupancy snapshot with live staleness check (FR-050)."""
+    """Return a single trip occupancy snapshot with live staleness check and attribution uncertainty (FR-050, FR-056)."""
     estimate = OccupancyEstimate.objects.filter(trip_id=trip_id).first()
     if estimate is None:
         return None
     projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
-    return _to_snapshot(estimate, projection, now=clock.now())
+    uncertainty = summarize_attribution_uncertainty([trip_id]).get(trip_id, AttributionUncertaintySummary())
+    return _to_snapshot(estimate, projection, uncertainty, now=clock.now())
 
 
 def list_vehicle_type_capacities() -> QuerySet[VehicleTypeCapacity]:
     """Return configured vehicle-type capacities ordered by code (FR-054)."""
     return VehicleTypeCapacity.objects.all().order_by("vehicle_type_code", "id")
+
+
+def stop_boarding_counts(
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    stop_id: uuid.UUID | None = None,
+) -> list[dict[str, object]]:
+    """Aggregate accepted entrance boardings (total, attributed, unattributed) per stop in SQL (FR-052)."""
+    from django.db.models import Count, Q
+
+    qs = BoardingObservation.objects.all()
+    if start is not None:
+        qs = qs.filter(validated_at__gte=start)
+    if end is not None:
+        qs = qs.filter(validated_at__lte=end)
+    if stop_id is not None:
+        qs = qs.filter(stop_id=stop_id)
+    rows = (
+        qs.values("stop_id")
+        .annotate(
+            boardings=Count("id"),
+            attributed_count=Count("id", filter=Q(attributed=True)),
+            unattributed_count=Count("id", filter=Q(attributed=False)),
+        )
+        .order_by("-boardings", "stop_id")
+    )
+    return [
+        {
+            "stopId": str(row["stop_id"]),
+            "boardings": int(row["boardings"]),
+            "attributedBoardings": int(row["attributed_count"]),
+            "unattributedBoardings": int(row["unattributed_count"]),
+        }
+        for row in rows
+    ]
+
+
+def busiest_trips_usage(
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    line_id: uuid.UUID | None = None,
+    limit: int = 50,
+    clock: Clock = default_clock,
+) -> dict[str, object]:
+    """Return trips (including zero-boarding scheduled trips) ranked by attributed boardings, plus dataset totals."""
+    from zoneinfo import ZoneInfo
+
+    from django.conf import settings
+    from django.db.models import Count, Q, Sum
+
+    from occupancy.services import compute_estimated_available_capacity, resolve_effective_capacity
+
+    obs_qs = BoardingObservation.objects.all()
+    attr_qs = BoardingAttribution.objects.all()
+    if start is not None:
+        obs_qs = obs_qs.filter(validated_at__gte=start)
+        attr_qs = attr_qs.filter(observation__validated_at__gte=start)
+    if end is not None:
+        obs_qs = obs_qs.filter(validated_at__lte=end)
+        attr_qs = attr_qs.filter(observation__validated_at__lte=end)
+    if line_id is not None:
+        attr_qs = attr_qs.filter(line_id=line_id)
+
+    obs_totals = obs_qs.aggregate(
+        total_count=Count("id"),
+        attributed_count=Count("id", filter=Q(attributed=True)),
+        unattributed_count=Count("id", filter=Q(attributed=False)),
+    )
+
+    aggregated = list(
+        attr_qs.values("trip_id")
+        .annotate(boardings=Sum("attributed_boardings"))
+        .order_by("-boardings", "trip_id")[:limit]
+    )
+    ranked_boardings: list[tuple[uuid.UUID, Decimal | None]] = [
+        (row["trip_id"], Decimal(str(row["boardings"]))) for row in aggregated if row["boardings"] is not None
+    ]
+    seen_trip_ids = {tid for tid, _ in ranked_boardings}
+
+    # Include scheduled/estimated trips that have no attributed boardings in the requested scope (Criterion 3).
+    if len(ranked_boardings) < limit:
+        tz = ZoneInfo(str(getattr(settings, "OPERATING_TIMEZONE", "Europe/Lisbon")))
+        proj_qs = TripScheduleProjection.objects.exclude(trip_id__in=seen_trip_ids)
+        if line_id is not None:
+            proj_qs = proj_qs.filter(line_id=line_id)
+        if start is not None:
+            proj_qs = proj_qs.filter(service_date__gte=start.astimezone(tz).date())
+        if end is not None:
+            proj_qs = proj_qs.filter(service_date__lte=end.astimezone(tz).date())
+        remaining = limit - len(ranked_boardings)
+        for unboarded_tid in proj_qs.order_by("-service_date", "trip_id").values_list("trip_id", flat=True)[:remaining]:
+            ranked_boardings.append((unboarded_tid, None))
+            seen_trip_ids.add(unboarded_tid)
+
+    all_trip_ids = [tid for tid, _ in ranked_boardings]
+    estimates = {est.trip_id: est for est in OccupancyEstimate.objects.filter(trip_id__in=all_trip_ids)}
+    projections = {proj.trip_id: proj for proj in TripScheduleProjection.objects.filter(trip_id__in=all_trip_ids)}
+    now = clock.now()
+    basis = "PERIOD" if (start is not None or end is not None) else "ALL_TIME"
+
+    items: list[dict[str, object]] = []
+    for tid, raw_boardings in ranked_boardings:
+        est = estimates.get(tid)
+        proj = projections.get(tid)
+        if est is not None and est.capacity is not None:
+            capacity: int | None = est.capacity
+        else:
+            capacity, _ = resolve_effective_capacity(tid, proj.vehicle_type_code if proj is not None else None)
+
+        quantized = raw_boardings.quantize(Decimal("0.0001")) if raw_boardings is not None else None
+        # Compute available capacity on the exact same basis (PERIOD vs ALL_TIME) as estimatedBoardings.
+        available = compute_estimated_available_capacity(capacity, quantized)
+        completeness = resolve_completeness(
+            capacity=capacity,
+            has_boarding_data=quantized is not None,
+            last_synced_at=proj.last_synced_at if proj is not None else None,
+            now=now,
+            service_date=proj.service_date if proj is not None else None,
+            is_stale=proj.is_stale if proj is not None else False,
+        )
+        items.append(
+            {
+                "tripId": str(tid),
+                "lineId": str(proj.line_id) if proj is not None else None,
+                "lineCode": proj.line_code if proj is not None else "",
+                "serviceDate": proj.service_date.isoformat() if proj is not None else None,
+                "publicIdentifier": proj.public_identifier if proj is not None else "",
+                "capacity": capacity,
+                "estimatedBoardings": float(quantized) if quantized is not None else None,
+                "estimatedAvailableCapacity": available,
+                "basis": basis,
+                "completeness": completeness,
+            }
+        )
+
+    return {
+        "basis": basis,
+        "totalEntranceBoardings": int(obs_totals["total_count"] or 0),
+        "attributedBoardings": int(obs_totals["attributed_count"] or 0),
+        "unattributedBoardings": int(obs_totals["unattributed_count"] or 0),
+        "items": items,
+    }
+
+
+def peak_hours_usage(
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    stop_id: uuid.UUID | None = None,
+) -> tuple[str, list[dict[str, object]]]:
+    """Group entrance boardings in SQL by OPERATING_TIMEZONE (Europe/Lisbon) local hour descending (FR-052, NFR-033)."""
+    from zoneinfo import ZoneInfo
+
+    from django.conf import settings
+    from django.db.models import Count
+    from django.db.models.functions import ExtractHour
+
+    tz_name = str(getattr(settings, "OPERATING_TIMEZONE", "Europe/Lisbon"))
+    tz = ZoneInfo(tz_name)
+    qs = BoardingObservation.objects.all()
+    if start is not None:
+        qs = qs.filter(validated_at__gte=start)
+    if end is not None:
+        qs = qs.filter(validated_at__lte=end)
+    if stop_id is not None:
+        qs = qs.filter(stop_id=stop_id)
+
+    rows = (
+        qs.annotate(local_hour=ExtractHour("validated_at", tzinfo=tz))
+        .values("local_hour")
+        .annotate(boardings=Count("id"))
+        .order_by("-boardings", "local_hour")
+    )
+    return (
+        tz_name,
+        [{"hour": int(row["local_hour"]), "boardings": int(row["boardings"])} for row in rows],
+    )

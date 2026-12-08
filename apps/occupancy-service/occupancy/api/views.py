@@ -14,10 +14,15 @@ from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
 from occupancy import selectors, services
 from occupancy.api.serializers import (
+    ESTIMATION_NOTE,
     CapacityConfigurationRequestSerializer,
+    StaffPeakUsageResponseSerializer,
+    StaffStopUsageResponseSerializer,
+    StaffTripUsageResponseSerializer,
     TripCapacityResponseSerializer,
     TripOccupancyEstimateResponseSerializer,
     TripOccupancyQuerySerializer,
+    UsagePeriodQuerySerializer,
     VehicleTypeCapacityResponseSerializer,
     VehicleTypeCodePathSerializer,
 )
@@ -157,3 +162,102 @@ class StaffTripCapacityOverrideView(APIView):
             clock=default_clock,
         )
         return Response(TripCapacityResponseSerializer(trip_cap).data)
+
+
+class StaffStopUsageAnalyticsView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="View boardings per stop and period for staff (FR-052, FR-101)",
+        parameters=[UsagePeriodQuerySerializer],
+        responses={
+            200: StaffStopUsageResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = UsagePeriodQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+        items = selectors.stop_boarding_counts(
+            start=data.get("from"),
+            end=data.get("to"),
+            stop_id=data.get("stopId"),
+        )
+        return Response(
+            {
+                "isEstimated": True,
+                "alightingTracked": False,
+                "estimationNote": ESTIMATION_NOTE,
+                "items": items,
+            }
+        )
+
+
+class StaffTripUsageAnalyticsView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="View trips ranked by estimated occupancy with capacity and dataset reconciliation (FR-052, FR-101)",
+        parameters=[UsagePeriodQuerySerializer],
+        responses={
+            200: StaffTripUsageResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = UsagePeriodQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+        summary = selectors.busiest_trips_usage(
+            start=data.get("from"),
+            end=data.get("to"),
+            line_id=data.get("lineId"),
+            limit=int(data.get("limit", 50)),
+            clock=default_clock,
+        )
+        return Response(
+            {
+                "isEstimated": True,
+                "alightingTracked": False,
+                "estimationNote": ESTIMATION_NOTE,
+                **summary,
+            }
+        )
+
+
+class StaffPeakUsageAnalyticsView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="View peak local operating hours derived from historical boarding observations (FR-052, NFR-033)",
+        parameters=[UsagePeriodQuerySerializer],
+        responses={
+            200: StaffPeakUsageResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = UsagePeriodQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+        tz_name, items = selectors.peak_hours_usage(
+            start=data.get("from"),
+            end=data.get("to"),
+            stop_id=data.get("stopId"),
+        )
+        return Response(
+            {
+                "isEstimated": True,
+                "alightingTracked": False,
+                "estimationNote": ESTIMATION_NOTE,
+                "operatingTimezone": tz_name,
+                "items": items,
+            }
+        )
