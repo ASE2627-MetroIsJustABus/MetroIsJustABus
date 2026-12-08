@@ -51,7 +51,13 @@ def poll(check: Callable[[], bool], description: str, timeout: float = 90) -> No
     raise TimeoutError(description)
 
 
-def demonstrate(evidence_path: Path, *, verify_independence: bool = False) -> None:
+def demonstrate(
+    evidence_path: Path,
+    after: Callable[[str], None] | None = None,
+    *,
+    verify_independence: bool = False,
+) -> None:
+    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
@@ -588,6 +594,8 @@ def demonstrate(evidence_path: Path, *, verify_independence: bool = False) -> No
                 "Observed HTTP 201 purchase -> real payment -> AMQP -> HTTP 200 passenger inbox; duplicate count remains one.",
                 flush=True,
             )
+            if after is not None:
+                after(run_id)
         except Exception as exc:
             evidence["result"] = "failed"
             evidence["error"] = redact(str(exc))
