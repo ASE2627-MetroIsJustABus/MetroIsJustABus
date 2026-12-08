@@ -244,9 +244,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: packages/metro_common
-        run: uv run --with pytest pytest -m "not integration and not system" || [ $? -eq 5 ]
-        # `|| [ $? -eq 5 ]` tolerates "no tests collected" while the repo has no tests yet.
-        # Remove it once tests exist.
+        run: uv run --with pytest pytest -m "not integration and not system"
 
   test-disruption-sim:
     name: Tests (disruption-sim)
@@ -262,6 +260,42 @@ jobs:
       - name: Run pytest
         working-directory: simulators/disruption-sim
         run: uv run --group dev pytest -m "not integration and not system"
+
+  test-validator-sim:
+    name: Tests (validator-sim)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run pytest
+        working-directory: simulators/validator-sim
+        run: uv run --group dev pytest -m "not integration and not system"
+
+  test-web:
+    name: Tests (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24" # as in apps/web/Dockerfile (node:24-bookworm-slim)
+      - name: Install dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Unit tests
+        working-directory: apps/web
+        run: npm run test:unit
 
   test-payment-sim:
     name: Tests (payment-sim)
