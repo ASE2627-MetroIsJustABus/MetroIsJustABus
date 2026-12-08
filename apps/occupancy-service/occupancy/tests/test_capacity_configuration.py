@@ -38,9 +38,11 @@ class _FixedClock:
 def test_staff_can_configure_vehicle_type_and_trip_override_preserving_past_snapshots(
     staff_client: Callable[[uuid.UUID], APIClient],
     passenger_client: Callable[[uuid.UUID], APIClient],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     past_now = datetime(2026, 1, 5, 11, 0, tzinfo=UTC)
     now = datetime(2026, 12, 7, 11, 0, tzinfo=UTC)
+    monkeypatch.setattr("occupancy.api.views.default_clock", _FixedClock(now))
     staff_id = uuid.uuid4()
     line_id = uuid.uuid4()
     trip_past_id = uuid.uuid4()
