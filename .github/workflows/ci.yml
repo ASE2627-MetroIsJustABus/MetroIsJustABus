@@ -87,6 +87,13 @@ jobs:
           python -m pytest contracts/deployed/tests -o pythonpath=. -o 'markers=req: Requirement traceability' -q
       - name: Verify real interfaces and incompatible candidates
         run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
+      - name: Check disposable DATA-01 reset guards
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
+          python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
+          -o 'markers=req: Requirement traceability' -q
+      - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
+        run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4

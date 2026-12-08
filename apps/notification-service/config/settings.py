@@ -14,6 +14,7 @@ SECRET_KEY = (
     else "notif-test-secret-key-32charslong"
 )
 DEBUG = env.debug
+DATA01_TARGET = env.data01_target
 ALLOWED_HOSTS = env.allowed_hosts
 
 INSTALLED_APPS = [

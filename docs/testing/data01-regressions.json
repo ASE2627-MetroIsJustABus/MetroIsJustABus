@@ -1,0 +1,411 @@
+{
+  "result": "passed",
+  "project": "met116-500de75bc539",
+  "cleanup_exit_code": 0,
+  "deployed_contracts": {
+    "probe_image": "met83/contract-probe:62c8a494a9ea-met116-500de75bc539",
+    "probe_image_id": "sha256:732b5da911dbfcbc299accaeb573ba446d8d934070cf8239f1512db04fe29ea3",
+    "baseline_source_revision": "8aa5302375990cbf66b56aee59431c9c75e8fa36",
+    "expectation_sha256": {
+      "payment-sim.v1.json": "c76527139e570ad72d9ffaf8ecbd033814034ab6c9297e289ed34914d371e17f",
+      "ticket-purchased.v1.schema.json": "f84b08b1e82bcf17f016ddd9241d0517a14d4e3ee39f92b430fb1ed250d0fad1"
+    },
+    "phases": [
+      {
+        "result": "passed",
+        "case": "http",
+        "observations": [
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "f043d75f-3fa5-43a1-b19a-26698d2d5d97",
+              "status": "APPROVED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "17d395da-4c9c-4fad-b8a7-3347025c9ae1",
+              "status": "DECLINED",
+              "reason": "DECLINED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 500,
+            "body": {
+              "error": {
+                "code": "SIMULATED_ERROR"
+              }
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "e2e6ba4a-8e7d-42f8-a6c1-1bd13cadc76f",
+              "status": "APPROVED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 409,
+            "body": {
+              "error": {
+                "code": "IDEMPOTENCY_KEY_REUSED"
+              }
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 400,
+            "body": {
+              "error": {
+                "code": "VALIDATION_ERROR"
+              }
+            }
+          }
+        ],
+        "phase": "baseline",
+        "exit_code": 0,
+        "provider": {
+          "container_id": "dfbf9cf8261eb841e3bf9d1382d6f1544af31453831043d93c1bf6149d2a56cc",
+          "image_id": "sha256:dcf37a4016b805f9d26d2d787cca4217a52d50207e3f23be395beb8b004648f8"
+        }
+      },
+      {
+        "result": "failed",
+        "case": "http",
+        "assertion": "PAYMENT_RESPONSE_CONTRACT: 'paymentId' is a required property",
+        "phase": "incompatible",
+        "exit_code": 2,
+        "provider": {
+          "container_id": "11748c8d8b76a41129dbc8bfa2be715c45a15b7280ee55e3f86c20892f9e610f",
+          "image_id": "sha256:dd5c61ba595e665b08d40466695fa34e9abfd318be266adc2609cf0720a68e58"
+        }
+      },
+      {
+        "result": "passed",
+        "case": "http",
+        "observations": [
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "444f172f-9e5f-4787-8409-52a8f52bb09b",
+              "status": "APPROVED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "48bfcf33-ade0-4c14-af77-26c2c1d68f42",
+              "status": "DECLINED",
+              "reason": "DECLINED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 500,
+            "body": {
+              "error": {
+                "code": "SIMULATED_ERROR"
+              }
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 200,
+            "body": {
+              "paymentId": "55357d98-70f6-4ab6-8e62-69831726d92e",
+              "status": "APPROVED"
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 409,
+            "body": {
+              "error": {
+                "code": "IDEMPOTENCY_KEY_REUSED"
+              }
+            }
+          },
+          {
+            "path": "/api/payment-sim/v1/payments",
+            "status": 400,
+            "body": {
+              "error": {
+                "code": "VALIDATION_ERROR"
+              }
+            }
+          }
+        ],
+        "phase": "restored",
+        "exit_code": 0,
+        "provider": {
+          "container_id": "d7b15a0b6bc5efff3dc4162869dd858ba0d9e99cd30917fc523584606a44f097",
+          "image_id": "sha256:dcf37a4016b805f9d26d2d787cca4217a52d50207e3f23be395beb8b004648f8"
+        }
+      },
+      {
+        "result": "passed",
+        "case": "event",
+        "wire": {
+          "type": "TicketPurchased",
+          "eventId": "0ab35477-08af-5660-b9db-87bfa9dd2c4f",
+          "payload": {
+            "currency": "EUR",
+            "issuedAt": "2026-12-07T17:03:02.861000Z",
+            "ticketId": "884afa96-4306-4eda-b664-5832b1680bbb",
+            "priceCents": 150,
+            "purchaseId": "24d2466e-bcd7-4d69-90a1-ba8aa0714e4a",
+            "passengerId": "54b95f02-80af-4021-ad56-1d5ed6cd55e9",
+            "ticketTypeId": "fe12c252-aec0-44b1-8585-1d44eb2c8d0d"
+          },
+          "version": 1,
+          "producer": "ticketing-service",
+          "occurredAt": "2026-12-07T17:03:02.861000Z",
+          "correlationId": "9395077c-8fa8-413d-be5a-e59a676dad35"
+        },
+        "notification": {
+          "id": "78cf5726-df02-4ae5-888c-bc2d8b53ee37",
+          "eventId": "0ab35477-08af-5660-b9db-87bfa9dd2c4f",
+          "title": "Purchase confirmed",
+          "body": "Your purchase 24d2466e-bcd7-4d69-90a1-ba8aa0714e4a is complete. Ticket 884afa96-4306-4eda-b664-5832b1680bbb has been issued.",
+          "changeType": "TICKET_PURCHASED",
+          "entityType": "TICKET",
+          "entityId": "884afa96-4306-4eda-b664-5832b1680bbb",
+          "read": false,
+          "readAt": null,
+          "createdAt": "2026-12-07T17:03:02.982136Z"
+        },
+        "phase": "baseline",
+        "exit_code": 0,
+        "provider": {
+          "container_id": "e4c9ac511a826f28fa63e5eb37a3b7368505e9d976a2069fd48cb5976ade7e3e",
+          "image_id": "sha256:0e431a1741277aed6df4ac8e2f24d7008d596fa6d49e9003b2a0b33fd749a6f9"
+        },
+        "wire_identity": {
+          "event_id": "0ab35477-08af-5660-b9db-87bfa9dd2c4f",
+          "purchase_id": "24d2466e-bcd7-4d69-90a1-ba8aa0714e4a"
+        }
+      },
+      {
+        "result": "failed",
+        "case": "event",
+        "assertion": "EVENT_CONTRACT: 'passengerId' is a required property",
+        "phase": "incompatible",
+        "exit_code": 2,
+        "provider": {
+          "container_id": "f32098c49f7cba987515d6c5c9da0dcad7e5961ad8d706df7d29d073ea883ad5",
+          "image_id": "sha256:f8133d73c133d6a72f122271c973d521c9e4dd09a870def9b0a392052565ce1b"
+        },
+        "wire_identity": {
+          "event_id": "41892c41-6c65-52af-a34e-ae5198b35ce1",
+          "purchase_id": "592a590b-ffca-4248-92f2-d6037bf76f8d"
+        },
+        "receiver_rejected_without_processing": {
+          "events": 0,
+          "notifications": 0
+        }
+      },
+      {
+        "result": "passed",
+        "case": "event",
+        "wire": {
+          "type": "TicketPurchased",
+          "eventId": "07a3b62c-7460-51da-98a0-c586c42b9d79",
+          "payload": {
+            "currency": "EUR",
+            "issuedAt": "2026-12-07T17:03:39.215192Z",
+            "ticketId": "b6bf9807-43c6-40a0-a534-5862c81552ee",
+            "priceCents": 150,
+            "purchaseId": "47b90ba3-1cf6-4de4-ac99-d264589b8b77",
+            "passengerId": "54b95f02-80af-4021-ad56-1d5ed6cd55e9",
+            "ticketTypeId": "fe12c252-aec0-44b1-8585-1d44eb2c8d0d"
+          },
+          "version": 1,
+          "producer": "ticketing-service",
+          "occurredAt": "2026-12-07T17:03:39.215192Z",
+          "correlationId": "bd268eb5-dc98-4842-ad9e-d7dfd915a4fc"
+        },
+        "notification": {
+          "id": "a5262228-63a2-4f27-ad20-2f7a95f0369a",
+          "eventId": "07a3b62c-7460-51da-98a0-c586c42b9d79",
+          "title": "Purchase confirmed",
+          "body": "Your purchase 47b90ba3-1cf6-4de4-ac99-d264589b8b77 is complete. Ticket b6bf9807-43c6-40a0-a534-5862c81552ee has been issued.",
+          "changeType": "TICKET_PURCHASED",
+          "entityType": "TICKET",
+          "entityId": "b6bf9807-43c6-40a0-a534-5862c81552ee",
+          "read": false,
+          "readAt": null,
+          "createdAt": "2026-12-07T17:03:39.307185Z"
+        },
+        "phase": "restored",
+        "exit_code": 0,
+        "provider": {
+          "container_id": "06fe554c6e4c79dbe1a292b9dac8d07dc7624b3dcb6cca36749904a691e504f1",
+          "image_id": "sha256:0e431a1741277aed6df4ac8e2f24d7008d596fa6d49e9003b2a0b33fd749a6f9"
+        },
+        "wire_identity": {
+          "event_id": "07a3b62c-7460-51da-98a0-c586c42b9d79",
+          "purchase_id": "47b90ba3-1cf6-4de4-ac99-d264589b8b77"
+        }
+      },
+      {
+        "result": "passed",
+        "case": "auth",
+        "observations": [
+          {
+            "interface": "payment",
+            "phase": "authorised",
+            "status": 200,
+            "consumer_outcome": "APPROVED"
+          },
+          {
+            "interface": "payment",
+            "phase": "invalid",
+            "status": 401,
+            "consumer_outcome": "UNCERTAIN"
+          },
+          {
+            "interface": "payment",
+            "phase": "wrong-service-group",
+            "status": 401,
+            "consumer_outcome": "UNCERTAIN"
+          },
+          {
+            "interface": "payment",
+            "phase": "passenger",
+            "status": 401,
+            "consumer_outcome": "UNCERTAIN"
+          },
+          {
+            "interface": "payment",
+            "phase": "staff",
+            "status": 401,
+            "consumer_outcome": "UNCERTAIN"
+          },
+          {
+            "interface": "payment",
+            "phase": "missing",
+            "status": 401,
+            "no_effect": true
+          },
+          {
+            "interface": "payment",
+            "phase": "missing-client-config",
+            "result": "rejected-before-network"
+          },
+          {
+            "interface": "payment",
+            "phase": "restored",
+            "status": 200,
+            "consumer_outcome": "APPROVED"
+          },
+          {
+            "interface": "validator",
+            "phase": "authorised",
+            "status": 200
+          },
+          {
+            "interface": "validator",
+            "phase": "invalid",
+            "status": 401
+          },
+          {
+            "interface": "validator",
+            "phase": "wrong-service-group",
+            "status": 401
+          },
+          {
+            "interface": "validator",
+            "phase": "passenger",
+            "status": 401
+          },
+          {
+            "interface": "validator",
+            "phase": "staff",
+            "status": 401
+          },
+          {
+            "interface": "validator",
+            "phase": "missing",
+            "status": 401
+          },
+          {
+            "interface": "validator",
+            "phase": "restored",
+            "status": 200
+          },
+          {
+            "interface": "amqp",
+            "phase": "authorised",
+            "result": "connected"
+          },
+          {
+            "interface": "amqp",
+            "phase": "invalid",
+            "result": "authentication-rejected"
+          },
+          {
+            "interface": "amqp",
+            "phase": "unauthorised-vhost",
+            "result": "vhost-access-rejected"
+          },
+          {
+            "interface": "amqp",
+            "phase": "restored",
+            "result": "connected"
+          }
+        ],
+        "phase": "service-authentication",
+        "exit_code": 0,
+        "provider": {
+          "container_id": "06fe554c6e4c79dbe1a292b9dac8d07dc7624b3dcb6cca36749904a691e504f1",
+          "image_id": "sha256:0e431a1741277aed6df4ac8e2f24d7008d596fa6d49e9003b2a0b33fd749a6f9"
+        }
+      }
+    ],
+    "candidates": [
+      {
+        "case": "http",
+        "image": "met83/payment:62c8a494a9ea-met116-500de75bc539-incompatible-http",
+        "overlay": {
+          "file": "simulators/payment-sim/payments/services.py",
+          "before_sha256": "25c903d536aba341575ea6c639ef8e60ea50e27ab8a8261bd4df3334782f5b94",
+          "after_sha256": "f1a8ce7415b439593ef6fbbf5652743362894ab4b2a5ca134d327686c8c926d0",
+          "change": "remove paymentId"
+        }
+      },
+      {
+        "case": "event",
+        "image": "met83/ticketing:62c8a494a9ea-met116-500de75bc539-incompatible-event",
+        "overlay": {
+          "file": "apps/ticketing-service/purchases/services.py",
+          "before_sha256": "ce44894a07ee0a91fb8fe83ec9f44fb20c331137735ba4a79ab2b0eaa1a261b7",
+          "after_sha256": "eb9e0cca7c2564050a26acdc2536dd028afe4f00eef5df7cbcecec549274e1ed",
+          "change": "remove passengerId"
+        }
+      }
+    ],
+    "result": "passed"
+  },
+  "service_auth_ticketing_ci_suite": {
+    "exit_code": 0,
+    "output": "============================= test session starts ==============================\nplatform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0\ndjango: version: 5.2.19, settings: config.settings (from option)\nrootdir: /opt/test-repo/apps/ticketing-service\nconfigfile: pytest.ini\nplugins: django-4.14.0, anyio-4.16.0\ncollected 192 items\n\noutbox/tests/test_outbox_publisher.py .......                            [  3%]\npurchases/tests/test_purchase_api.py ...........                         [  9%]\npurchases/tests/test_purchase_isolation.py .                             [  9%]\nticket_types/tests/test_catalogue.py ..                                  [ 10%]\nticket_types/tests/test_staff_ticket_types.py ...                        [ 12%]\ntickets/tests/test_e2e_auth_isolation.py .                               [ 13%]\ntickets/tests/test_failed_validation_audit.py ..                         [ 14%]\ntickets/tests/test_preserved_terms.py ...                                [ 15%]\ntickets/tests/test_service_auth.py ........                              [ 19%]\ntickets/tests/test_ticket_api.py ...........                             [ 25%]\ntickets/tests/test_ticket_isolation.py ..                                [ 26%]\ntickets/tests/test_ticket_lifecycle.py ....                              [ 28%]\ntickets/tests/test_validation_activity_filters.py ..                     [ 29%]\ntickets/tests/test_validation_api.py ................................... [ 47%]\n.                                                                        [ 48%]\noutbox/tests/test_outbox_publisher.py .                                  [ 48%]\noutbox/tests/test_outbox_rabbitmq.py .                                   [ 49%]\npurchases/tests/test_purchase_api.py .                                   [ 50%]\ntickets/tests/test_validation_api.py ...                                 [ 51%]\ncommon/tests/test_correlation.py .....                                   [ 54%]\ncommon/tests/test_permissions.py ......                                  [ 57%]\ncommon/tests/test_service_http_auth.py ............                      [ 63%]\noutbox/tests/test_outbox_publisher.py .                                  [ 64%]\noutbox/tests/test_service_auth.py ...                                    [ 65%]\npurchases/tests/test_payment_client.py ...                               [ 67%]\nticket_types/tests/test_staff_ticket_types.py ..............             [ 74%]\ntickets/tests/test_preserved_terms.py ...                                [ 76%]\ntickets/tests/test_ticket_lifecycle.py ......................            [ 87%]\ntickets/tests/test_ticket_validity.py ........................           [100%]\n\n=============================== warnings summary ===============================\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\n  /opt/test-repo/apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py:51: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/\n    connection = pika.BlockingConnection(\n\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\n  /opt/test-repo/apps/ticketing-service/outbox/publisher.py:115: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/\n    self.connection = pika.BlockingConnection(parameters)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n======================= 192 passed, 3 warnings in 10.92s ======================="
+  },
+  "browser_exit_code": 0,
+  "service_auth_broker_permissions": "user\tconfigure\twrite\tread\ndemo\t.*\t.*\t.*",
+  "command": "uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence <temporary-directory>/evidence.json",
+  "exit_code": 0,
+  "browser": {
+    "result": "passed",
+    "signed_out": true,
+    "persistent_storage_empty": true,
+    "page_errors": []
+  }
+}

@@ -12,3 +12,8 @@ urlpatterns = [
     path("api/ticketing/v1/", include("tickets.api.urls")),
     path("api/ticketing/v1/schema", SpectacularAPIView.as_view(), name="schema"),
 ]
+
+handler400 = "common.errors.bad_request_view"
+handler403 = "common.errors.permission_denied_view"
+handler404 = "common.errors.not_found_view"
+handler500 = "common.errors.server_error_view"
