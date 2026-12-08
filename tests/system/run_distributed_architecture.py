@@ -89,7 +89,9 @@ def demonstrate(evidence_path: Path, *, verify_independence: bool = False) -> No
                 )
             return result.stdout.strip()
 
-        compose = ("docker", "compose", "--project-name", run_id, "--file", str(COMPOSE))
+        empty_env = scratch_path / "compose-empty"
+        empty_env.write_bytes(b"")
+        compose = ("docker", "compose", "--env-file", str(empty_env), "--project-name", run_id, "--file", str(COMPOSE))
 
         def dc(*args: str, **kwargs: Any) -> str:
             return command(*compose, *args, **kwargs)
@@ -304,9 +306,74 @@ def demonstrate(evidence_path: Path, *, verify_independence: bool = False) -> No
                     "NFR-002: independently building/recreating ticketing; recording web/core identities...", flush=True
                 )
                 dc("build", "ticketing-api", timeout=900)
-                dc("up", "-d", "--no-deps", "--force-recreate", "ticketing-api")
-                # A recreated container receives a fresh ephemeral loopback port.
-                urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+
+                def network_ip(service: str) -> str:
+                    return command(
+                        "docker",
+                        "inspect",
+                        "--format",
+                        "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                        dc("ps", "-q", service),
+                    )
+
+                urls["web"] = "http://" + dc("port", "web", "8080")
+                require(
+                    http("web", "/api/ticketing/v1/ticket-types?limit=1")[0] == 200, "Initial web proxy call failed"
+                )
+                old_ip = network_ip("ticketing-api")
+                dc("rm", "--stop", "--force", "ticketing-api")
+                # Explicitly reserve the released address; do not rely on IPAM allocation order.
+                # The labels make this owned placeholder an orphan that `down` also removes.
+                placeholder = command(
+                    "docker", "run", "-d", "--network", f"{run_id}_default", "--ip", old_ip,
+                    "--label", f"com.docker.compose.project={run_id}",
+                    "--label", "com.docker.compose.service=ip-placeholder",
+                    "alpine:3", "sleep", "900",
+                )  # fmt: skip
+                try:
+                    placeholder_ip = command(
+                        "docker", "inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                        placeholder,
+                    )  # fmt: skip
+                    require(placeholder_ip == old_ip, "Placeholder did not reserve the old ticketing IP")
+                    dc("up", "-d", "--no-deps", "ticketing-api")
+                    new_ip = network_ip("ticketing-api")
+                    require(new_ip != old_ip, f"Ticketing API kept its address {old_ip}; the IP-change test is void")
+                    # A recreated container receives a fresh ephemeral loopback port.
+                    urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+                    urls["web"] = "http://" + dc("port", "web", "8080")
+                    poll(
+                        lambda: http("ticketing-api", "/health/ready")[0] == 200, "Recreated ticketing API is not ready"
+                    )
+                    # Through the unchanged web container (no nginx reload): nginx must resolve the new address.
+                    web_attempts: list[str] = []
+
+                    def through_web() -> bool:
+                        try:
+                            status, body = http("web", "/api/ticketing/v1/ticket-types?limit=1")
+                            ok = status == 200 and any(row["id"] == type_id for row in body["results"])
+                        except (URLError, TimeoutError, OSError) as exc:
+                            web_attempts.append(type(exc).__name__ + ": " + str(exc)[:120])
+                            return False
+                        return ok
+
+                    started = time.monotonic()
+                    reached = False
+                    try:
+                        poll(through_web, "Web proxy did not reach the recreated ticketing API", timeout=30)
+                        reached = True
+                    finally:
+                        evidence["upstream_address_change"] = {
+                            "old_ip": old_ip,
+                            "placeholder_ip": placeholder_ip,
+                            "new_ip": new_ip,
+                            "web_call_succeeded": reached,
+                            "web_wait_s": round(time.monotonic() - started, 1),
+                            "failed_attempts_through_web": len(web_attempts),
+                            "last_failure": web_attempts[-1] if web_attempts else None,
+                        }
+                finally:
+                    command("docker", "rm", "-f", placeholder)
                 poll(lambda: http("ticketing-api", "/health/ready")[0] == 200, "Recreated ticketing API is not ready")
                 status, catalogue = http("ticketing-api", "/api/ticketing/v1/ticket-types")
                 require(

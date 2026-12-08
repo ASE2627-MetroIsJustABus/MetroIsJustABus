@@ -12,16 +12,15 @@ platform is introduced. Human review and shared-dev execution are not claimed.
 
 ## Baseline and scope
 
-After fetching origin on 2026-12-07, `origin/main` remained `49fc74e` and lacked
-MET-83. Branch `codex/MET-84-component-boundaries` therefore starts from
-`origin/feat/MET-83-distributed-architecture` (`ab5f37e`), which includes
-MET-30 (`b728740`, `cbfceda`) and MET-137 migrations (`40bf23f`). Those dependency
-commits remain unmerged into main; no merge or cherry-pick was performed.
+MET-83 is merged into `origin/main` through PR #51 (`0ed7b7c`). Its web,
+core, ticketing and notification implementation is the established predecessor,
+not an unmerged dependency awaiting integration. The historical initial artifact
+retains its original `ab5f37e` source identity; this does not describe current main.
 
-The original checkout had an unrelated untracked file. It was left unread and
-untouched; this work uses the isolated worktree
-`.worktrees/MET-84-component-boundaries`. No staging, commit, push, PR or issue
-status change was performed.
+This review is performed on `codex/MET-84-component-boundaries` in the existing
+`.worktrees/MET-84-component-boundaries` checkout. The pre-existing runner draft
+and old-nginx failure artifact are preserved. No branch switch, staging, commit,
+push or PR/issue state update is performed by this review fix.
 
 The supplied acceptance criteria are environment-neutral. The real local
 container deployment is evidence for NFR-002; it is not evidence that shared
@@ -88,10 +87,13 @@ The additional NFR-002 checks occur **before** the browser purchase flow:
    `GET /api/core/v1/lines`, verifying a real main-domain capability beyond auth.
 2. Record web, core API/database and ticketing API/database container IDs,
    image identities, PIDs and running state.
-3. Execute only `docker compose ... build ticketing-api`, followed by
-   `docker compose ... up -d --no-deps --force-recreate ticketing-api`.
+3. Build only ticketing, warm the catalogue request through web, remove its API
+   container and explicitly reserve the old IP with a labelled throw-away container.
+   Recreate ticketing and assert the placeholder holds the old IP and the API
+   has a different IP. The placeholder is removed in `finally`.
 4. Verify the ticketing API container ID changed, readiness returns 200, and
-   its existing catalogue is served. Verify web/core container and image
+   its existing catalogue is served through the unchanged web proxy, including
+   the original request URI/query string. No nginx reload occurs. Verify web/core container and image
    identities remained unchanged; both observed databases remain untouched too.
 5. Run the existing real browser purchase → payment → outbox → RabbitMQ →
    notification → displayed inbox flow after that deployment operation.
@@ -153,7 +155,7 @@ Before/after identities (full hashes and actual images are in JSON):
 | Core database | `573dbdd5f6b9` | `573dbdd5f6b9` | Unchanged |
 | Ticketing database | `8cc7ba71320d` | `8cc7ba71320d` | Unchanged |
 
-No new business-code gap or failed application check was found. The execution
+In the original run, no business-code gap or failed application check was found. The execution
 session expired before its final wrapper status could be retrieved; the
 completed artifact records `result=passed`, all scoped check commands above,
 browser exit 0 and cleanup exit 0. This distinction is retained rather than
@@ -161,7 +163,7 @@ inventing a recovered wrapper status. Docker was stopped when work resumed,
 so cleanup is evidenced by the recorded successful cleanup, not a fresh live
 daemon query. Neither limitation is represented as a passing extra check.
 
-Only the verifier/docs changed, so unrelated backend suites were not repeated.
+The original verification changed only the verifier/docs, so unrelated backend suites were not repeated.
 The real unchanged web/core/ticketing/payment/notification implementations were
 exercised together; builds may reuse Docker's cache. Historical MET-83 lint or
 regression counts are not reported as fresh MET-84 checks.
@@ -179,19 +181,86 @@ not copies of the predecessor's results.
 
 | Actual acceptance criterion | Implementation/check | Result / limitation |
 |---|---|---|
-| Deployment includes passenger web, core and independently deployable supporting services | Required-role table; actual core domain API; targeted ticketing build/recreation followed by browser flow | Satisfied in the real local deployment; web/core remained unchanged |
+| Deployment includes passenger web, core and independently deployable supporting services | Required-role table; actual core domain API; targeted ticketing IP change with runtime DNS re-resolution, then browser flow | Verified after the resolver fix: old IP reserved; replacement IP changed; catalogue through unchanged web succeeded without nginx reload (review artifact below) |
 | Notification has its own application boundary and documented interfaces/responsibilities | Independent notification image/roles, production consumer, own storage, inbox API/UI; source review above | Satisfied: actual event produced the persisted and displayed confirmation; no SMTP claim |
 | Identify required roles in deployment evidence without demanding seven products | Explicit application-to-image/container mapping and real interactions | Satisfied: JSON identifies the required applications and their separate runtime units; no seven-product assertion |
 
 ## Limitations and closure
 
-Shared dev/prod was not accessed or changed. MET-147 retains broker/worker/web
-ingress/secrets rollout and shared-environment operational verification.
+Shared dev/prod was not accessed or changed. `deploy/stack/dev.yml` does not include the web application yet (MET-147),
+so this web-path verification is local-stack only. MET-147 retains shared web
+ingress/secrets rollout and operational verification.
 Core/ticketing/payment/notification inherit some mutable base tags or unlocked
 dependencies, so actual tested images and source hashes are recorded. Supporting
 deployment is a targeted local recreation, not a production rolling-update/HA
 guarantee. Remaining product features and broad pipeline work are outside NFR-002.
 
 **Conclusion: MET-84 is ready for human review/closure against the supplied
-acceptance criteria.** Human review itself is not claimed. Branch dependency
-integration remains necessary before merge; no issue status was changed.
+acceptance criteria.** Human review itself is not claimed. MET-83 is already merged in PR #51; predecessor integration is not a remaining
+blocker. No issue status was changed.
+
+## PR #54 review fix (2026-12-08)
+
+The three API locations now use a variable in `proxy_pass` and a runtime resolver
+with `valid=10s ipv6=off`. The pinned nginx-unprivileged image's local-resolver
+entrypoint reads the container platform's resolv.conf; Dockerfile enables
+`NGINX_ENTRYPOINT_LOCAL_RESOLVERS` and copies nginx.conf as
+`/etc/nginx/templates/default.conf.template`. Envsubst is restricted to
+NGINX_LOCAL_RESOLVERS, leaving nginx `$upstream` and `$uri` intact. The upstream
+variable contains only scheme/host/port, so the original request URI is retained.
+No fixed Docker DNS address is embedded. The mechanism accommodates Docker,
+Swarm and podman resolver addresses; only Docker was executed locally.
+
+The existing IP-test draft was strengthened to reserve the old address explicitly
+with `docker run --ip`, verify a genuinely different replacement IP and query the
+expected catalogue through web without reloading nginx. An empty generated
+Compose env-file prevents accidental checkout dotenv loading. The first new-config
+run exposed a missing web URL in the added warm-up, before recreation; that harness
+initialization was corrected. Its failed artifact is retained. The corrected run
+is [nfr-002-review-fixed-verified.json](nfr-002-review-fixed-verified.json).
+
+Before narrowing the scanner, built-in Gitleaks 8.30.1 reported 55 findings across
+the two existing JSON artifacts: 54 file-path SHA-256 manifest values and one
+public `idempotency_key` UUID. The new exception uses `regexTarget = "line"`,
+ANDs JSON path scope with exact key/value syntax, and targets only generic-api-key.
+Targeted rules prevent global path skipping of entire evidence files. Both an
+otherwise identical 64-hex value and UUID under other keys were still detected
+in a temporary nested evidence JSON; that planted file was removed. All default
+rules remain enabled. No value-only or blanket evidence exception remains.
+
+The first light-gate attempt passed lint, contracts, trailers and Gitleaks but
+failed Ruff formatting of the modified runner. Only that Python file was formatted.
+Corrected runtime command (exit 0):
+
+```powershell
+uv run tests/system/run_distributed_architecture.py --verify-independence --evidence docs/testing/nfr-002-review-fixed-verified.json
+```
+
+Observed old ticketing IP `172.18.0.9`, reserved by the placeholder; replacement
+IP `172.18.0.12`. Web catalogue query (including `?limit=1`) succeeded in
+0.0 seconds without nginx reload; web/core identity checks passed.
+Browser exit 0; real payment, relay, consumer and in-app notification checks passed.
+Cleanup exit 0. [Actual screenshot](nfr-002-review-fixed-verified.png).
+
+The inherited [old-nginx artifact](nfr-002-local-attempt-2-old-nginx.json) records
+HTTP 502 after a real address change. It was preserved; this review did not rerun
+that old-config case. The new-config harness's initial URL error is recorded in
+[nfr-002-review-fixed.json](nfr-002-review-fixed.json), not hidden.
+
+AI evidence contains separate retroactive rows for the original Codex verification
+(`5c0e241`) and the Claude scanner task (`e55d976`), plus the live review-fix row.
+These are distinct agent tasks identified in this PR's commit history; unknown
+human effort, review or rework counts are not estimated.
+
+Final light-gate command: `bash <scratchpad>/ci-check.sh` (the unchanged script
+from `git show origin/ci-local-check:scripts/ci-check.sh`, Git Bash on Windows,
+GITLEAKS set to the checksum-verified 8.30.1 executable). **Exit 0** on attempt 2:
+Ruff check PASS; Ruff format PASS; contracts PASS; commit trailers PASS (2 commits);
+Gitleaks history and uncommitted-files PASS (no findings). No gates were skipped.
+The existing gate selects no backend suite for these web/verifier/docs changes;
+the actual Dockerfile web lint/build and Chromium flow ran in the system check.
+
+Fresh cleanup audit found no containers, networks or volumes for all four project
+labels present in the NFR-002 artifacts. No shared resources were removed.
+No contract files changed. The PR description is drafted outside the repository
+in the review scratchpad; it has not been submitted to GitHub.

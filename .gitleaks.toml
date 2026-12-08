@@ -1,20 +1,15 @@
-# gitleaks configuration (read automatically by the secret-scan CI job).
-# Keeps every default rule; only narrows one known false positive.
-
+# Keep all built-in rules. Scope evidence exceptions to the generic detector,
+# not global path skipping, so other values in the same file remain scanned.
 [extend]
 useDefault = true
 
-# Test evidence under docs/testing records SHA-256 digests of source files, e.g.
-# "apps/core-backend/accounts/tokens.py": "<64 hex chars>", and request UUIDs, e.g.
-# "idempotency_key": "<uuid>". The generic-api-key rule reads the field name as a key
-# name and the value as a secret. Value pattern AND path must both match, so a real
-# token in the same evidence files is still reported.
 [[allowlists]]
-description = "SHA-256 digests and UUIDs in test evidence are not secrets"
+description = "File-path SHA-256 manifests and public request IDs in test evidence"
+targetRules = ["generic-api-key"]
 condition = "AND"
-regexTarget = "secret"
+regexTarget = "line"
+paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
 regexes = [
-  '''^[a-f0-9]{64}$''',
-  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+  '''^\s*"(?:(?:apps|simulators|packages|contracts|tests)[/\\][^"\r\n]+|\.dockerignore)":\s*"[a-f0-9]{64}"[,]?\s*$''',
+  '''^\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"[,]?\s*$''',
 ]
-paths = ['''^docs/testing/.*\.json$''']
