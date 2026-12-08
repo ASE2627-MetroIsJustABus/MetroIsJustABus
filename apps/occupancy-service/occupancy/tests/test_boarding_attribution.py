@@ -581,6 +581,9 @@ def test_schedule_changed_event_ingests_updated_line_schedule_from_core() -> Non
     assert OccupancyEstimate.objects.get(trip_id=trip_id).estimated_boardings == Decimal("1.0000")
 
 
+# Use transaction=True because _process_delivery() calls close_old_connections(), which closes
+# Django's outer non-autocommit TestCase transaction connection on PostgreSQL.
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.req("FR-051")
 @pytest.mark.req("NFR-016")
 def test_consumer_routes_transient_failures_through_bounded_retries_then_dlq_and_supports_continuous_role(
