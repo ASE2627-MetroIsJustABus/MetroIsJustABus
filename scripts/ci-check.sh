@@ -6,11 +6,12 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, contracts, commit trailers, gitleaks, security (bandit + Trivy), makemigrations --check
-# (ticketing) and the pytest command of each changed component. A gate whose tool is missing is SKIPPED,
-# and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result. Every component runs in its own process with a clean
-# environment (only OS variables plus that CI job's env block), so nothing leaks between components.
-# ticketing-service runs on a throw-away postgres:17 container, like CI. Secrets are dummy values,
+# Gates: ruff, contracts, deployed-contract unit guards, commit trailers, gitleaks, security (bandit + Trivy),
+# makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
+# missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
+# Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
+# so nothing leaks between components. ticketing-service runs on a throw-away postgres:17 container and
+# occupancy-service runs on throw-away postgres:17 and rabbitmq:4 containers, like CI. Secrets are dummy values,
 # generated per run in a temp folder and deleted at the end. Keep commands in sync with ci.yml.
 set -uo pipefail
 
@@ -24,7 +25,7 @@ while [ $# -gt 0 ]; do
     --all) ALL=1 ;;
     --allow-skip) ALLOW_SKIP=1 ;;
     --base) BASE="$2"; shift ;;
-    -h|--help) sed -n 2,16p "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set /{/^set /d;p;}' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -35,13 +36,16 @@ FAILED=0
 SKIPPED=()
 WORK="$(mktemp -d)"
 PG_CONTAINER=""
+RMQ_CONTAINER=""
 # Projects without a committed uv.lock get one from `uv run` (as in CI); remove those afterwards.
 NEW_LOCKS=()
-for d in packages/metro_common simulators/disruption-sim simulators/payment-sim apps/core-backend   apps/notification-service apps/ticketing-service; do
+for d in packages/metro_common simulators/disruption-sim simulators/payment-sim apps/core-backend \
+  apps/notification-service apps/occupancy-service apps/ticketing-service; do
   [ -f "$d/uv.lock" ] || NEW_LOCKS+=("$d/uv.lock")
 done
 cleanup() {
   [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1
+  [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1
   [ "${#NEW_LOCKS[@]}" -gt 0 ] && rm -f "${NEW_LOCKS[@]}"
   rm -rf "$WORK"
 }
@@ -89,10 +93,13 @@ gate "lint: ruff format --check" uvx ruff format --check .
 contracts() {
   uv sync -q --locked --project packages/metro_common --group contracts &&
   uv sync -q --locked --project apps/ticketing-service --group contracts &&
+  uv sync -q --locked --project apps/occupancy-service --group contracts &&
   uv sync -q --locked --project simulators/payment-sim &&
   uv run -q --locked --project packages/metro_common python contracts/generate_events.py --check &&
+  uv run -q --locked --project packages/metro_common python contracts/generate_events.py --event ticket-validated --check &&
   uv run -q --locked --project packages/metro_common python contracts/generate_events.py --asyncapi --check &&
   uv run -q --locked --project apps/ticketing-service python contracts/generate_openapi.py --check &&
+  uv run -q --locked --project apps/occupancy-service python contracts/generate_openapi.py --service occupancy --check &&
   uv run -q --locked --project simulators/payment-sim python contracts/generate_openapi.py --service payment-sim --check &&
   uv run -q --locked --project packages/metro_common --group contracts python contracts/validate_events.py &&
   uv run -q --locked --project apps/ticketing-service --group contracts python contracts/check_payment_contract.py &&
@@ -100,6 +107,15 @@ contracts() {
   uv run -q --locked --project packages/metro_common --group contracts python contracts/validate_asyncapi.py
 }
 gate "contracts (NFR-006)" clean_env bash -c "$(declare -f contracts); contracts"
+
+if changed "^contracts/|^tests/system/|$SHARED"; then
+  gate "deployed-contracts: assertion guards" clean_env uv run --no-project --python 3.13 --with pytest \
+    --with 'jsonschema[format]>=4.23,<5' python -m pytest contracts/deployed/tests -o pythonpath=. \
+    -o 'markers=req: Requirement traceability' -q
+  gate "deployed-contracts: DATA-01 guards" clean_env uv run --no-project --python 3.13 --with pytest \
+    --with cryptography --with 'jsonschema[format]>=4.23,<5' python -m pytest tests/system/tests/test_data01_safety.py \
+    -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
+fi
 
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
@@ -167,7 +183,14 @@ echo "ci-only-not-a-secret-key" > "$SECRETS/secret_key"
 echo "ci-only-password" > "$SECRETS/db_password"
 echo "ci-only-service-token" > "$SECRETS/payment_sim_token"
 echo "ci-only-service-token" > "$SECRETS/service_token"
+echo "guest" > "$SECRETS/rabbitmq_password"
 S="$(native "$SECRETS")"
+
+ensure_jwt_keys() {
+  [ -f "$SECRETS/jwt_public.pem" ] && return 0
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$SECRETS/jwt_private.pem" 2>/dev/null &&
+  openssl pkey -in "$SECRETS/jwt_private.pem" -pubout -out "$SECRETS/jwt_public.pem"
+}
 
 run_in() { local dir="$1"; shift; (cd "$dir" && clean_env "$@"); }
 
@@ -194,22 +217,36 @@ if changed "^apps/notification-service/|$SHARED"; then
 fi
 
 start_postgres() {
-  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; ticketing needs PostgreSQL 17 like CI." >&2; return 1; }
-  PG_CONTAINER="ci-check-pg-$$"
-  docker run -d --rm --name "$PG_CONTAINER" -e POSTGRES_DB=ticketing -e POSTGRES_USER=ticketing \
+  local db="$1" user="$2"
+  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; $db needs PostgreSQL 17 like CI." >&2; return 1; }
+  PG_CONTAINER="ci-check-pg-$db-$$"
+  docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --rm --name "$PG_CONTAINER" -e POSTGRES_DB="$db" -e POSTGRES_USER="$user" \
     -e POSTGRES_PASSWORD=ci-only-password -p 127.0.0.1::5432 postgres:17 >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
-    docker exec "$PG_CONTAINER" pg_isready -q -U ticketing -h 127.0.0.1 >/dev/null 2>&1 && break
+    docker exec "$PG_CONTAINER" pg_isready -q -U "$user" -h 127.0.0.1 >/dev/null 2>&1 && break
     sleep 1
   done
   PG_PORT="$(docker port "$PG_CONTAINER" 5432/tcp | head -1 | sed 's/.*://')"
   [ -n "$PG_PORT" ]
 }
+start_rabbitmq() {
+  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; occupancy needs RabbitMQ 4 like CI." >&2; return 1; }
+  RMQ_CONTAINER="ci-check-rmq-$$"
+  docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --rm --name "$RMQ_CONTAINER" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
+  local i
+  for i in $(seq 1 60); do
+    docker exec "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  RMQ_PORT="$(docker port "$RMQ_CONTAINER" 5672/tcp | head -1 | sed 's/.*://')"
+  [ -n "$RMQ_PORT" ]
+}
 if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
   echo; echo "=== tests: ticketing-service (starting postgres:17)"
-  if start_postgres && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$SECRETS/jwt_private.pem" 2>/dev/null &&
-     openssl pkey -in "$SECRETS/jwt_private.pem" -pubout -out "$SECRETS/jwt_public.pem"; then
+  if start_postgres ticketing ticketing && ensure_jwt_keys; then
     TICKETING_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
       ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"
       POSTGRES_DB=ticketing POSTGRES_USER=ticketing POSTGRES_PASSWORD_FILE="$S/db_password"
@@ -222,6 +259,27 @@ if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
   else
     record "tests: ticketing-service" FAIL 0
   fi
+  [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+  PG_CONTAINER=""
+fi
+if changed "^apps/occupancy-service/|^contracts/|$SHARED"; then
+  echo; echo "=== tests: occupancy-service (starting postgres:17 + rabbitmq:4)"
+  if start_postgres occupancy occupancy && start_rabbitmq && ensure_jwt_keys; then
+    OCCUPANCY_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
+      ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"
+      POSTGRES_DB=occupancy POSTGRES_USER=occupancy POSTGRES_PASSWORD_FILE="$S/db_password"
+      JWT_PUBLIC_KEY_FILE="$S/jwt_public.pem" RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="$RMQ_PORT"
+      RABBITMQ_PASSWORD_FILE="$S/rabbitmq_password")
+    gate "occupancy: makemigrations --check" run_in apps/occupancy-service "${OCCUPANCY_ENV[@]}" \
+      uv run --locked --group dev python manage.py makemigrations --check --dry-run
+    gate "tests: occupancy-service" run_in apps/occupancy-service "${OCCUPANCY_ENV[@]}" \
+      uv run --locked --group dev pytest -q --no-migrations -m "not system"
+  else
+    record "tests: occupancy-service" FAIL 0
+  fi
+  [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+  [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
+  PG_CONTAINER=""; RMQ_CONTAINER=""
 fi
 
 # ---------- summary ----------
@@ -234,4 +292,4 @@ if [ "${#SKIPPED[@]}" -gt 0 ]; then
   echo "Install the missing tools, or rerun with --allow-skip to accept a partial result."
   exit 1
 fi
-echo "All gates passed. Build-image and deploy run only in GitHub CI."
+echo "All gates passed. Full-stack Compose deployed-contracts, build-image and deploy run only in GitHub CI."

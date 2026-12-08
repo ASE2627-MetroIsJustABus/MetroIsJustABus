@@ -21,11 +21,15 @@ spec -> tests -> code -> review.
 
 ## Commands (taken from `.github/workflows/ci.yml`)
 Before handing work over, run the CI gates locally: `bash scripts/ci-check.sh` (add `--all` for every component).
-It runs ruff, the contracts job, commit trailers, gitleaks, the security job (bandit, Trivy), `makemigrations --check`
-and the tests of each changed component in a clean environment (ticketing on a throw-away PostgreSQL 17 container,
-like CI). All gates must pass. It does not run image builds or deployment. Needs uv, Docker (ticketing; Trivy
-fallback) and gitleaks 8.30.1 (`GITLEAKS`) / Trivy 0.77.0 (`TRIVY`) on PATH. A missing scanner is reported as
-SKIP and fails the run unless `--allow-skip` is given. The table below is what it runs for tests.
+It runs ruff, the contracts job, the fast `deployed-contracts` pytest guards (`contracts/deployed/tests`,
+`tests/system/tests/test_data01_safety.py`), commit trailers, gitleaks, the security job (bandit, Trivy),
+`makemigrations --check` and the tests of each changed component in a clean environment (`ticketing-service` on a
+throw-away PostgreSQL 17 container and `occupancy-service` on throw-away PostgreSQL 17 and RabbitMQ 4 containers,
+like CI). All gates must pass. It does not run the full-stack Docker Compose system checks in `deployed-contracts`
+(`run_distributed_architecture.py`, `run_data01.py`), image builds, or deployment (those run in GitHub CI). Needs uv,
+Docker (`ticketing-service`, `occupancy-service`, Trivy fallback) and gitleaks 8.30.1 (`GITLEAKS`) / Trivy 0.77.0
+(`TRIVY`) on PATH. A missing scanner is reported as SKIP and fails the run unless `--allow-skip` is given. The table
+below is what it runs for tests.
 
 Lint, from the repository root: `uvx ruff check .` and `uvx ruff format --check .`
 
@@ -38,8 +42,9 @@ Tests, run inside the component folder:
 | ticketing-service | `apps/ticketing-service` | `uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m "not system"` |
 | core-backend | `apps/core-backend` | `uv run --group dev pytest -m "not integration and not system"` |
 | notification-service | `apps/notification-service` | `uv run --group dev pytest -m "not integration and not system"` |
+| occupancy-service | `apps/occupancy-service` | `uv run --locked --group dev pytest --no-migrations -m "not system"` |
 
-payment-sim and ticketing-service need the environment variables and throw-away secret files set up in their CI jobs; ticketing-service also needs PostgreSQL. Contract drift and validation commands: see the `contracts` job (`uv sync --locked --project <dir> --group contracts`, then `contracts/*.py --check`).
+payment-sim, ticketing-service and occupancy-service need the environment variables and throw-away secret files set up in their CI jobs; ticketing-service also needs PostgreSQL, and occupancy-service needs PostgreSQL and RabbitMQ. Contract drift and validation commands: see the `contracts` job (`uv sync --locked --project <dir> --group contracts`, then `contracts/*.py --check`).
 
 ## Hard rules
 - Never read, print or edit `.env` files, `*.env`, secret files or anything under a `secrets` path.
