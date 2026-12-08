@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
 from unittest.mock import MagicMock, Mock
@@ -8,13 +8,16 @@ from unittest.mock import MagicMock, Mock
 import httpx
 import pytest
 from django.core.management import call_command
+from django.db import OperationalError, close_old_connections, connection
 
 from common.http import ServiceHttpClient
 from occupancy import services
 from occupancy.clients import CoreScheduleClient
+from occupancy.events import consumer as consumer_module
 from occupancy.events.consumer import OccupancyEventConsumer
 from occupancy.events.handler import handle_event_message
 from occupancy.models import (
+    BoardingAttribution,
     BoardingObservation,
     HistoricalDemandWeight,
     InboxEvent,
@@ -38,6 +41,7 @@ class _FixedClock:
 
 def _register_trip(
     *,
+    trip_id: uuid.UUID | None = None,
     line_id: uuid.UUID,
     line_code: str,
     stop_id: uuid.UUID,
@@ -48,14 +52,15 @@ def _register_trip(
     route_pattern_id: uuid.UUID | None = None,
     version: int = 2,
 ) -> uuid.UUID:
-    trip_id = uuid.uuid4()
+    resolved_trip_id = trip_id or uuid.uuid4()
+    service_date = departure_at.date()
     services.sync_trip_projection(
         services.TripProjectionInput(
-            trip_id=trip_id,
+            trip_id=resolved_trip_id,
             line_id=line_id,
             line_code=line_code,
             route_pattern_id=route_pattern_id,
-            service_date=departure_at.date(),
+            service_date=service_date,
             public_identifier=f"{line_code}-{departure_at.strftime('%H%M')}",
             operational_status=operational_status,
             version=version,
@@ -70,9 +75,14 @@ def _register_trip(
         ),
         clock=_FixedClock(now),
     )
-    TripCapacity.objects.create(trip_id=trip_id, capacity=capacity, source=TripCapacity.Source.TRIP_OVERRIDE)
-    services.recalculate_trip_occupancy_estimate(trip_id, clock=_FixedClock(now))
-    return trip_id
+    TripCapacity.objects.create(
+        trip_id=resolved_trip_id,
+        service_date=service_date,
+        capacity=capacity,
+        source=TripCapacity.Source.TRIP_OVERRIDE,
+    )
+    services.recalculate_trip_occupancy_estimate(resolved_trip_id, service_date, clock=_FixedClock(now))
+    return resolved_trip_id
 
 
 @pytest.mark.req("FR-051")
@@ -674,3 +684,147 @@ def test_consumer_routes_transient_failures_through_bounded_retries_then_dlq_and
     call_command("consume_occupancy_events")
     fake_consumer.start_consuming.assert_called_once_with()
     fake_consumer.close.assert_called_once_with()
+
+
+@pytest.mark.req("FR-050")
+@pytest.mark.req("FR-051")
+def test_recurring_trip_id_across_service_days_isolates_attributions_and_estimates() -> None:
+    recurring_trip_id = uuid.uuid4()
+    line_id = uuid.uuid4()
+    stop_id = uuid.uuid4()
+
+    for day_offset in range(5):
+        service_day = date(2026, 12, 7) + timedelta(days=day_offset)
+        departure_at = datetime(service_day.year, service_day.month, service_day.day, 9, 30, tzinfo=UTC)
+        now = departure_at - timedelta(minutes=30)
+        _register_trip(
+            trip_id=recurring_trip_id,
+            line_id=line_id,
+            line_code="LR",
+            stop_id=stop_id,
+            departure_at=departure_at,
+            now=now,
+            capacity=50,
+        )
+        for tap_idx in range(12):
+            tap_at = now + timedelta(minutes=tap_idx)
+            result = services.attribute_boarding_event(
+                services.BoardingEventInput(
+                    event_id=uuid.uuid4(),
+                    stop_id=stop_id,
+                    validated_at=tap_at,
+                ),
+                clock=_FixedClock(tap_at),
+            )
+            assert result.attributions == [(recurring_trip_id, Decimal("1.000000"))]
+
+        est = OccupancyEstimate.objects.get(trip_id=recurring_trip_id, service_date=service_day)
+        assert est.estimated_boardings == Decimal("12.0000")
+        assert est.estimated_available_capacity == 38
+        assert est.completeness == OccupancyEstimate.Completeness.COMPLETE
+
+    assert OccupancyEstimate.objects.filter(trip_id=recurring_trip_id).count() == 5
+    assert BoardingAttribution.objects.filter(trip_id=recurring_trip_id).count() == 60
+    day_5_est = OccupancyEstimate.objects.get(trip_id=recurring_trip_id, service_date=date(2026, 12, 11))
+    assert day_5_est.estimated_boardings == Decimal("12.0000")
+    assert day_5_est.estimated_available_capacity == 38
+    assert day_5_est.completeness == OccupancyEstimate.Completeness.COMPLETE
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.req("FR-051")
+@pytest.mark.req("NFR-016")
+def test_consumer_closes_stale_db_connections_and_recovers_after_db_restart(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+    stop_id = uuid.uuid4()
+    trip_id = _register_trip(
+        line_id=uuid.uuid4(),
+        line_code="LDB",
+        stop_id=stop_id,
+        departure_at=now + timedelta(minutes=15),
+        now=now,
+    )
+
+    def _validated_body(event_id: uuid.UUID) -> bytes:
+        return json.dumps(
+            {
+                "eventId": str(event_id),
+                "type": "TicketValidated",
+                "version": 1,
+                "producer": "ticketing-service",
+                "occurredAt": now.isoformat(),
+                "correlationId": "corr-db-restart",
+                "payload": {
+                    "validationId": str(uuid.uuid4()),
+                    "validatorId": str(uuid.uuid4()),
+                    "stopId": str(stop_id),
+                    "validatedAt": now.isoformat(),
+                },
+            }
+        ).encode("utf-8")
+
+    # Simulate an idle DB restart: close the underlying DB-API socket behind Django's back.
+    connection.ensure_connection()
+    assert connection.connection is not None
+    connection.connection.close()
+
+    close_calls = 0
+
+    def _tracked_close_old_connections() -> None:
+        nonlocal close_calls
+        close_calls += 1
+        close_old_connections()
+
+    monkeypatch.setattr(consumer_module, "close_old_connections", _tracked_close_old_connections)
+
+    event_1 = uuid.uuid4()
+    event_2 = uuid.uuid4()
+    channel = MagicMock()
+    channel.basic_publish.return_value = True
+    m1 = MagicMock(delivery_tag=1)
+    m2 = MagicMock(delivery_tag=2)
+    m3 = MagicMock(delivery_tag=3)
+    p0 = MagicMock(headers=None, content_type="application/json", message_id="m1", correlation_id="c1", type="T")
+    p1 = MagicMock(
+        headers={"x-retry-count": 1},
+        content_type="application/json",
+        message_id="m2",
+        correlation_id="c2",
+        type="T",
+    )
+    channel.basic_get.side_effect = [
+        (m1, p0, _validated_body(event_1)),  # recovers immediately from closed idle DB connection
+        (m2, p0, _validated_body(event_2)),  # drops DB mid-delivery -> scheduled for retry
+        (m3, p1, _validated_body(event_2)),  # retry recovers via close_old_connections()
+        (None, None, None),
+    ]
+
+    mid_delivery_calls = {"n": 0}
+
+    def _handler_with_mid_drop(raw: bytes | str) -> dict[str, object]:
+        mid_delivery_calls["n"] += 1
+        if mid_delivery_calls["n"] == 2:
+            if connection.connection is not None:
+                connection.connection.close()
+            raise OperationalError("the connection is closed")
+        return handle_event_message(raw, clock=_FixedClock(now))
+
+    consumer = OccupancyEventConsumer(
+        connection=MagicMock(is_closed=False),
+        channel=channel,
+        retry_delays_ms=(100, 500),
+        message_handler=_handler_with_mid_drop,
+    )
+    processed = consumer.drain_available(max_messages=10)
+
+    assert processed == 2
+    assert close_calls >= 3
+    assert channel.basic_nack.call_count == 0
+    channel.basic_ack.assert_any_call(delivery_tag=1)
+    channel.basic_ack.assert_any_call(delivery_tag=2)
+    channel.basic_ack.assert_any_call(delivery_tag=3)
+    est = OccupancyEstimate.objects.get(trip_id=trip_id, service_date=now.date())
+    assert est.estimated_boardings == Decimal("2.0000")
+    assert est.estimated_available_capacity == 48

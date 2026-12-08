@@ -90,7 +90,7 @@ services:
     command:
       - sh
       - -c
-      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --access-logfile -
+      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --config config/gunicorn.py --bind 0.0.0.0:8000 --workers 2 --access-logfile -
     environment:
       SECRET_KEY_FILE: /run/secrets/core_secret_key
       ALLOWED_HOSTS: '["core-backend","localhost","10.17.0.81","metro.dei.uc.pt"]'

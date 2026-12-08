@@ -16,6 +16,7 @@ from occupancy import selectors, services
 from occupancy.api.serializers import (
     CapacityConfigurationRequestSerializer,
     TripCapacityResponseSerializer,
+    TripOccupancyDetailQuerySerializer,
     TripOccupancyEstimateResponseSerializer,
     TripOccupancyQuerySerializer,
     VehicleTypeCapacityResponseSerializer,
@@ -26,7 +27,7 @@ from occupancy.models import OccupancyEstimate, VehicleTypeCapacity
 
 
 class TripOccupancyPagination(LimitCursorPagination):
-    ordering = ("-as_of", "trip_id")
+    ordering = ("-as_of", "trip_id", "service_date")
 
 
 class VehicleTypePagination(LimitCursorPagination):
@@ -72,15 +73,24 @@ class StaffTripOccupancyDetailView(APIView):
 
     @extend_schema(
         summary="Get trip capacity and boarding-derived occupancy estimate (FR-050, FR-056)",
+        parameters=[TripOccupancyDetailQuerySerializer],
         responses={
             200: TripOccupancyEstimateResponseSerializer,
+            400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
             404: ErrorResponseSerializer,
         },
     )
     def get(self, request: Request, trip_id: uuid.UUID) -> Response:
-        snapshot = selectors.get_trip_occupancy_snapshot(trip_id, clock=default_clock)
+        query = TripOccupancyDetailQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = query.validated_data["serviceDate"]
+        snapshot = selectors.get_trip_occupancy_snapshot(
+            trip_id,
+            service_date=service_date,
+            clock=default_clock,
+        )
         if snapshot is None:
             raise TripOccupancyNotFound()
         return Response(TripOccupancyEstimateResponseSerializer(snapshot).data)
@@ -114,7 +124,6 @@ class StaffVehicleTypeCapacityUpdateView(APIView):
             400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
-            422: ErrorResponseSerializer,
         },
     )
     def put(self, request: Request, vehicle_type_code: str) -> Response:
@@ -136,21 +145,28 @@ class StaffTripCapacityOverrideView(APIView):
     permission_classes = [IsStaff]
 
     @extend_schema(
-        summary="Configure per-trip capacity override (1..1000) taking precedence over vehicle type default (FR-054, FR-101)",
+        summary=(
+            "Configure per-trip capacity override (1..1000) taking precedence over "
+            "vehicle type default (FR-054, FR-101)"
+        ),
+        parameters=[TripOccupancyDetailQuerySerializer],
         request=CapacityConfigurationRequestSerializer,
         responses={
             200: TripCapacityResponseSerializer,
             400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
-            422: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
         },
     )
     def put(self, request: Request, trip_id: uuid.UUID) -> Response:
+        query = TripOccupancyDetailQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
         serializer = CapacityConfigurationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         trip_cap = services.set_trip_capacity_override(
             trip_id,
+            query.validated_data["serviceDate"],
             capacity=serializer.validated_data["capacity"],
             actor_id=request.user.id,
             correlation_id=get_correlation_id() or "",

@@ -2,6 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { paths as CorePaths, components as CoreComponents } from "./generated/core";
 import type { paths as TicketPaths } from "./generated/ticketing";
 import type { paths as NotificationPaths } from "./generated/notification";
+import { fetchWithTimeout } from "./timeout";
 
 export type Session = CoreComponents["schemas"]["LoginResponse"];
 
@@ -26,9 +27,10 @@ export function clients(token?: string) {
       return request;
     },
   };
-  const core = createClient<CorePaths>();
-  const ticketing = createClient<TicketPaths>();
-  const notification = createClient<NotificationPaths>();
+  const fetch = fetchWithTimeout();
+  const core = createClient<CorePaths>({ fetch });
+  const ticketing = createClient<TicketPaths>({ fetch });
+  const notification = createClient<NotificationPaths>({ fetch });
   core.use(middleware); ticketing.use(middleware); notification.use(middleware);
   return { core, ticketing, notification };
 }

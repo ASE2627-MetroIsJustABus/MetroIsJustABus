@@ -125,7 +125,8 @@ class Migration(migrations.Migration):
                 ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                ("trip_id", models.UUIDField(unique=True)),
+                ("trip_id", models.UUIDField()),
+                ("service_date", models.DateField()),
                 ("capacity", models.PositiveIntegerField(blank=True, null=True)),
                 ("capacity_source", models.CharField(blank=True, max_length=24, null=True)),
                 (
@@ -155,6 +156,9 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "occupancy_estimates",
                 "constraints": [
+                    models.UniqueConstraint(
+                        fields=("trip_id", "service_date"), name="uq_occupancy_estimates_trip_date"
+                    ),
                     models.CheckConstraint(
                         condition=models.Q(
                             ("capacity__isnull", True),
@@ -193,7 +197,8 @@ class Migration(migrations.Migration):
                 ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                ("trip_id", models.UUIDField(unique=True)),
+                ("trip_id", models.UUIDField()),
+                ("service_date", models.DateField()),
                 ("capacity", models.PositiveIntegerField()),
                 (
                     "source",
@@ -210,6 +215,7 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "trip_capacities",
                 "constraints": [
+                    models.UniqueConstraint(fields=("trip_id", "service_date"), name="uq_trip_capacities_trip_date"),
                     models.CheckConstraint(
                         condition=models.Q(("capacity__gt", 0), ("capacity__lte", 1000)),
                         name="ck_trip_capacities_range",
@@ -230,7 +236,7 @@ class Migration(migrations.Migration):
                 ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                ("trip_id", models.UUIDField(unique=True)),
+                ("trip_id", models.UUIDField()),
                 ("line_id", models.UUIDField()),
                 ("line_code", models.CharField(blank=True, default="", max_length=64)),
                 ("route_pattern_id", models.UUIDField(blank=True, null=True)),
@@ -262,6 +268,9 @@ class Migration(migrations.Migration):
                 "db_table": "trip_schedule_projections",
                 "indexes": [models.Index(fields=["service_date", "line_id"], name="ix_trip_proj_date_line")],
                 "constraints": [
+                    models.UniqueConstraint(
+                        fields=("trip_id", "service_date"), name="uq_trip_schedule_projections_trip_date"
+                    ),
                     models.CheckConstraint(
                         condition=models.Q(("operational_status__in", ["ON_TIME", "DELAYED", "CANCELLED", "DIVERTED"])),
                         name="ck_trip_schedule_projections_status",
@@ -303,6 +312,7 @@ class Migration(migrations.Migration):
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("trip_id", models.UUIDField()),
+                ("service_date", models.DateField()),
                 ("line_id", models.UUIDField()),
                 ("weight", models.DecimalField(decimal_places=6, max_digits=7)),
                 ("attributed_boardings", models.DecimalField(decimal_places=6, max_digits=10)),
@@ -318,9 +328,11 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "boarding_attributions",
-                "indexes": [models.Index(fields=["trip_id"], name="ix_boarding_attr_trip")],
+                "indexes": [models.Index(fields=["trip_id", "service_date"], name="ix_boarding_attr_trip_date")],
                 "constraints": [
-                    models.UniqueConstraint(fields=("observation", "trip_id"), name="uq_boarding_attr_obs_trip"),
+                    models.UniqueConstraint(
+                        fields=("observation", "trip_id", "service_date"), name="uq_boarding_attr_obs_trip"
+                    ),
                     models.CheckConstraint(
                         condition=models.Q(("weight__gt", Decimal("0")), ("weight__lte", Decimal("1"))),
                         name="ck_boarding_attr_weight_range",

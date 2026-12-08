@@ -6,6 +6,7 @@ from typing import Any  # Any: pika BlockingConnection and BlockingChannel objec
 import pika
 import structlog
 from django.conf import settings
+from django.db import close_old_connections
 from metro_common.events import TicketValidatedV1
 
 from occupancy.events.handler import PoisonEventError, handle_event_message
@@ -171,6 +172,7 @@ class OccupancyEventConsumer:
     def _process_delivery(self, channel: Any, method_frame: Any, properties: Any, body: bytes | str) -> bool:
         """Handle one AMQP delivery with post-commit ack, bounded TTL retry, and DLQ routing."""
         delivery_tag = method_frame.delivery_tag
+        close_old_connections()
         try:
             self.message_handler(body)
             channel.basic_ack(delivery_tag=delivery_tag)
@@ -193,6 +195,8 @@ class OccupancyEventConsumer:
                 logger.exception("occupancy_retries_exhausted_dead_lettered", retries=retry_count)
                 channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
             return False
+        finally:
+            close_old_connections()
 
     def drain_available(self, max_messages: int = 100) -> int:
         self.setup_topology()

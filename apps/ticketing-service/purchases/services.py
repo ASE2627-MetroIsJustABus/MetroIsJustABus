@@ -6,7 +6,9 @@ that the view maps to a response.
 
 import hashlib
 import json
+import random
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -15,6 +17,7 @@ import structlog
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F
+from metro_common.correlation import reset_correlation_id, set_correlation_id
 from metro_common.events import EventEnvelope, TicketPurchasedV1
 
 from common.clock import Clock, default_clock
@@ -209,7 +212,7 @@ def _purchasable_ticket_type(request: PurchaseRequest) -> TicketType:
 
 
 def _schedule_retry(purchase_id: uuid.UUID, *, clock: Clock) -> Purchase:
-    """Uncertain outcome: stay PENDING for the reconciler (PUR-FR-11). The reconciler itself is not built yet (OQ-02)."""
+    """Uncertain outcome in the request: stay PENDING for the reconciler (PUR-FR-11, design §6.3)."""
     now = clock.now()
     Purchase.objects.filter(id=purchase_id, status=Purchase.Status.PENDING).update(
         attempts=F("attempts") + 1,
@@ -239,3 +242,138 @@ def _ticket_purchased_envelope(purchase: Purchase, ticket: Ticket, *, issued_at:
         correlation_id=purchase.correlation_id,
         payload=payload.model_dump(mode="json", by_alias=True),
     )
+
+
+# --- Reconciler (design §6.3, OQ-02 resolved 2026-12-07) ---
+
+_MAX_BACKOFF_EXPONENT = 30  # 5 s x 2^30 is far beyond any cap; avoids huge numbers for very old purchases
+
+
+@dataclass(frozen=True)
+class ReconcileResult:
+    claimed: int = 0
+    completed: int = 0
+    failed: int = 0
+    pending: int = 0
+
+
+# Jitter only spreads retries over time; it is not a security control, so the stdlib PRNG is fine (bandit B311).
+_jitter: Callable[[], float] = random.random  # nosec B311
+
+
+def reconcile_backoff_seconds(attempts: int, *, jitter: Callable[[], float] = _jitter) -> float:
+    """Delay before the next attempt: base x 2^(attempts-1), capped, then equal jitter in [delay/2, delay].
+
+    `jitter` returns a value in [0, 1); tests inject a fixed one. The result never exceeds the cap.
+    """
+    exponent = min(max(attempts - 1, 0), _MAX_BACKOFF_EXPONENT)
+    delay = min(
+        settings.PURCHASE_RECONCILE_BACKOFF_CAP_SECONDS,
+        settings.PURCHASE_RECONCILE_BACKOFF_BASE_SECONDS * 2**exponent,
+    )
+    return delay / 2 + jitter() * delay / 2
+
+
+def claim_due_purchases(*, limit: int, clock: Clock = default_clock) -> list[uuid.UUID]:
+    """Claim due PENDING purchases in one short transaction (design §6.3).
+
+    Rows locked by another reconciler are skipped. Each claimed row gets one more attempt and a lease
+    (`next_attempt_at = now + PURCHASE_LEASE_SECONDS`), so a crashed reconciler's purchases become due again.
+    """
+    now = clock.now()
+    with transaction.atomic():
+        claimed = list(
+            Purchase.objects.select_for_update(skip_locked=True)
+            .filter(status=Purchase.Status.PENDING, next_attempt_at__lte=now)
+            .order_by("next_attempt_at", "id")
+            .values_list("id", flat=True)[:limit]
+        )
+        if claimed:
+            Purchase.objects.filter(id__in=claimed).update(
+                attempts=F("attempts") + 1,
+                last_attempt_at=now,
+                next_attempt_at=now + timedelta(seconds=settings.PURCHASE_LEASE_SECONDS),
+                updated_at=now,
+            )
+    return claimed
+
+
+def reconcile_purchase(
+    purchase_id: uuid.UUID,
+    *,
+    payment_client: PaymentClient,
+    clock: Clock = default_clock,
+    jitter: Callable[[], float] = _jitter,
+) -> Purchase:
+    """Replay the payment of one claimed purchase with the same key, then finalize (design §6.2, §6.3).
+
+    Never fails a purchase on an uncertain outcome (N-12): it stays PENDING with a later `next_attempt_at`.
+    """
+    purchase = Purchase.objects.get(id=purchase_id)
+    if purchase.status != Purchase.Status.PENDING:
+        return purchase
+
+    correlation_token = set_correlation_id(purchase.correlation_id)
+    structlog.contextvars.bind_contextvars(correlation_id=purchase.correlation_id)
+    try:
+        # The purchase id is the payment key (N-05): payment-sim replays an earlier approval instead of charging again.
+        result = payment_client.pay(
+            idempotency_key=purchase.id,
+            amount_cents=purchase.price_cents,
+            currency=purchase.currency,
+            payment_method_token=purchase.payment_method_token,
+        )
+        if result.outcome is PaymentOutcome.APPROVED and result.payment_id is not None:
+            purchase = finalize_approved(purchase.id, payment_id=result.payment_id, clock=clock)
+        elif result.outcome is PaymentOutcome.DECLINED:
+            purchase = finalize_declined(purchase.id, clock=clock)
+        else:
+            purchase = _schedule_backoff(purchase, clock=clock, jitter=jitter)
+        logger.info(
+            "purchase_reconciled",
+            purchase_id=str(purchase.id),
+            status=purchase.status,
+            attempts=purchase.attempts,
+        )
+        return purchase
+    finally:
+        structlog.contextvars.unbind_contextvars("correlation_id")
+        reset_correlation_id(correlation_token)
+
+
+def reconcile_due_purchases(
+    *,
+    payment_client: PaymentClient,
+    batch_size: int,
+    clock: Clock = default_clock,
+    jitter: Callable[[], float] = _jitter,
+) -> ReconcileResult:
+    """One reconciler pass: claim due purchases, then reconcile each outside the claim transaction."""
+    claimed = claim_due_purchases(limit=batch_size, clock=clock)
+    counts = {Purchase.Status.COMPLETED: 0, Purchase.Status.FAILED: 0, Purchase.Status.PENDING: 0}
+    for purchase_id in claimed:
+        try:
+            purchase = reconcile_purchase(purchase_id, payment_client=payment_client, clock=clock, jitter=jitter)
+        except Exception:
+            # The lease set by the claim makes the purchase due again later; it is never failed (N-12).
+            logger.exception("purchase_reconcile_error", purchase_id=str(purchase_id))
+            counts[Purchase.Status.PENDING] += 1
+            continue
+        counts[Purchase.Status(purchase.status)] += 1
+    return ReconcileResult(
+        claimed=len(claimed),
+        completed=counts[Purchase.Status.COMPLETED],
+        failed=counts[Purchase.Status.FAILED],
+        pending=counts[Purchase.Status.PENDING],
+    )
+
+
+def _schedule_backoff(purchase: Purchase, *, clock: Clock, jitter: Callable[[], float]) -> Purchase:
+    now = clock.now()
+    delay = reconcile_backoff_seconds(purchase.attempts, jitter=jitter)
+    Purchase.objects.filter(id=purchase.id, status=Purchase.Status.PENDING).update(
+        next_attempt_at=now + timedelta(seconds=delay),
+        updated_at=now,
+    )
+    logger.info("purchase_still_pending", purchase_id=str(purchase.id), attempts=purchase.attempts, retry_in_s=delay)
+    return Purchase.objects.get(id=purchase.id)

@@ -19,6 +19,21 @@ DEFAULT_DLQ = "notification-service.events.dlq"
 DEFAULT_ROUTING_KEYS = ("core.#", "metro.#", "disruptions.#", "schedule.#", "trip.#", TicketPurchasedV1.ROUTING_KEY)
 
 
+def connection_parameters(*, host: str, port: int, user: str, password: str) -> pika.ConnectionParameters:
+    """Bounded connection parameters from settings (.ai/sdd/specs/call-timeouts/design.md, call #4)."""
+    return pika.ConnectionParameters(
+        host=host,
+        port=port,
+        credentials=pika.PlainCredentials(user, password),
+        socket_timeout=settings.RABBITMQ_SOCKET_TIMEOUT_SECONDS,
+        stack_timeout=settings.RABBITMQ_STACK_TIMEOUT_SECONDS,
+        connection_attempts=settings.RABBITMQ_CONNECTION_ATTEMPTS,
+        retry_delay=settings.RABBITMQ_RETRY_DELAY_SECONDS,
+        heartbeat=settings.RABBITMQ_HEARTBEAT_SECONDS,
+        blocked_connection_timeout=settings.RABBITMQ_BLOCKED_CONNECTION_TIMEOUT_SECONDS,
+    )
+
+
 class NotificationEventConsumer:
     """AMQP consumer for processing notification-triggering events from RabbitMQ (conventions.md, Events).
 
@@ -63,14 +78,7 @@ class NotificationEventConsumer:
     def connect(self) -> None:
         """Establish connection and channel if not already supplied."""
         if self.connection is None or self.connection.is_closed:
-            credentials = pika.PlainCredentials(self.user, self.password)
-            parameters = pika.ConnectionParameters(
-                host=self.host,
-                port=self.port,
-                credentials=credentials,
-                heartbeat=60,
-                blocked_connection_timeout=300,
-            )
+            parameters = connection_parameters(host=self.host, port=self.port, user=self.user, password=self.password)
             self.connection = pika.BlockingConnection(parameters)
 
         if self.channel is None or self.channel.is_closed:

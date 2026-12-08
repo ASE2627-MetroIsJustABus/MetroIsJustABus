@@ -119,6 +119,10 @@
           "capacity": {
             "type": "integer"
           },
+          "serviceDate": {
+            "format": "date",
+            "type": "string"
+          },
           "source": {
             "$ref": "#/components/schemas/SourceEnum"
           },
@@ -140,6 +144,7 @@
         },
         "required": [
           "capacity",
+          "serviceDate",
           "source",
           "tripId",
           "updatedAt",
@@ -418,6 +423,15 @@
         "operationId": "staff_trips_retrieve",
         "parameters": [
           {
+            "in": "query",
+            "name": "serviceDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "trip_id",
             "required": true,
@@ -433,6 +447,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TripOccupancyEstimateResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -484,6 +508,15 @@
       "put": {
         "operationId": "staff_trips_capacity_update",
         "parameters": [
+          {
+            "in": "query",
+            "name": "serviceDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "trip_id",
@@ -545,7 +578,7 @@
             },
             "description": ""
           },
-          "422": {
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -688,16 +721,6 @@
             "description": ""
           },
           "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
             "content": {
               "application/json": {
                 "schema": {

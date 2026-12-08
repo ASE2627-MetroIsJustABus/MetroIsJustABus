@@ -1,0 +1,228 @@
+{
+  "started_at": "2026-12-07T17:45:14.327721+00:00",
+  "project": "met83-50b9a2b3c25a",
+  "a_payment_sim_slow": {
+    "response": {
+      "status": 202,
+      "elapsed_s": 3.177,
+      "content_type": "application/json",
+      "retry_after": "5",
+      "body": {
+        "id": "bd197296-efa9-4aac-aa7f-ebc696975544",
+        "status": "PENDING",
+        "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+        "priceCents": 150,
+        "currency": "EUR",
+        "createdAt": "2026-12-07T17:45:14.713207Z"
+      }
+    },
+    "purchase": {
+      "status": "PENDING",
+      "attempts": 1,
+      "tickets": 0,
+      "outbox": []
+    },
+    "payment_sim": {
+      "status": "APPROVED",
+      "chargeCount": 1,
+      "requestCount": 1
+    },
+    "client_retry_same_key": {
+      "response": {
+        "status": 202,
+        "elapsed_s": 0.022,
+        "content_type": "application/json",
+        "retry_after": "5",
+        "body": {
+          "id": "bd197296-efa9-4aac-aa7f-ebc696975544",
+          "status": "PENDING",
+          "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+          "priceCents": 150,
+          "currency": "EUR",
+          "createdAt": "2026-12-07T17:45:14.713207Z"
+        }
+      },
+      "payment_sim_after_retry": {
+        "status": "APPROVED",
+        "chargeCount": 1,
+        "requestCount": 1
+      }
+    }
+  },
+  "b_payment_sim_stopped": {
+    "response": {
+      "status": 202,
+      "elapsed_s": 4.01,
+      "content_type": "application/json",
+      "retry_after": "5",
+      "body": {
+        "id": "45a44e9c-54e7-45e7-a1fb-dd244cbee370",
+        "status": "PENDING",
+        "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+        "priceCents": 150,
+        "currency": "EUR",
+        "createdAt": "2026-12-07T17:45:25.702016Z"
+      }
+    },
+    "purchase": {
+      "status": "PENDING",
+      "attempts": 1,
+      "tickets": 0,
+      "outbox": []
+    },
+    "payment_sim_back_after_s": 0.7,
+    "client_retry_same_key": {
+      "response": {
+        "status": 202,
+        "elapsed_s": 0.033,
+        "content_type": "application/json",
+        "retry_after": "5",
+        "body": {
+          "id": "45a44e9c-54e7-45e7-a1fb-dd244cbee370",
+          "status": "PENDING",
+          "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+          "priceCents": 150,
+          "currency": "EUR",
+          "createdAt": "2026-12-07T17:45:25.702016Z"
+        }
+      },
+      "purchase": {
+        "status": "PENDING",
+        "attempts": 1,
+        "tickets": 0,
+        "outbox": []
+      }
+    },
+    "payment_sim_record_for_pending_purchase": {
+      "http_status": 404,
+      "recorded": false
+    },
+    "new_purchase_after_recovery": {
+      "status": 201,
+      "elapsed_s": 0.043,
+      "content_type": "application/json",
+      "retry_after": null,
+      "body": {
+        "id": "bed47ff9-6403-46d3-942d-af6f365d91f5",
+        "status": "COMPLETED",
+        "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+        "priceCents": 150,
+        "currency": "EUR",
+        "createdAt": "2026-12-07T17:45:38.254943Z",
+        "ticketId": "080a6c4b-54c8-486d-b774-aed95aa10f83",
+        "completedAt": "2026-12-07T17:45:38.272946Z"
+      }
+    }
+  },
+  "c_rabbitmq_stopped": {
+    "purchase_response_while_down": {
+      "status": 201,
+      "elapsed_s": 0.062,
+      "content_type": "application/json",
+      "retry_after": null,
+      "body": {
+        "id": "fd2f30c9-7f04-4195-9d01-50f565d52445",
+        "status": "COMPLETED",
+        "ticketTypeId": "96bc157a-161e-4bc1-8b5c-46a6bb72a5bc",
+        "priceCents": 150,
+        "currency": "EUR",
+        "createdAt": "2026-12-07T17:45:40.824646Z",
+        "ticketId": "7bec33e8-279d-4ea8-916f-0f72c5a4941c",
+        "completedAt": "2026-12-07T17:45:40.841454Z"
+      }
+    },
+    "purchase_while_down": {
+      "status": "COMPLETED",
+      "attempts": 0,
+      "tickets": 1,
+      "outbox": [
+        {
+          "status": "PENDING",
+          "attempts": 1,
+          "event_id": "2585142d-3e9b-5b4b-b7ce-11884c040d64"
+        }
+      ]
+    },
+    "broker_down_for_s": 22.8,
+    "publish_outbox_once_while_down": {
+      "exit_code": 1,
+      "elapsed_s": 19.211,
+      "stderr_tail": [
+        "socket.gaierror: [Errno -2] Name or service not known"
+      ]
+    },
+    "relay_state_while_down": {
+      "status": "running",
+      "exit_code": 0,
+      "restart_count": 1
+    },
+    "consumer_state_while_down": {
+      "status": "running",
+      "exit_code": 0,
+      "restart_count": 2
+    },
+    "relay_connection_failed_log_lines": 1,
+    "consumer_connection_lost_log_lines": 2,
+    "rabbitmq_ready_after_start_s": 5.8,
+    "outbox_published_after_broker_ready_s": 6.3,
+    "inbox_delivered_after_publish_s": 2.8,
+    "purchase_after_recovery": {
+      "status": "COMPLETED",
+      "attempts": 0,
+      "tickets": 1,
+      "outbox": [
+        {
+          "status": "PUBLISHED",
+          "attempts": 11,
+          "event_id": "2585142d-3e9b-5b4b-b7ce-11884c040d64"
+        }
+      ]
+    },
+    "notification_after_recovery": {
+      "inbox_events": 1,
+      "inbox_notifications": 1,
+      "notification_records": 1
+    },
+    "relay_after_recovery": {
+      "status": "running",
+      "exit_code": 0,
+      "restart_count": 2
+    },
+    "consumer_after_recovery": {
+      "status": "running",
+      "exit_code": 0,
+      "restart_count": 3
+    }
+  },
+  "d_backend_behind_nginx": {
+    "core_api_stopped": {
+      "status": 504,
+      "elapsed_s": 2.004,
+      "content_type": "application/json",
+      "retry_after": null,
+      "body": {
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "A required service is unavailable. Please try again later.",
+          "correlationId": "nfr012-core-down"
+        }
+      }
+    },
+    "core_api_back_after_s": 2.8,
+    "notification_api_paused": {
+      "status": 504,
+      "elapsed_s": 10.012,
+      "content_type": "application/json",
+      "retry_after": null,
+      "body": {
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "A required service is unavailable. Please try again later.",
+          "correlationId": "nfr012-notification-hung"
+        }
+      }
+    },
+    "notification_api_after_unpause": 200
+  },
+  "finished_at": "2026-12-07T17:46:54.357351+00:00"
+}
