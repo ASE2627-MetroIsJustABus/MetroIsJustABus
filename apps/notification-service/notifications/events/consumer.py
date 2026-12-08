@@ -4,6 +4,7 @@ from typing import Any
 import pika
 import structlog
 from django.conf import settings
+from metro_common.broker_auth import require_broker_credentials
 from metro_common.events import TicketPurchasedV1
 
 from notifications.events.handler import handle_event_message
@@ -19,12 +20,15 @@ DEFAULT_DLQ = "notification-service.events.dlq"
 DEFAULT_ROUTING_KEYS = ("core.#", "metro.#", "disruptions.#", "schedule.#", "trip.#", TicketPurchasedV1.ROUTING_KEY)
 
 
-def connection_parameters(*, host: str, port: int, user: str, password: str) -> pika.ConnectionParameters:
+def connection_parameters(
+    *, host: str, port: int, user: str, password: str, virtual_host: str = "/"
+) -> pika.ConnectionParameters:
     """Bounded connection parameters from settings (.ai/sdd/specs/call-timeouts/design.md, call #4)."""
     return pika.ConnectionParameters(
         host=host,
         port=port,
         credentials=pika.PlainCredentials(user, password),
+        virtual_host=virtual_host,
         socket_timeout=settings.RABBITMQ_SOCKET_TIMEOUT_SECONDS,
         stack_timeout=settings.RABBITMQ_STACK_TIMEOUT_SECONDS,
         connection_attempts=settings.RABBITMQ_CONNECTION_ATTEMPTS,
@@ -60,8 +64,9 @@ class NotificationEventConsumer:
     ) -> None:
         self.host = host or getattr(settings, "RABBITMQ_HOST", "localhost")
         self.port = port or getattr(settings, "RABBITMQ_PORT", 5672)
-        self.user = user or getattr(settings, "RABBITMQ_USER", "guest")
-        self.password = password or getattr(settings, "RABBITMQ_PASSWORD", "")
+        self.user = user if user is not None else settings.RABBITMQ_USER
+        self.password = password if password is not None else settings.RABBITMQ_PASSWORD
+        self.virtual_host = settings.RABBITMQ_VHOST
         self.exchange = exchange
         self.queue = queue
         self.dlx = dlx
@@ -78,7 +83,14 @@ class NotificationEventConsumer:
     def connect(self) -> None:
         """Establish connection and channel if not already supplied."""
         if self.connection is None or self.connection.is_closed:
-            parameters = connection_parameters(host=self.host, port=self.port, user=self.user, password=self.password)
+            require_broker_credentials(self.user, self.password)
+            parameters = connection_parameters(
+                host=self.host,
+                port=self.port,
+                user=self.user,
+                password=self.password,
+                virtual_host=self.virtual_host,
+            )
             self.connection = pika.BlockingConnection(parameters)
 
         if self.channel is None or self.channel.is_closed:

@@ -185,7 +185,7 @@ def check_event() -> dict[str, Any]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--case", choices=("http", "event"), required=True)
+    parser.add_argument("--case", choices=("http", "event", "auth"), required=True)
     args = parser.parse_args()
     try:
         sys.path.insert(0, os.getcwd())
@@ -193,7 +193,12 @@ if __name__ == "__main__":
         import django
 
         django.setup()
-        result = check_http() if args.case == "http" else check_event()
+        if args.case == "auth":
+            from service_auth_probe import check_service_auth
+
+            result = check_service_auth()
+        else:
+            result = check_http() if args.case == "http" else check_event()
     except AssertionError as exc:
         print("CONTRACT_RESULT=" + json.dumps({"result": "failed", "case": args.case, "assertion": str(exc)}))
         sys.exit(2)

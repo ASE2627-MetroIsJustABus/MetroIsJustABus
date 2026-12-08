@@ -17,6 +17,14 @@ from notifications.events import consumer as consumer_module
 from notifications.events.consumer import NotificationEventConsumer, connection_parameters
 from notifications.management.commands.consume_events import Command
 
+
+@pytest.fixture(autouse=True)
+def _broker_credentials(settings: Any) -> None:
+    """NFR-053 requires explicit non-guest broker credentials; these tests are about an unavailable broker."""
+    settings.RABBITMQ_USER = "nfr012-test"
+    settings.RABBITMQ_PASSWORD = "nfr012-test-password"  # gitleaks:allow
+
+
 pytestmark = [pytest.mark.req("NFR-012")]
 
 

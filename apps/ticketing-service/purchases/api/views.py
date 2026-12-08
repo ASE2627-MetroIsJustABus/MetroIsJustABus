@@ -1,6 +1,7 @@
 import copy
 import uuid
 
+import structlog
 from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -9,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.errors import DependencyUnavailable
 from common.permissions import IsPassenger
 from common.schema import ErrorResponseSerializer
 from purchases import selectors, services
@@ -17,6 +19,7 @@ from purchases.clients import get_payment_client
 from purchases.exceptions import IdempotencyKeyRequired, PurchaseNotFound
 
 IDEMPOTENCY_HEADER = "Idempotency-Key"
+logger = structlog.get_logger(__name__)
 
 
 def _idempotency_key(request: Request) -> uuid.UUID:
@@ -54,6 +57,7 @@ class PurchaseCreateView(APIView):
             404: ErrorResponseSerializer,
             409: ErrorResponseSerializer,
             422: ErrorResponseSerializer,
+            503: ErrorResponseSerializer,
         },
     )
     def post(self, request: Request) -> Response:
@@ -61,6 +65,11 @@ class PurchaseCreateView(APIView):
         serializer = PurchaseCreateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        try:
+            payment_client = get_payment_client()
+        except ValueError as exc:
+            logger.warning("payment_client_unavailable", cause=type(exc).__name__)
+            raise DependencyUnavailable() from exc
         outcome = services.create_purchase(
             services.PurchaseRequest(
                 passenger_id=request.user.id,
@@ -69,7 +78,7 @@ class PurchaseCreateView(APIView):
                 expected_price_cents=data["expectedPriceCents"],
                 payment_method_token=data["paymentMethodToken"],
             ),
-            payment_client=get_payment_client(),
+            payment_client=payment_client,
             correlation_id=get_correlation_id() or "",
         )
         return _response(outcome)

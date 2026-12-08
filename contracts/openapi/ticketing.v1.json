@@ -582,6 +582,7 @@
         "type": "http"
       },
       "validatorBearerAuth": {
+        "description": "Validator trusted-group secret from VALIDATOR_TOKEN_FILE. Authorises validation submission only; human JWTs and payment credentials are not accepted. The shared secret does not bind an individual device to validatorId.",
         "scheme": "bearer",
         "type": "http"
       }
@@ -689,6 +690,16 @@
             "description": ""
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {

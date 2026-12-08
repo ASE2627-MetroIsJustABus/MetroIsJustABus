@@ -58,13 +58,16 @@ def demonstrate(
     *,
     verify_contracts: bool = False,
     contract_candidate: str | None = None,
+    verify_service_auth: bool = False,
     verify_independence: bool = False,
 ) -> None:
     """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    if verify_contracts:
+    if verify_service_auth:
+        prefix, requirement = "met116", "NFR-053"
+    elif verify_contracts:
         prefix, requirement = "met132", "NFR-083"
     elif verify_independence:
         prefix, requirement = "met84", "NFR-002"
@@ -122,22 +125,32 @@ def demonstrate(
             )
 
         def purchase_totals() -> dict[str, int]:
+            ticketing_counts = shell(
+                "ticketing-api",
+                "import json; from purchases.models import Purchase; "
+                "from tickets.models import Ticket; from outbox.models import OutboxEvent; "
+                "print('MET83_JSON='+json.dumps({"
+                "'purchases':Purchase.objects.count(),"
+                "'tickets':Ticket.objects.count(),"
+                "'outbox_events':OutboxEvent.objects.count()}))",
+            )
+            notification_counts = shell(
+                "notification-api",
+                "import json; from inbox.models import InboxEvent, InboxNotification; "
+                "from notifications.models import NotificationRecord; "
+                "print('MET83_JSON='+json.dumps({"
+                "'inbox_events':InboxEvent.objects.count(),"
+                "'inbox_notifications':InboxNotification.objects.count(),"
+                "'notifications':NotificationRecord.objects.count()}))",
+            )
             return {
                 "payments": shell(
                     "payment-sim",
                     "import json; from payments.models import Payment; "
                     "print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))",
                 )["count"],
-                "outbox_events": shell(
-                    "ticketing-api",
-                    "import json; from outbox.models import OutboxEvent; "
-                    "print('MET83_JSON='+json.dumps({'count':OutboxEvent.objects.count()}))",
-                )["count"],
-                "notifications": shell(
-                    "notification-api",
-                    "import json; from notifications.models import NotificationRecord; "
-                    "print('MET83_JSON='+json.dumps({'count':NotificationRecord.objects.count()}))",
-                )["count"],
+                **ticketing_counts,
+                **notification_counts,
             }
 
         def container_identity(service: str) -> dict[str, Any]:
@@ -175,6 +188,7 @@ def demonstrate(
                 "apps/core-backend",
                 "apps/web",
                 "simulators/payment-sim",
+                "simulators/validator-sim",
                 "packages/metro_common",
                 "contracts",
                 ".dockerignore",
@@ -212,6 +226,7 @@ def demonstrate(
                 "ticketing_password",
                 "notification_password",
                 "payment_token",
+                "validator_token",
                 "rabbit_password",
                 "browser_password",
             ):
@@ -462,6 +477,7 @@ def demonstrate(
                     poll=poll,
                     shell=shell,
                     evidence=evidence,
+                    verify_service_auth=verify_service_auth,
                 )
                 dc("restart", "web")
                 # The candidate cycle recreates this service and its ephemeral host port.
@@ -623,9 +639,17 @@ def demonstrate(
             require(
                 all(
                     after_totals[key] - before_totals[key] == 1
-                    for key in ("payments", "outbox_events", "notifications")
+                    for key in (
+                        "payments",
+                        "purchases",
+                        "tickets",
+                        "outbox_events",
+                        "inbox_events",
+                        "inbox_notifications",
+                        "notifications",
+                    )
                 ),
-                "Browser purchase did not add exactly one payment, outbox event, and notification",
+                "Browser purchase did not add exactly one row to each payment, purchase, ticket, outbox, and notification table",
             )
             evidence["browser"] = json.loads((browser_dir / "browser.json").read_text())
             evidence["browser_runtime"] = json.loads((browser_dir / "runtime.json").read_text())
@@ -702,6 +726,9 @@ if __name__ == "__main__":
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--verify-contracts", action="store_true", help="Run the NFR-083 deployed compatibility gate")
     parser.add_argument(
+        "--verify-service-auth", action="store_true", help="Run NFR-053 HTTP/AMQP authentication and NFR-083 regression"
+    )
+    parser.add_argument(
         "--contract-candidate", choices=("http", "event"), help="Isolated initially incompatible source; gate must fail"
     )
     parser.add_argument(
@@ -714,7 +741,8 @@ if __name__ == "__main__":
         parser.error("--contract-candidate requires --verify-contracts")
     demonstrate(
         args.evidence.resolve(),
-        verify_contracts=args.verify_contracts,
+        verify_contracts=args.verify_contracts or args.verify_service_auth,
         contract_candidate=args.contract_candidate,
+        verify_service_auth=args.verify_service_auth,
         verify_independence=args.verify_independence,
     )

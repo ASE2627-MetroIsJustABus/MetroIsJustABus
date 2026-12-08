@@ -13,14 +13,22 @@ class ServiceCaller:
 
 
 class ServiceTokenAuthentication(BaseAuthentication):
-    """Shared service token. How service credentials are issued is still open in the tech stack."""
+    """Payment trusted-group secret, not a unique caller identity or a human JWT."""
 
     def authenticate(self, request: Request) -> tuple[ServiceCaller, None] | None:
         header = request.headers.get("Authorization")
         if not header:
             return None
         scheme, _, token = header.partition(" ")
-        if scheme.lower() != "bearer" or not hmac.compare_digest(token, settings.SERVICE_TOKEN):
+        expected = settings.SERVICE_TOKEN
+        if (
+            scheme.lower() != "bearer"
+            or not token
+            or not expected
+            or any(c.isspace() for c in token)
+            or any(c.isspace() for c in expected)
+            or not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
+        ):
             raise AuthenticationFailed()
         return ServiceCaller(), None
 

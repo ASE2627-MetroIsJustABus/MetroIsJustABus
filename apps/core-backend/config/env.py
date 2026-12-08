@@ -38,7 +38,8 @@ class Env(BaseSettings):
 
     rabbitmq_host: str = "localhost"
     rabbitmq_port: int = 5672
-    rabbitmq_user: str = "guest"
+    rabbitmq_user: str = ""
+    rabbitmq_vhost: str = "/"
     rabbitmq_password_file: Path | None = None
     # RabbitMQ connection bounds (NFR-012, .ai/sdd/specs/call-timeouts/design.md)
     rabbitmq_socket_timeout_seconds: float = 5.0

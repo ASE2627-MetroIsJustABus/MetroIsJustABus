@@ -1,0 +1,232 @@
+{
+  "baseline": "5acb76648f41a8136270ee7a72f521a7d4c4206f",
+  "interpreter": "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+  "cases": [
+    {
+      "source": "current",
+      "case": "individual",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\current-cwd",
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 0.36s\n",
+      "stderr": ""
+    },
+    {
+      "source": "current",
+      "case": "suite",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\current-cwd",
+      "exit_code": 1,
+      "stdout": "....F                                                                    [100%]\n================================== FAILURES ===================================\n____________ test_client_forwards_optional_idempotency_key_header _____________\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py:171: in test_client_forwards_optional_idempotency_key_header\n    client.validate_ticket(ticket_id=ticket_id, validator_id=validator_id, idempotency_key=idem_key)\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\validator_sim\\client.py:140: in validate_ticket\n    logger.info(\"validation_submitted\", validator_id=validator_id, result=response.json().get(\"result\"))\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_native.py:172: in meth\n    return self._proxy_to_logger(\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_base.py:224: in _proxy_to_logger\n    return getattr(self._logger, method_name)(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_output.py:113: in msg\n    print(message, file=f, flush=True)\nE   ValueError: I/O operation on closed file.\n=========================== short test summary info ===========================\nFAILED ..\\..\\..\\..\\..\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header\n1 failed, 4 passed in 0.40s\n",
+      "stderr": ""
+    },
+    {
+      "source": "current",
+      "case": "cli_then_target",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_cli_validate_outputs_json_with_derived_stop",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\current-cwd",
+      "exit_code": 1,
+      "stdout": ".F                                                                       [100%]\n================================== FAILURES ===================================\n____________ test_client_forwards_optional_idempotency_key_header _____________\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py:171: in test_client_forwards_optional_idempotency_key_header\n    client.validate_ticket(ticket_id=ticket_id, validator_id=validator_id, idempotency_key=idem_key)\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\validator_sim\\client.py:140: in validate_ticket\n    logger.info(\"validation_submitted\", validator_id=validator_id, result=response.json().get(\"result\"))\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_native.py:172: in meth\n    return self._proxy_to_logger(\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_base.py:224: in _proxy_to_logger\n    return getattr(self._logger, method_name)(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_output.py:113: in msg\n    print(message, file=f, flush=True)\nE   ValueError: I/O operation on closed file.\n=========================== short test summary info ===========================\nFAILED ..\\..\\..\\..\\..\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header\n1 failed, 1 passed in 0.40s\n",
+      "stderr": ""
+    },
+    {
+      "source": "current",
+      "case": "target_then_cli",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_cli_validate_outputs_json_with_derived_stop",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\current-cwd",
+      "exit_code": 0,
+      "stdout": "..                                                                       [100%]\n2 passed in 0.33s\n",
+      "stderr": ""
+    },
+    {
+      "source": "baseline",
+      "case": "individual",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline-cwd",
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 0.30s\n",
+      "stderr": ""
+    },
+    {
+      "source": "baseline",
+      "case": "suite",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline-cwd",
+      "exit_code": 1,
+      "stdout": "....F                                                                    [100%]\n================================== FAILURES ===================================\n____________ test_client_forwards_optional_idempotency_key_header _____________\n..\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py:171: in test_client_forwards_optional_idempotency_key_header\n    client.validate_ticket(ticket_id=ticket_id, validator_id=validator_id, idempotency_key=idem_key)\n..\\baseline\\simulators\\validator-sim\\validator_sim\\client.py:140: in validate_ticket\n    logger.info(\"validation_submitted\", validator_id=validator_id, result=response.json().get(\"result\"))\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_native.py:172: in meth\n    return self._proxy_to_logger(\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_base.py:224: in _proxy_to_logger\n    return getattr(self._logger, method_name)(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_output.py:113: in msg\n    print(message, file=f, flush=True)\nE   ValueError: I/O operation on closed file.\n=========================== short test summary info ===========================\nFAILED ..\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header\n1 failed, 4 passed in 0.48s\n",
+      "stderr": ""
+    },
+    {
+      "source": "baseline",
+      "case": "cli_then_target",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_cli_validate_outputs_json_with_derived_stop",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline-cwd",
+      "exit_code": 1,
+      "stdout": ".F                                                                       [100%]\n================================== FAILURES ===================================\n____________ test_client_forwards_optional_idempotency_key_header _____________\n..\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py:171: in test_client_forwards_optional_idempotency_key_header\n    client.validate_ticket(ticket_id=ticket_id, validator_id=validator_id, idempotency_key=idem_key)\n..\\baseline\\simulators\\validator-sim\\validator_sim\\client.py:140: in validate_ticket\n    logger.info(\"validation_submitted\", validator_id=validator_id, result=response.json().get(\"result\"))\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_native.py:172: in meth\n    return self._proxy_to_logger(\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_base.py:224: in _proxy_to_logger\n    return getattr(self._logger, method_name)(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Lib\\site-packages\\structlog\\_output.py:113: in msg\n    print(message, file=f, flush=True)\nE   ValueError: I/O operation on closed file.\n=========================== short test summary info ===========================\nFAILED ..\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header\n1 failed, 1 passed in 0.41s\n",
+      "stderr": ""
+    },
+    {
+      "source": "baseline",
+      "case": "target_then_cli",
+      "argv": [
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-c",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\pytest.ini",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_client_forwards_optional_idempotency_key_header",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\tests\\test_validator_sim.py::test_cli_validate_outputs_json_with_derived_stop",
+        "-m",
+        "not integration and not system",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline-cwd",
+      "exit_code": 0,
+      "stdout": "..                                                                       [100%]\n2 passed in 0.30s\n",
+      "stderr": ""
+    }
+  ],
+  "snapshot_files": {
+    "packages/metro_common/metro_common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/metro_common/metro_common/correlation.py": "9c1d19c09ab798b7e54136d5a51bb570c4f966462437faf62d8143446b5378e2",
+    "packages/metro_common/metro_common/events/__init__.py": "cb07df517ae7ac1bbc555926b70ecdc4c3081d3f3a23dc8e9033f319cfc059aa",
+    "packages/metro_common/metro_common/events/core.py": "8243246bd502762b10d0824835a9cad3296191a54b21842c808e5924adc5b767",
+    "packages/metro_common/metro_common/events/envelope.py": "ddf308b0bb1517292b4d010678a1cefa159373b36c350d555593389c5c4ba9ef",
+    "packages/metro_common/metro_common/events/ticket_purchased.py": "57ae5ac7b103529368b8b066ca6eb53f0fc56958e5d816159805549c77c5d224",
+    "packages/metro_common/pyproject.toml": "e6bb20e36ffec1a3a04fe1750709d8b6a1492bb8aca5e58da1513ae121e40fbc",
+    "packages/metro_common/uv.lock": "32b953a114d0d0c5903e588c686488a325c50d6096bfebaa81add52da7933505",
+    "simulators/validator-sim/README.md": "88ecfad9f03b53351d49bf19f6369d27333924331e6897c801b844ca99ff603f",
+    "simulators/validator-sim/pyproject.toml": "b30cdfcf0de04faa51577a0ab6e498047ee53e60c4e51117a2acc6162af8949a",
+    "simulators/validator-sim/pytest.ini": "b247cb1bde20f02e300daae7b78a5af9ac453eb4be986db97f33a8be330781b9",
+    "simulators/validator-sim/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/validator-sim/tests/test_validator_sim.py": "dbf6ea60739fa5879547174c25421e580b0d46c0b947036b2834640d3e365509",
+    "simulators/validator-sim/validator_sim/__init__.py": "a6a50cacc92dc1ec1212dc5af07104d1dc297d5a705bce6349df3bbe4fa0dc47",
+    "simulators/validator-sim/validator_sim/__main__.py": "66f3aee172fdb1544127344cfc9c4b94ffb2cbfc934fe75753d15a77b4540d5e",
+    "simulators/validator-sim/validator_sim/cli.py": "cd553cf31b9b32b64271f73822779f6292adff656390572b1bdaeea42e2a5db1",
+    "simulators/validator-sim/validator_sim/client.py": "13d3d86afea859413eb6057bb69f67f8fb1b15c09c30ee881b5f82f2f919749f",
+    "simulators/validator-sim/validator_sim/config.py": "fa7e7fb3ec493e6dfc50333670fb7cc42f591e494bdc2511719c911e53d9650b",
+    "simulators/validator-sim/validator_sim/scenarios.py": "987c586c77f369b41f8cbfbcf885772a8c123319236b7994a6618d7df8f059e5"
+  },
+  "source_comparison": {
+    "simulators/validator-sim/validator_sim/client.py": {
+      "baseline_sha256_lf": "13d3d86afea859413eb6057bb69f67f8fb1b15c09c30ee881b5f82f2f919749f",
+      "current_sha256_lf": "13d3d86afea859413eb6057bb69f67f8fb1b15c09c30ee881b5f82f2f919749f",
+      "equal": true
+    },
+    "simulators/validator-sim/validator_sim/cli.py": {
+      "baseline_sha256_lf": "cd553cf31b9b32b64271f73822779f6292adff656390572b1bdaeea42e2a5db1",
+      "current_sha256_lf": "cd553cf31b9b32b64271f73822779f6292adff656390572b1bdaeea42e2a5db1",
+      "equal": true
+    },
+    "simulators/validator-sim/tests/test_validator_sim.py": {
+      "baseline_sha256_lf": "dbf6ea60739fa5879547174c25421e580b0d46c0b947036b2834640d3e365509",
+      "current_sha256_lf": "dbf6ea60739fa5879547174c25421e580b0d46c0b947036b2834640d3e365509",
+      "equal": true
+    },
+    "packages/metro_common/metro_common/correlation.py": {
+      "baseline_sha256_lf": "c053cc19800e0027e6d044984778f6cc30a8a6585beb2519cfc75dd9c79b3e86",
+      "current_sha256_lf": "c053cc19800e0027e6d044984778f6cc30a8a6585beb2519cfc75dd9c79b3e86",
+      "equal": true
+    }
+  },
+  "current_provenance": {
+    "client": "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\validator_sim\\client.py",
+    "cli": "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\simulators\\validator-sim\\validator_sim\\cli.py",
+    "correlation": "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\packages\\metro_common\\metro_common\\correlation.py",
+    "pytest": "9.2.0",
+    "structlog": "26.1.0",
+    "httpx": "0.29.0"
+  },
+  "baseline_provenance": {
+    "client": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\validator_sim\\client.py",
+    "cli": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\simulators\\validator-sim\\validator_sim\\cli.py",
+    "correlation": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline\\packages\\metro_common\\metro_common\\correlation.py",
+    "pytest": "9.2.0",
+    "structlog": "26.1.0",
+    "httpx": "0.29.0"
+  },
+  "snapshot_path": "C:\\Users\\egoro\\AppData\\Local\\Temp\\met116-logging-audit-h1h8us39\\baseline",
+  "temporary_snapshot_removed": true,
+  "conclusion": "Independently pre-existing CLI logging configuration leak causing a test-order interaction; not introduced by MET-116."
+}
