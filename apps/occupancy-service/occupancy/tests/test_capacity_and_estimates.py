@@ -561,8 +561,12 @@ def test_recurring_trip_id_is_scoped_by_service_date_across_models_and_api(
         clock=_FixedClock(now_day_2),
     )
 
-    TripCapacity.objects.create(trip_id=trip_id, service_date=day_1, capacity=40, source=TripCapacity.Source.TRIP_OVERRIDE)
-    TripCapacity.objects.create(trip_id=trip_id, service_date=day_2, capacity=60, source=TripCapacity.Source.TRIP_OVERRIDE)
+    TripCapacity.objects.create(
+        trip_id=trip_id, service_date=day_1, capacity=40, source=TripCapacity.Source.TRIP_OVERRIDE
+    )
+    TripCapacity.objects.create(
+        trip_id=trip_id, service_date=day_2, capacity=60, source=TripCapacity.Source.TRIP_OVERRIDE
+    )
 
     obs_1 = BoardingObservation.objects.create(
         event_id=uuid.uuid4(),
