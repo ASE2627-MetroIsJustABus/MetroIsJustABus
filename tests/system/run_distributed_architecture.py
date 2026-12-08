@@ -54,10 +54,13 @@ def poll(check: Callable[[], bool], description: str, timeout: float = 90) -> No
 
 def demonstrate(
     evidence_path: Path,
+    after: Callable[[str], None] | None = None,
+    *,
     verify_contracts: bool = False,
     contract_candidate: str | None = None,
     verify_service_auth: bool = False,
 ) -> None:
+    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
@@ -109,6 +112,25 @@ def demonstrate(
             return json.loads(
                 next(line.removeprefix(MARKER) for line in output.splitlines() if line.startswith(MARKER))
             )
+
+        def purchase_totals() -> dict[str, int]:
+            return {
+                "payments": shell(
+                    "payment-sim",
+                    "import json; from payments.models import Payment; "
+                    "print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))",
+                )["count"],
+                "outbox_events": shell(
+                    "ticketing-api",
+                    "import json; from outbox.models import OutboxEvent; "
+                    "print('MET83_JSON='+json.dumps({'count':OutboxEvent.objects.count()}))",
+                )["count"],
+                "notifications": shell(
+                    "notification-api",
+                    "import json; from notifications.models import NotificationRecord; "
+                    "print('MET83_JSON='+json.dumps({'count':NotificationRecord.objects.count()}))",
+                )["count"],
+            }
 
         try:
             evidence["revision"] = command("git", "-C", str(ROOT), "rev-parse", "HEAD")
@@ -310,8 +332,10 @@ def demonstrate(
                     evidence=evidence,
                     verify_service_auth=verify_service_auth,
                 )
+                dc("restart", "web")
                 # The candidate cycle recreates this service and its ephemeral host port.
                 urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+            evidence["before_browser_purchase_totals"] = purchase_totals()
             print("Running Chromium: passenger registration/login, purchase, and persisted inbox...", flush=True)
             dc("up", "-d", "browser")
 
@@ -462,6 +486,16 @@ def demonstrate(
             evidence["browser_exit_code"] = browser_exit
             evidence["browser_log"] = redact(dc("logs", "--no-color", "browser"))
             require(browser_exit == 0, "Browser assertions failed: " + evidence["browser_log"])
+            evidence["after_browser_purchase_totals"] = purchase_totals()
+            before_totals = evidence["before_browser_purchase_totals"]
+            after_totals = evidence["after_browser_purchase_totals"]
+            require(
+                all(
+                    after_totals[key] - before_totals[key] == 1
+                    for key in ("payments", "outbox_events", "notifications")
+                ),
+                "Browser purchase did not add exactly one payment, outbox event, and notification",
+            )
             evidence["browser"] = json.loads((browser_dir / "browser.json").read_text())
             evidence["browser_runtime"] = json.loads((browser_dir / "runtime.json").read_text())
             evidence_path.parent.mkdir(parents=True, exist_ok=True)
@@ -505,6 +539,8 @@ def demonstrate(
                 "Observed HTTP 201 purchase -> real payment -> AMQP -> HTTP 200 passenger inbox; duplicate count remains one.",
                 flush=True,
             )
+            if after is not None:
+                after(run_id)
         except Exception as exc:
             evidence["result"] = "failed"
             evidence["error"] = redact(str(exc))
@@ -554,7 +590,7 @@ if __name__ == "__main__":
         parser.error("--contract-candidate requires --verify-contracts")
     demonstrate(
         args.evidence.resolve(),
-        args.verify_contracts or args.verify_service_auth,
-        args.contract_candidate,
-        args.verify_service_auth,
+        verify_contracts=args.verify_contracts or args.verify_service_auth,
+        contract_candidate=args.contract_candidate,
+        verify_service_auth=args.verify_service_auth,
     )

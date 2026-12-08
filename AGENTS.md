@@ -11,6 +11,7 @@ This file is a router. The rules live in the files below; read them, do not gues
 4. `.ai/steering/tech-stack.md` — components and tools
 5. `.ai/steering/decisions/` — approved assumption decisions (A-xx)
 6. `.ai/sdd/specs/<feature>/` — `requirements.md`, `design.md`, `tasks.md`, `review.md` of the feature you work on
+7. `docs/process/working-agreement.md` — repository workflow, ownership and definition of done
 
 ## Spec-driven flow
 spec -> tests -> code -> review.

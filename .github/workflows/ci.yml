@@ -186,6 +186,41 @@ jobs:
             exit 1
           fi
 
+  security:
+    name: Security scan (bandit, Trivy) (NFR-055)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Fails only on HIGH/CRITICAL findings so existing low findings do not block the team.
+    # Findings, decisions and how to read the results: docs/testing/nfr-055-security.md.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: bandit (Python code, fail on high severity)
+        run: >-
+          uvx bandit==1.9.4 -r apps simulators packages -lll -ii
+          -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+      - name: Install Trivy CLI
+        env:
+          TRIVY_VERSION: "0.77.0"
+          TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP/trivy"
+          mkdir -p "$tmp"
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}" -o "$tmp/$archive"
+          echo "${TRIVY_SHA256}  $tmp/$archive" | sha256sum -c -
+          tar -xzf "$tmp/$archive" -C "$tmp" trivy
+          echo "$tmp" >> "$GITHUB_PATH"
+      # Scans the committed lockfiles (uv.lock, apps/web/package-lock.json). Projects without a lockfile are not
+      # covered here; see the open points in docs/testing/nfr-055-security.md.
+      - name: Trivy dependency scan (fail on high/critical)
+        run: |
+          trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .
+          trivy version
+
   test-metro-common:
     name: Tests (metro_common)
     runs-on: ubuntu-latest

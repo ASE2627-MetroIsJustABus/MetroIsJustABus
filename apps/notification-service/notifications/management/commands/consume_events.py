@@ -2,8 +2,9 @@ import signal
 import sys
 from typing import Any
 
+import pika.exceptions
 import structlog
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from notifications.events.consumer import NotificationEventConsumer
 
@@ -54,15 +55,23 @@ class Command(BaseCommand):
         signal.signal(signal.SIGINT, _handle_exit)
         signal.signal(signal.SIGTERM, _handle_exit)
 
-        if batch_size > 0:
-            self.stdout.write(f"Consuming up to {batch_size} messages in batch mode...")
-            processed = consumer.consume_batch(max_messages=batch_size)
-            self.stdout.write(self.style.SUCCESS(f"Batch completed: processed {processed} messages."))
-            return
-
-        self.stdout.write("Starting continuous notification event consumer...")
         try:
+            if batch_size > 0:
+                self.stdout.write(f"Consuming up to {batch_size} messages in batch mode...")
+                processed = consumer.consume_batch(max_messages=batch_size)
+                self.stdout.write(self.style.SUCCESS(f"Batch completed: processed {processed} messages."))
+                return
+
+            self.stdout.write("Starting continuous notification event consumer...")
             consumer.start_consuming()
         except KeyboardInterrupt:
             consumer.stop()
             self.stdout.write(self.style.SUCCESS("Consumer stopped cleanly."))
+        # pika raises the socket error itself (e.g. socket.gaierror) when the broker host cannot be resolved.
+        except (pika.exceptions.AMQPError, OSError) as exc:
+            # No in-process reconnect (NFR-012): unacknowledged messages stay queued and the container restarts.
+            logger.error("notification_consumer_connection_lost", error=f"{type(exc).__name__}: {exc}")
+            consumer.stop()
+            raise CommandError(
+                "RabbitMQ connection lost; unacknowledged messages stay queued. Exiting for restart."
+            ) from exc
