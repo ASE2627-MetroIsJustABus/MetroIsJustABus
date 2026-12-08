@@ -2,7 +2,7 @@
 
 Linear: [MET-89](https://linear.app/metroisjustabus-ase/issue/MET-89). NFR-010: use synchronous communication where an
 immediate answer is required, and asynchronous, event-based communication where appropriate (for example change
-events driving notifications). Branch `MET-89-sync-async`, base `origin/main` `10b2e45`.
+events driving notifications). Branch `MET-89-sync-async`, rebased onto `origin/main` `80cf42f` (live run recorded on base `10b2e45`).
 
 The general rationale is in [tech-stack.md](../../.ai/steering/tech-stack.md) ("Why REST/JSON for synchronous calls
 and JSON events for asynchronous ones?", "Why RabbitMQ?", "Why a transactional outbox and an inbox table?").
@@ -20,7 +20,8 @@ Timeouts and failure results of every call are in the call table of
 | core → notification: disruption / schedule / trip changes | **async** | Core can proceed without the result; one change fans out to many subscribers; core must not depend on notification's availability (NFR-020/021) | outbox → relay → RabbitMQ `metro.events` → consumer | [test_fr093_propagation.py](../../apps/core-backend/disruptions/tests/test_fr093_propagation.py), [test_fr064_core_events_flow.py](../../apps/notification-service/notifications/tests/test_fr064_core_events_flow.py), [test_fr093_disruption_propagation.py](../../apps/notification-service/notifications/tests/test_fr093_disruption_propagation.py), [test_e2e_subscriptions_disruptions.py](../../apps/notification-service/notifications/tests/test_e2e_subscriptions_disruptions.py), [e2e-05](e2e-05-subscriptions-disruptions-notifications.md), [fr-093](fr-093-disruption-propagation.md), live run below |
 | ticketing → notification: `TicketPurchased` | **async** | The purchase answer must not wait for the confirmation notification; notification may be down | outbox → relay → RabbitMQ → consumer | [test_outbox_rabbitmq.py](../../apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py), [test_purchase_relay_rabbitmq.py](../../apps/notification-service/notifications/tests/test_purchase_relay_rabbitmq.py), [test_ticket_purchased.py](../../apps/notification-service/notifications/tests/test_ticket_purchased.py), [nfr-001](nfr-001-distributed-architecture.md) |
 | Notification consumer outage and recovery | **async** | Events wait in the durable queue and are processed once after recovery | RabbitMQ, inbox table | [test_e2e_outage_recovery.py](../../apps/notification-service/notifications/tests/test_e2e_outage_recovery.py), [e2e-06](e2e-06-notification-outage-recovery.md), live run below |
-| ticketing → occupancy: `TicketValidated` | **async (planned)** | Occupancy is an estimate and must never delay validation (principle 5) | event | **Not implemented**: occupancy-service is not in the repository and ticketing does not emit the event yet |
+| ticketing → occupancy: `TicketValidated` | **async** | Occupancy is an estimate and must never delay validation (principle 5) | outbox → relay → RabbitMQ `metro.events` → `occupancy-service.events` | [test_ticket_validated_outbox.py](../../apps/ticketing-service/tickets/tests/test_ticket_validated_outbox.py), [check_event_contract.py](../../contracts/check_event_contract.py), [test_boarding_attribution.py](../../apps/occupancy-service/occupancy/tests/test_boarding_attribution.py), [test_idempotency.py](../../apps/occupancy-service/occupancy/tests/test_idempotency.py) |
+| occupancy ↔ core: schedule ingestion & `core.trip.#` / `core.schedule.#` | **sync** (ingestion) + **async** (updates) | Initial timetable ingestion pulls published schedules on demand; ongoing schedule/trip updates propagate without blocking core | REST/JSON (`CoreScheduleClient`) + RabbitMQ `metro.events` | [test_capacity_and_estimates.py](../../apps/occupancy-service/occupancy/tests/test_capacity_and_estimates.py), [test_idempotency.py](../../apps/occupancy-service/occupancy/tests/test_idempotency.py) |
 | ticketing / notification → core JWKS | — | Not a call today: the public key is read from a file | — | [call-timeouts design](../../.ai/sdd/specs/call-timeouts/design.md) |
 | notification → Mailpit (SMTP) | — | Not a call today: the e-mail dispatcher only logs | — | same |
 
@@ -101,5 +102,5 @@ Changes to the local test stack, for this run only (no production code changed):
 - `deploy/stack/dev.yml` has no RabbitMQ, relays or notification consumer yet (MET-147), so the asynchronous flow was
   only run on the local MET-83 stack, not on the dev VM.
 - The live validation was measured in-process, without the network hop and without the device-token check (see above).
-- `TicketValidated` → occupancy is a planned asynchronous flow; neither the event nor occupancy-service exists yet.
+- `TicketValidated` emission (`ticketing-service`) and consumption (`occupancy-service`) are now implemented on `main` and covered by component and contract tests, but `occupancy-service` is not wired into `tests/system/distributed-architecture.compose.yml` yet and the live MET-83 run was executed before it landed (on base `10b2e45`).
 - The notification delay is measured by polling the inbox every 0.2 s, so values are accurate to about 0.2 s.
