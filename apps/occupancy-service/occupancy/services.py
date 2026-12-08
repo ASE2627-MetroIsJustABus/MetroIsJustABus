@@ -2,9 +2,10 @@
 
 import re
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,9 @@ from occupancy.models import (
     MAX_VEHICLE_CAPACITY,
     VEHICLE_TYPE_CODE_REGEX,
     BoardingAttribution,
+    BoardingObservation,
+    HistoricalDemandWeight,
+    InboxEvent,
     OccupancyEstimate,
     OperationalStatus,
     StaffAuditLog,
@@ -565,3 +569,255 @@ def set_trip_capacity_override(
 
     recalculate_trip_occupancy_estimate(trip_id, service_date, clock=clock)
     return trip_cap
+
+
+@dataclass(frozen=True)
+class BoardingEventInput:
+    event_id: uuid.UUID
+    stop_id: uuid.UUID
+    validated_at: datetime
+    correlation_id: str = ""
+    event_type: str = "TicketValidated"
+
+
+@dataclass(frozen=True)
+class AttributionResult:
+    observation_id: uuid.UUID
+    event_id: uuid.UUID
+    attributed: bool
+    allocation_mode: str
+    duplicate: bool
+    attributions: list[tuple[uuid.UUID, Decimal]]
+
+
+def _select_candidate_stop_departures(
+    stop_id: uuid.UUID,
+    validated_at: datetime,
+    *,
+    window_minutes: int,
+) -> list[TripStopProjection]:
+    """Select at most one earliest non-cancelled upcoming departure per line/pattern (A-03 §2.2)."""
+    horizon_end = validated_at + timedelta(minutes=window_minutes)
+    departures = list(
+        TripStopProjection.objects.select_related("trip")
+        .filter(
+            stop_id=stop_id,
+            effective_departure_at__gte=validated_at,
+            effective_departure_at__lte=horizon_end,
+        )
+        .exclude(trip__operational_status=OperationalStatus.CANCELLED)
+        .order_by("effective_departure_at", "scheduled_departure_at", "trip__trip_id")
+    )
+    chosen_by_group: dict[tuple[uuid.UUID, uuid.UUID | None], TripStopProjection] = {}
+    for dep in departures:
+        group_key = (dep.trip.line_id, dep.trip.route_pattern_id)
+        if group_key not in chosen_by_group:
+            chosen_by_group[group_key] = dep
+    return sorted(chosen_by_group.values(), key=lambda d: (d.effective_departure_at, str(d.trip.trip_id)))
+
+
+def _compute_conserved_shares(
+    candidates: list[TripStopProjection],
+    *,
+    stop_id: uuid.UUID,
+    validated_at: datetime,
+) -> tuple[str, list[tuple[TripStopProjection, Decimal]]]:
+    """Compute conserved fractional shares summing to 1.000000 using HISTORICAL_DEMAND or EQUAL_SHARE (A-03 §2.3).
+
+    When a line has multiple active candidate route patterns at the same stop, its line demand weight is split
+    evenly across those candidate patterns so the line's total share matches its historical demand proportion.
+    """
+    hour_utc = validated_at.astimezone(UTC).hour
+    line_ids = {cand.trip.line_id for cand in candidates}
+    demand_rows = list(
+        HistoricalDemandWeight.objects.filter(
+            stop_id=stop_id,
+            line_id__in=line_ids,
+            window_start_hour__lte=hour_utc,
+            window_end_hour__gt=hour_utc,
+        )
+    )
+    weight_by_line: dict[uuid.UUID, Decimal] = {}
+    for row in demand_rows:
+        weight_by_line[row.line_id] = weight_by_line.get(row.line_id, Decimal("0")) + row.weight
+
+    pattern_count_by_line = Counter(cand.trip.line_id for cand in candidates)
+    use_historical = all(weight_by_line.get(cand.trip.line_id, Decimal("0")) > Decimal("0") for cand in candidates)
+    if use_historical and demand_rows:
+        raw_weights = [
+            weight_by_line[cand.trip.line_id] / Decimal(pattern_count_by_line[cand.trip.line_id]) for cand in candidates
+        ]
+        allocation_mode = BoardingObservation.AllocationMode.HISTORICAL_DEMAND
+    else:
+        raw_weights = [Decimal("1") for _ in candidates]
+        allocation_mode = BoardingObservation.AllocationMode.EQUAL_SHARE
+
+    total_weight = sum(raw_weights, Decimal("0"))
+    quant = Decimal("0.000001")
+    shares: list[tuple[TripStopProjection, Decimal]] = []
+    allocated = Decimal("0.000000")
+    for idx, (cand, raw) in enumerate(zip(candidates, raw_weights, strict=True)):
+        if idx == len(candidates) - 1:
+            share = Decimal("1.000000") - allocated
+        else:
+            share = (raw / total_weight).quantize(quant, rounding=ROUND_HALF_UP)
+            allocated += share
+        shares.append((cand, share))
+    return allocation_mode, shares
+
+
+def _result_from_existing_observation(obs: BoardingObservation) -> AttributionResult:
+    attrs = [
+        (row.trip_id, row.attributed_boardings)
+        for row in BoardingAttribution.objects.filter(observation=obs).order_by("created_at", "trip_id")
+    ]
+    return AttributionResult(
+        observation_id=obs.id,
+        event_id=obs.event_id,
+        attributed=obs.attributed,
+        allocation_mode=obs.allocation_mode,
+        duplicate=True,
+        attributions=attrs,
+    )
+
+
+def attribute_boarding_event(
+    data: BoardingEventInput,
+    *,
+    clock: Clock = default_clock,
+    window_minutes: int | None = None,
+) -> AttributionResult:
+    """Idempotently record a validated boarding observation and attribute shares across candidate trips (FR-051, FR-055)."""
+    existing = BoardingObservation.objects.filter(event_id=data.event_id).first()
+    if existing is not None:
+        return _result_from_existing_observation(existing)
+
+    now = clock.now()
+    validated_at = data.validated_at if data.validated_at.tzinfo is not None else data.validated_at.replace(tzinfo=UTC)
+    horizon = window_minutes if window_minutes is not None else int(settings.OCCUPANCY_ATTRIBUTION_WINDOW_MINUTES)
+    rule_version = str(settings.OCCUPANCY_RULE_VERSION)
+
+    try:
+        with transaction.atomic():
+            if InboxEvent.objects.filter(event_id=data.event_id).exists():
+                obs_existing = BoardingObservation.objects.get(event_id=data.event_id)
+                return _result_from_existing_observation(obs_existing)
+
+            InboxEvent.objects.create(
+                event_id=data.event_id,
+                event_type=data.event_type,
+                occurred_at=validated_at,
+                processed_at=now,
+                correlation_id=data.correlation_id,
+            )
+
+            candidates = _select_candidate_stop_departures(
+                data.stop_id,
+                validated_at,
+                window_minutes=horizon,
+            )
+            if not candidates:
+                obs = BoardingObservation.objects.create(
+                    event_id=data.event_id,
+                    stop_id=data.stop_id,
+                    validated_at=validated_at,
+                    received_at=now,
+                    attributed=False,
+                    allocation_mode=BoardingObservation.AllocationMode.UNATTRIBUTED,
+                    rule_version=rule_version,
+                )
+                return AttributionResult(
+                    observation_id=obs.id,
+                    event_id=obs.event_id,
+                    attributed=False,
+                    allocation_mode=obs.allocation_mode,
+                    duplicate=False,
+                    attributions=[],
+                )
+
+            allocation_mode, shares = _compute_conserved_shares(
+                candidates,
+                stop_id=data.stop_id,
+                validated_at=validated_at,
+            )
+            obs = BoardingObservation.objects.create(
+                event_id=data.event_id,
+                stop_id=data.stop_id,
+                validated_at=validated_at,
+                received_at=now,
+                attributed=True,
+                allocation_mode=allocation_mode,
+                rule_version=rule_version,
+            )
+            BoardingAttribution.objects.bulk_create(
+                [
+                    BoardingAttribution(
+                        observation=obs,
+                        trip_id=cand.trip.trip_id,
+                        service_date=cand.trip.service_date,
+                        line_id=cand.trip.line_id,
+                        weight=share,
+                        attributed_boardings=share,
+                        rule_version=rule_version,
+                    )
+                    for cand, share in shares
+                ]
+            )
+            # Lock and recalculate affected dated trips in deterministic order to prevent deadlocks and lost updates.
+            for trip_id, service_date in sorted(
+                {(cand.trip.trip_id, cand.trip.service_date) for cand, _ in shares},
+                key=lambda item: (str(item[0]), item[1]),
+            ):
+                recalculate_trip_occupancy_estimate(trip_id, service_date, clock=clock)
+
+            return AttributionResult(
+                observation_id=obs.id,
+                event_id=obs.event_id,
+                attributed=True,
+                allocation_mode=allocation_mode,
+                duplicate=False,
+                attributions=[(cand.trip.trip_id, share) for cand, share in shares],
+            )
+    except IntegrityError:
+        obs_race = BoardingObservation.objects.filter(event_id=data.event_id).first()
+        if obs_race is not None:
+            return _result_from_existing_observation(obs_race)
+        raise
+
+
+@transaction.atomic
+def refresh_historical_demand_weights(
+    *,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> int:
+    """Derive and upsert HistoricalDemandWeight rows from recorded BoardingAttribution history (FR-051, A-03 §2.3)."""
+    qs = BoardingAttribution.objects.select_related("observation").all()
+    if since is not None:
+        qs = qs.filter(observation__validated_at__gte=since)
+    if until is not None:
+        qs = qs.filter(observation__validated_at__lte=until)
+
+    totals_by_bucket: dict[tuple[uuid.UUID, uuid.UUID, int], Decimal] = {}
+    for attr in qs:
+        hour_utc = attr.observation.validated_at.astimezone(UTC).hour
+        bucket = (attr.observation.stop_id, attr.line_id, hour_utc)
+        totals_by_bucket[bucket] = totals_by_bucket.get(bucket, Decimal("0")) + attr.attributed_boardings
+
+    updated_count = 0
+    for (stop_id, line_id, hour_utc), total_weight in sorted(
+        totals_by_bucket.items(),
+        key=lambda item: (str(item[0][0]), str(item[0][1]), item[0][2]),
+    ):
+        quantized = total_weight.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        if quantized <= Decimal("0"):
+            continue
+        HistoricalDemandWeight.objects.update_or_create(
+            stop_id=stop_id,
+            line_id=line_id,
+            window_start_hour=hour_utc,
+            window_end_hour=hour_utc + 1,
+            defaults={"weight": quantized},
+        )
+        updated_count += 1
+    return updated_count
