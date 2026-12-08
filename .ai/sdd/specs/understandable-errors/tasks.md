@@ -2,7 +2,7 @@
 
 NFR-063: errors are reported in understandable language without exposing technical internals.
 
-**Design.** Every user-facing error in core-backend, ticketing-service and notification-service uses the one shape of
+**Design.** Every user-facing error in core-backend, ticketing-service, notification-service and occupancy-service uses the one shape of
 [conventions.md](../../steering/conventions.md) (API): `{"error": {"code", "message", "correlationId"}}`.
 - **DRF views:** `common/errors.py:exception_handler` maps exceptions to fixed codes and plain messages. An unhandled
   exception becomes `INTERNAL_ERROR` and is logged with `logger.exception("unexpected_failure")`.
@@ -17,7 +17,7 @@ NFR-063: errors are reported in understandable language without exposing technic
 - **payment-sim** keeps its accepted, contracted error shape (out of scope).
 
 ## Tasks
-1. JSON `handler400/403/404/500` in the three services, logging unhandled exceptions with `correlation_id`. Done.
+1. JSON `handler400/403/404/500` in the four Django services, logging unhandled exceptions with `correlation_id`. Done.
 2. NFR-063 tests per service: validation, 401, 403, unknown path, unhandled exception and `DatabaseError` (inside and outside DRF), a mapped dependency failure. Done.
 3. Web: `messageKey`/`errorKey` helper with a unit test; no raw bodies rendered. Done.
 4. Evidence in `docs/testing/nfr-063-errors.md`. Done.

@@ -2,7 +2,7 @@
 
 Linear: [MET-124](https://linear.app/metroisjustabus-ase/issue/MET-124). Design and tasks:
 [.ai/sdd/specs/understandable-errors/tasks.md](../../.ai/sdd/specs/understandable-errors/tasks.md).
-Branch `MET-124-understandable-errors`, base `origin/main` `10b2e45`, 2026-12-08.
+Branch `MET-124-understandable-errors`, base `origin/main` `c59dae5`, 2026-12-08.
 
 ## Error cases
 
@@ -31,6 +31,7 @@ documented shape. The tests assert that the body contains none of: `Traceback`, 
 | core-backend | `common/tests/test_nfr063_errors.py` | 7 |
 | ticketing-service | `purchases/tests/test_nfr063_errors.py` | 8 |
 | notification-service | `common/tests/test_nfr063_errors.py` | 7 |
+| occupancy-service | `common/tests/test_nfr063_errors.py` | 7 |
 | web | `tests/unit/error-messages.unit.ts` (`npm run test:unit`) | 3 |
 
 Python tests in each module:
