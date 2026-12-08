@@ -17,5 +17,7 @@ class Env(BaseSettings):
     service_token_file: Path
     sim_slow_seconds: float = 4.0
 
+    prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup
