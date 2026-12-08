@@ -13,3 +13,8 @@ urlpatterns = [
     path("api/core/v1/", include("disruptions.api.urls")),
     path("api/core/v1/schema", SpectacularAPIView.as_view(), name="schema"),
 ]
+
+handler400 = "common.errors.bad_request_view"
+handler403 = "common.errors.permission_denied_view"
+handler404 = "common.errors.not_found_view"
+handler500 = "common.errors.server_error_view"
