@@ -12,6 +12,7 @@ This file is a router. The rules live in the files below; read them, do not gues
 5. `.ai/steering/decisions/` — approved assumption decisions (A-xx)
 6. `.ai/sdd/specs/<feature>/` — `requirements.md`, `design.md`, `tasks.md`, `review.md` of the feature you work on
 7. `docs/process/working-agreement.md` — repository workflow, ownership and definition of done
+8. `docs/ai-evidence/agent-context.md` — which context artefacts exist, how to find the version a task used, how they are updated
 
 ## Spec-driven flow
 spec -> tests -> code -> review.
