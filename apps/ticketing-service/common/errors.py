@@ -19,6 +19,12 @@ class DomainError(Exception):
     message = "The request could not be completed."
 
 
+class DependencyUnavailable(DomainError):
+    code = "DEPENDENCY_UNAVAILABLE"
+    http_status = 503
+    message = "A required service is unavailable. Please try again later."
+
+
 def error_body(code: str, message: str) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "correlationId": get_correlation_id()}}
 

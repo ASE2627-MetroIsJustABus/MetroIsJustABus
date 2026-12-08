@@ -265,3 +265,28 @@ def test_continuous_relay_waits_after_failure_and_closes_on_stop(monkeypatch: py
 
     stop.wait.assert_called_once_with(timeout=2.0)
     publisher.close.assert_called_once_with()
+
+
+@pytest.mark.django_db
+@pytest.mark.req("FR-051", "NFR-015")
+def test_hundred_failed_validations_do_not_starve_newer_ticket_purchased_events() -> None:
+    issued_at = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+    # Create 100 failed TicketValidated rows (attempts=1) followed by 1 fresh TicketPurchased row (attempts=0).
+    for _ in range(100):
+        OutboxEvent.objects.create(
+            event_id=uuid.uuid4(),
+            event_type="TicketValidated",
+            routing_key="ticketing.ticket.validated",
+            body={"correlationId": "corr-val"},
+            status=OutboxEvent.Status.PENDING,
+            attempts=1,
+        )
+
+    purchased = _pending_ticket_purchased(correlation_id="corr-purchased-not-starved")
+    channel = _FakeConfirmChannel()
+
+    result = OutboxPublisher(channel=channel, clock=_FixedClock(issued_at)).publish_pending(batch_size=100)
+
+    assert purchased.event_id in result.published_event_ids
+    purchased.refresh_from_db()
+    assert purchased.status == OutboxEvent.Status.PUBLISHED

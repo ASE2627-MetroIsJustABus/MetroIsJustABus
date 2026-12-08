@@ -21,6 +21,7 @@ SERVICES = {
     "notification": ROOT / "apps/notification-service",
     "ticketing": ROOT / "apps/ticketing-service",
     "payment-sim": ROOT / "simulators/payment-sim",
+    "occupancy": ROOT / "apps/occupancy-service",
 }
 SCHEMA_SETTINGS = {
     "INSTALLED_APPS",

@@ -114,8 +114,11 @@ class NotificationEventConsumer:
         self.channel.queue_bind(
             queue=self.dlq,
             exchange=self.dlx,
-            routing_key="#",
+            routing_key=self.dlq,
         )
+        queue_unbind = getattr(self.channel, "queue_unbind", None)
+        if callable(queue_unbind) and self.dlq != "#":
+            queue_unbind(queue=self.dlq, exchange=self.dlx, routing_key="#")
 
         # 2. Main durable event topic exchange
         self.channel.exchange_declare(

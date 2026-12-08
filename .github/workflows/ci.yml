@@ -51,12 +51,15 @@ jobs:
         run: |
           uv sync --locked --project packages/metro_common --group contracts
           uv sync --locked --project apps/ticketing-service --group contracts
+          uv sync --locked --project apps/occupancy-service --group contracts
           uv sync --locked --project simulators/payment-sim
       - name: Check generated contracts for drift
         run: |
           uv run --locked --project packages/metro_common python contracts/generate_events.py --check
+          uv run --locked --project packages/metro_common python contracts/generate_events.py --event ticket-validated --check
           uv run --locked --project packages/metro_common python contracts/generate_events.py --asyncapi --check
           uv run --locked --project apps/ticketing-service python contracts/generate_openapi.py --check
+          uv run --locked --project apps/occupancy-service python contracts/generate_openapi.py --service occupancy --check
           uv run --locked --project simulators/payment-sim python contracts/generate_openapi.py --service payment-sim --check
       - name: Validate examples and component boundaries
         run: |
@@ -378,9 +381,85 @@ jobs:
         working-directory: apps/notification-service
         run: uv run --group dev pytest -m "not integration and not system"
 
+  test-occupancy:
+    name: Tests (occupancy-service)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U occupancy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Create throw-away test secrets
+        run: |
+          d="$RUNNER_TEMP/secrets"
+          mkdir -p "$d"
+          echo "ci-only-not-a-secret-key" > "$d/secret_key"
+          echo "ci-only-password" > "$d/db_password"
+          echo "guest" > "$d/rabbitmq_password"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
+          openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
+      - name: Check for model changes without a migration (NFR-088)
+        working-directory: apps/occupancy-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          RABBITMQ_HOST: localhost
+          RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
+        run: uv run --locked --group dev python manage.py makemigrations --check --dry-run
+      - name: Run pytest (unit, PostgreSQL concurrency, and RabbitMQ integration)
+        working-directory: apps/occupancy-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: occupancy
+          POSTGRES_USER: occupancy
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          RABBITMQ_HOST: localhost
+          RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
+        run: uv run --locked --group dev pytest --no-migrations -m "not system"
+
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification]
+    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -392,6 +471,7 @@ jobs:
         include:
           - { name: core-backend, dockerfile: apps/core-backend/Dockerfile }
           - { name: notification-service, dockerfile: apps/notification-service/Dockerfile }
+          - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
     steps:
