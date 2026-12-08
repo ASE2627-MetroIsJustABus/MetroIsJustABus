@@ -15,6 +15,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -55,15 +56,23 @@ def demonstrate(
     evidence_path: Path,
     after: Callable[[str], None] | None = None,
     *,
+    verify_contracts: bool = False,
+    contract_candidate: str | None = None,
     verify_independence: bool = False,
 ) -> None:
     """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    run_id = f"{'met84' if verify_independence else 'met83'}-{uuid.uuid4().hex[:12]}"
+    if verify_contracts:
+        prefix, requirement = "met132", "NFR-083"
+    elif verify_independence:
+        prefix, requirement = "met84", "NFR-002"
+    else:
+        prefix, requirement = "met83", "NFR-001"
+    run_id = f"{prefix}-{uuid.uuid4().hex[:12]}"
     evidence: dict[str, Any] = {
-        "requirement": "NFR-002" if verify_independence else "NFR-001",
+        "requirement": requirement,
         "environment": "disposable local Docker Compose; NOT shared dev",
         "started_at": datetime.now(UTC).isoformat(),
         "project": run_id,
@@ -112,6 +121,25 @@ def demonstrate(
                 next(line.removeprefix(MARKER) for line in output.splitlines() if line.startswith(MARKER))
             )
 
+        def purchase_totals() -> dict[str, int]:
+            return {
+                "payments": shell(
+                    "payment-sim",
+                    "import json; from payments.models import Payment; "
+                    "print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))",
+                )["count"],
+                "outbox_events": shell(
+                    "ticketing-api",
+                    "import json; from outbox.models import OutboxEvent; "
+                    "print('MET83_JSON='+json.dumps({'count':OutboxEvent.objects.count()}))",
+                )["count"],
+                "notifications": shell(
+                    "notification-api",
+                    "import json; from notifications.models import NotificationRecord; "
+                    "print('MET83_JSON='+json.dumps({'count':NotificationRecord.objects.count()}))",
+                )["count"],
+            }
+
         def container_identity(service: str) -> dict[str, Any]:
             raw = command(
                 "docker",
@@ -148,6 +176,7 @@ def demonstrate(
                 "apps/web",
                 "simulators/payment-sim",
                 "packages/metro_common",
+                "contracts",
                 ".dockerignore",
             ).split("\0")
             manifest = {}
@@ -165,6 +194,11 @@ def demonstrate(
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(data)
             evidence["source_sha256"] = manifest
+            if contract_candidate:
+                sys.path.insert(0, str(ROOT))
+                from contracts.deployed.gate import apply_candidate
+
+                evidence["initial_candidate_overlay"] = apply_candidate(context, contract_candidate)
             evidence["demonstration_sha256"] = {
                 str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in (Path(__file__), COMPOSE)
@@ -413,6 +447,26 @@ def demonstrate(
                 ),
                 "Consumer did not declare its queue",
             )
+            if verify_contracts:
+                sys.path.insert(0, str(ROOT))
+                from contracts.deployed.gate import run_contract_gate
+
+                run_contract_gate(
+                    root=ROOT,
+                    context=context,
+                    scratch=scratch_path,
+                    env=env,
+                    compose=compose,
+                    dc=dc,
+                    command=command,
+                    poll=poll,
+                    shell=shell,
+                    evidence=evidence,
+                )
+                dc("restart", "web")
+                # The candidate cycle recreates this service and its ephemeral host port.
+                urls["ticketing-api"] = "http://" + dc("port", "ticketing-api", "8000")
+            evidence["before_browser_purchase_totals"] = purchase_totals()
             print("Running Chromium: passenger registration/login, purchase, and persisted inbox...", flush=True)
             dc("up", "-d", "browser")
 
@@ -452,7 +506,8 @@ def demonstrate(
             ticketing_state = (
                 "import json; from django.db import connection; from purchases.models import Purchase; "
                 "from tickets.models import Ticket; from outbox.models import OutboxEvent; "
-                "e=OutboxEvent.objects.get(); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],"
+                f"e=OutboxEvent.objects.get(body__payload__purchaseId={purchase['id']!r}); "
+                "print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],"
                 "'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),"
                 "'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
             )
@@ -482,9 +537,11 @@ def demonstrate(
                 "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; "
                 "from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({"
                 "'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],"
-                "'tables':connection.introspection.table_names(),'events':InboxEvent.objects.count(),"
-                "'notifications':InboxNotification.objects.count(),'records':NotificationRecord.objects.count(),"
-                "'correlation_id':InboxEvent.objects.get().correlation_id}))"
+                "'tables':connection.introspection.table_names(),"
+                f"'events':InboxEvent.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'notifications':InboxNotification.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'records':NotificationRecord.objects.filter(event_id={event['eventId']!r}).count(),"
+                f"'correlation_id':InboxEvent.objects.get(event_id={event['eventId']!r}).correlation_id}}))"
             )
             evidence["notification_state"] = shell("notification-api", notification_state)
             require(
@@ -509,7 +566,7 @@ def demonstrate(
                 "shell",
                 "-c",
                 "import json,pika; from outbox.models import OutboxEvent; from outbox.publisher import OutboxPublisher; "
-                "e=OutboxEvent.objects.get(); p=OutboxPublisher(); p.setup_topology(); "
+                f"e=OutboxEvent.objects.get(event_id={event['eventId']!r}); p=OutboxPublisher(); p.setup_topology(); "
                 "p.channel.basic_publish(exchange=p.exchange,routing_key=e.routing_key,body=json.dumps(e.body).encode(),"
                 "properties=pika.BasicProperties(delivery_mode=2,message_id=str(e.event_id)),mandatory=True); p.close()",
             )
@@ -540,7 +597,7 @@ def demonstrate(
             evidence["second_relay"] = "published=0, failed=0"
             payment = shell(
                 "payment-sim",
-                "import json; from payments.models import Payment; p=Payment.objects.get(); "
+                f"import json; from payments.models import Payment; p=Payment.objects.get(idempotency_key={purchase['id']!r}); "
                 "print('MET83_JSON='+json.dumps({'status':p.status,'charge_count':p.charge_count,"
                 "'idempotency_key':str(p.idempotency_key)}))",
             )
@@ -560,6 +617,16 @@ def demonstrate(
             evidence["browser_exit_code"] = browser_exit
             evidence["browser_log"] = redact(dc("logs", "--no-color", "browser"))
             require(browser_exit == 0, "Browser assertions failed: " + evidence["browser_log"])
+            evidence["after_browser_purchase_totals"] = purchase_totals()
+            before_totals = evidence["before_browser_purchase_totals"]
+            after_totals = evidence["after_browser_purchase_totals"]
+            require(
+                all(
+                    after_totals[key] - before_totals[key] == 1
+                    for key in ("payments", "outbox_events", "notifications")
+                ),
+                "Browser purchase did not add exactly one payment, outbox event, and notification",
+            )
             evidence["browser"] = json.loads((browser_dir / "browser.json").read_text())
             evidence["browser_runtime"] = json.loads((browser_dir / "runtime.json").read_text())
             evidence_path.parent.mkdir(parents=True, exist_ok=True)
@@ -612,8 +679,15 @@ def demonstrate(
             )
             evidence["cleanup_exit_code"] = cleanup.returncode
             if "DEMO_TAG" in env:
-                for image in ("core", "ticketing", "notification", "payment", "web", "browser"):
-                    tag = f"met83/{image}:{env['DEMO_TAG']}"
+                tags = [
+                    f"met83/{image}:{env['DEMO_TAG']}"
+                    for image in ("core", "ticketing", "notification", "payment", "web", "browser", "contract-probe")
+                ]
+                tags += [
+                    f"met83/{image}:{env['DEMO_TAG']}-incompatible-{case}"
+                    for image, case in (("payment", "http"), ("ticketing", "event"))
+                ]
+                for tag in tags:
                     found = subprocess.run(("docker", "image", "inspect", tag), capture_output=True)
                     if found.returncode == 0:
                         command("docker", "image", "rm", tag)
@@ -626,10 +700,21 @@ def demonstrate(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)
+    parser.add_argument("--verify-contracts", action="store_true", help="Run the NFR-083 deployed compatibility gate")
+    parser.add_argument(
+        "--contract-candidate", choices=("http", "event"), help="Isolated initially incompatible source; gate must fail"
+    )
     parser.add_argument(
         "--verify-independence",
         action="store_true",
         help="verify NFR-002 supporting-service deployment and core network API",
     )
     args = parser.parse_args()
-    demonstrate(args.evidence.resolve(), verify_independence=args.verify_independence)
+    if args.contract_candidate and not args.verify_contracts:
+        parser.error("--contract-candidate requires --verify-contracts")
+    demonstrate(
+        args.evidence.resolve(),
+        verify_contracts=args.verify_contracts,
+        contract_candidate=args.contract_candidate,
+        verify_independence=args.verify_independence,
+    )
