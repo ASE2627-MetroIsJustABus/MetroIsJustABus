@@ -1,0 +1,14 @@
+{
+  "eventId": "60000000-0000-4000-8000-000000000001",
+  "type": "TicketValidated",
+  "version": 1,
+  "producer": "ticketing-service",
+  "occurredAt": "2026-12-07T09:00:00Z",
+  "correlationId": "met-42-contract-example",
+  "payload": {
+    "validationId": "70000000-0000-4000-8000-000000000001",
+    "validatorId": "80000000-0000-4000-8000-000000000001",
+    "stopId": "90000000-0000-4000-8000-000000000001",
+    "validatedAt": "2026-12-07T09:00:00Z"
+  }
+}

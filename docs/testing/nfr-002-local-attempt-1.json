@@ -1,0 +1,2244 @@
+{
+  "requirement": "NFR-002",
+  "environment": "disposable local Docker Compose; NOT shared dev",
+  "started_at": "2026-12-07T01:30:26.468862+00:00",
+  "project": "met84-635a45d5370a",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries",
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        "apps/ticketing-service",
+        "apps/notification-service",
+        "apps/core-backend",
+        "apps/web",
+        "simulators/payment-sim",
+        "packages/metro_common",
+        ".dockerignore"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "config",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "build",
+        "core-api",
+        "ticketing-api",
+        "notification-api",
+        "payment-sim",
+        "web",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "pg_isready",
+        "-U",
+        "notification"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "from ticket_types.models import TicketType; t=TicketType.objects.create(code='DEMO',name='Demo single',description='One journey',price_cents=150,currency='EUR',terms={'journeys':1}); print('MET83_TYPE='+str(t.id))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-api",
+        "payment-sim",
+        "ticketing-api",
+        "notification-api",
+        "notification-consumer",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "core-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "notification-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "web",
+        "wget",
+        "-q",
+        "-O",
+        "/dev/null",
+        "http://127.0.0.1:8080/health/ready"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from network.models import Line; line=Line.objects.create(code='MET84',name='Component boundary demonstration'); print('MET83_JSON='+json.dumps({'id':str(line.id),'code':line.code}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "d356b3e1f2070af8113f1e42179de0d17d6c8259c3c251fb863d584e71421c7b"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "build",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "--no-deps",
+        "--force-recreate",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "2c5829cd7faf5c94539cdbed6bae883a8a4df7555e01f5055a896ec37ca14c9b"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "a89170e2a1cceba710429a31629beb9ea469d34bc00470c9fb87c3d1a34d4f98"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "a89170e2a1cceba710429a31629beb9ea469d34bc00470c9fb87c3d1a34d4f98"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; e=OutboxEvent.objects.get(); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "relay"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; e=OutboxEvent.objects.get(); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'events':InboxEvent.objects.count(),'notifications':InboxNotification.objects.count(),'records':NotificationRecord.objects.count(),'correlation_id':InboxEvent.objects.get().correlation_id}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "relay",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,pika; from outbox.models import OutboxEvent; from outbox.publisher import OutboxPublisher; e=OutboxEvent.objects.get(); p=OutboxPublisher(); p.setup_topology(); p.channel.basic_publish(exchange=p.exchange,routing_key=e.routing_key,body=json.dumps(e.body).encode(),properties=pika.BasicProperties(delivery_mode=2,message_id=str(e.event_id)),mandatory=True); p.close()"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages",
+        "messages_unacknowledged"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'events':InboxEvent.objects.count(),'notifications':InboxNotification.objects.count(),'records':NotificationRecord.objects.count(),'correlation_id':InboxEvent.objects.get().correlation_id}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "relay",
+        "python",
+        "manage.py",
+        "publish_outbox",
+        "--once"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; p=Payment.objects.get(); print('MET83_JSON='+json.dumps({'status':p.status,'charge_count':p.charge_count,'idempotency_key':str(p.idempotency_key)}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "a89170e2a1cceba710429a31629beb9ea469d34bc00470c9fb87c3d1a34d4f98"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.ExitCode}}",
+        "a89170e2a1cceba710429a31629beb9ea469d34bc00470c9fb87c3d1a34d4f98"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from accounts.models import User; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'users':User.objects.count(),'tables':connection.introspection.table_names()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "2c5829cd7faf5c94539cdbed6bae883a8a4df7555e01f5055a896ec37ca14c9b"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "relay"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "de85bf373cdca237c1f6d1b25e0dd516bb7cf68784705904dc98f760dca0f28c"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "a55eb28a1b91157c838ba3b760cce62a5a681937f05d0de486d12f05e1258c3d"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "1c3e282e1521fb43ec774cedb6d043af2d563c66f3f472cf9a6aadf8b20b63c0"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "61b182ea25193b68abd19715176a9c503f2add4ca3b12993395b46ac3a64eb28"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "70c2ef52649c09802bcd519f902ccf2c309763f8abecc778dd8b0d9969b4aaed"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--project-name",
+        "met84-635a45d5370a",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-84-component-boundaries\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "c3788bb6e2a55f85baea2d78c29d92a02882e568fa9c595808d0896c5b29828e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/core:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/ticketing:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/notification:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/payment:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/web:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/browser:ab5f37e662d9-met84-635a45d5370a"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "result": "passed",
+  "revision": "ab5f37e662d93b6f3f8a2d212379647c005e8bfa",
+  "branch": "codex/MET-84-component-boundaries",
+  "working_tree": "M tests/system/run_distributed_architecture.py",
+  "docker_server": "29.9.3",
+  "source_sha256": {
+    ".dockerignore": "24dc3e9cace9154c0c2dc10b69a6c1c247d0df696cff2e3af350da9db2e73edc",
+    "apps/core-backend/Dockerfile": "96f7ae3837ab46c1b2a0102198d0110df269b7fefe77abed75d7fa2e6132c0e2",
+    "apps/core-backend/accounts/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/accounts/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/accounts/api/serializers.py": "9a782c08379e34cb200befa7697bbb1bd0ab2ccf2d5571d734081ae28b6dbcc0",
+    "apps/core-backend/accounts/api/urls.py": "3cbb5fb9cbff4e47e9124837bb9702a00b156406bdd978cbee725aa7ec810446",
+    "apps/core-backend/accounts/api/views.py": "53a0687e6748f2dc6c361b27a124195e3973e44136192443da18a3e709f41113",
+    "apps/core-backend/accounts/apps.py": "72b6444a3cdb3daa76376c3bf438dd7e7330466923efd284473b85a717b9f478",
+    "apps/core-backend/accounts/exceptions.py": "3b82193538a96c09bee8bb0504bf9741c1b976d1c7980399ce1d752629860e6b",
+    "apps/core-backend/accounts/hashers.py": "8501783d7402b5dfae0c26d971cd8601c244526420788fc0960030650ad2c400",
+    "apps/core-backend/accounts/migrations/0001_initial.py": "fc4de37ffe80d58165907d3e4a96a7922fb7031be5601e1bf93ec916ebc6db89",
+    "apps/core-backend/accounts/migrations/0002_authsession.py": "c8a6453abe685ca5461bfe72112ff1f5b337786935e60335d22780c26a8a71f3",
+    "apps/core-backend/accounts/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/accounts/models.py": "bccd52975dd55284f2c1208050cebc299e36be8f1b241aab4500808fcd2305bd",
+    "apps/core-backend/accounts/selectors.py": "fb460426859387088cc8b49ea835392f80b29d19eaf66e971b3099a97465d949",
+    "apps/core-backend/accounts/services.py": "55878430ed3816ce4d470183e8f505125227632ec5990c7ff09ffbdd14babd1b",
+    "apps/core-backend/accounts/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/accounts/tests/test_password_hashing.py": "b6923f546f83e8ef9c587e7fb017da799002971d47222f89245330e973951637",
+    "apps/core-backend/accounts/tests/test_registration_api.py": "96e14839f0901d385a4f410245a52d2ff4cb41069f0853a94a9bc6b2e5ce4ee8",
+    "apps/core-backend/accounts/tests/test_session_api.py": "3251612daee4c166ffb58394e416fbd8130e9ef7e7e0ef6dd9d711d43dae9542",
+    "apps/core-backend/accounts/tokens.py": "363f15bac0cb05768e6de13ac7a6381ff64f1249d91645afc0b78efd38810500",
+    "apps/core-backend/common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/common/auth.py": "2d5c00d538b0dc09bfd8d1a21446ed3cb48bb1c064cce043ac38a3a53ac44fac",
+    "apps/core-backend/common/clock.py": "ea854ce0b387e07980dc681c7eb614469e185c5158cd7a7531388242c85a981b",
+    "apps/core-backend/common/correlation.py": "fe8bf8f13fb4ff91cc65a2857e81500e63ac0e07ec9da1dd4574444c48d1ce80",
+    "apps/core-backend/common/errors.py": "a98442bf65f208cdaa3820329027ddc06058b61b7b8358f1aaed3810436eff56",
+    "apps/core-backend/common/health.py": "5e0fe7b35621162c853606d8a8623efcfb7c594870d70a91ccb1d07b1683d551",
+    "apps/core-backend/common/logging.py": "f3ec377ac517d1ce8f4208317bc2b5295da7ebf0c9c00cef50bd15541f6020e2",
+    "apps/core-backend/common/models.py": "5da14a4ec7078790c1305b41c81f2c3439bcbce39ed690fe4125d7ddf8a99cda",
+    "apps/core-backend/common/pagination.py": "daf1953af0aa2c613dfd2722433b37ea3ce93be1562b5359d8a0c06bc2fa92cf",
+    "apps/core-backend/common/permissions.py": "c92e5ef7534ac58cad8dff97f4a4ef76f24f937c8c6dd7f60750e1287bea9ba6",
+    "apps/core-backend/common/schema.py": "6d4bad9ef0be278cfed4b8903d2b88c66c3f363924a8875bdcad2bec63476615",
+    "apps/core-backend/common/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/common/tests/test_correlation.py": "5983a4eb04a457b6f007a33a2088949bfcb40bc25a3d398b9e781b6a34e2dae3",
+    "apps/core-backend/common/tests/test_e2e_auth_isolation.py": "2dc452def47a8c775d14f98a77a63393ef082cf413b16e6b5b6df4efff501464",
+    "apps/core-backend/common/tests/test_errors.py": "ab901e251a15ee83db1c4a4929bfaca1904d9688ed95eb317dbbc4bf6e774bf8",
+    "apps/core-backend/common/tests/test_health.py": "a065a2456a48fc7b74fd525da694583892fafb0b7d79e08310963319b185f43b",
+    "apps/core-backend/common/tests/test_logging.py": "f5711f6c80a2a8c7e691d2cdf5edcc30e8ee9f6302daac38fbdb1224ff9b87a5",
+    "apps/core-backend/common/tests/test_permissions.py": "1eebe74148402373bcc1d4613346707a34cca0c2fbb2e24a6c5e1cce6f360db3",
+    "apps/core-backend/common/tests/test_role_enforcement.py": "a86548536d91c14ae65d9e6894c83627bef438b2771c4b4a2a81639d425c53fd",
+    "apps/core-backend/common/tests/test_staff_boundary.py": "c23abaefd21f9c53adb5f70180cbbb01feaf624e69911c7aac0394ae32df5a09",
+    "apps/core-backend/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/config/env.py": "ffb30bfb03403063638230a0d57409519f3392a3c73c2fd872f8afe2ca280f29",
+    "apps/core-backend/config/settings.py": "28bbf2a93c3d03f82617705cdf6ffb890fef0ed307a09b5d8d06dbbf9341a7d4",
+    "apps/core-backend/config/test_settings.py": "efd75be402d894f6e92084576aa62624b8a5093caff3bfddfd8c4384b75518a7",
+    "apps/core-backend/config/urls.py": "a5c15046db7ed58a5919f6395922e67dc12cf43bead6bc0a1b548b3c1da5c460",
+    "apps/core-backend/config/wsgi.py": "9d1de9a38f23099f2acaedde27bbf318d37d1e58c9e6d6df9678ac3188b543db",
+    "apps/core-backend/conftest.py": "93e399bb418d4e8bb15d0ade65ba26ab6433c9bf3ccdc7fe53180c1b2903239c",
+    "apps/core-backend/disruptions/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/disruptions/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/disruptions/api/serializers.py": "f5d313a0e0c8d23c286a0b61a1fc78045939e70f6eba8dc02b2e9944dd6e034f",
+    "apps/core-backend/disruptions/api/urls.py": "006125b2549fe0c62f844cb5cca4f9f6875f60396a7c0dbf3b6cbca41b3450b4",
+    "apps/core-backend/disruptions/api/views.py": "3a13050d65dae50226de1efb3411efdf880ef75ddff651b6dff6d81b1e6362d3",
+    "apps/core-backend/disruptions/apps.py": "ed26f8363c5f96cda239237dde99de87075a3130f0fa93b410eaa95a78a30966",
+    "apps/core-backend/disruptions/events.py": "6244b31c6f52df8d55d48834c061da1d6e9fdc953facde51df02d07a9ea39c6e",
+    "apps/core-backend/disruptions/exceptions.py": "0670d60827ee32bb79130a266699e9895e168c9dd71b42f6cac793417d2559fa",
+    "apps/core-backend/disruptions/migrations/0001_initial.py": "d808ac3452c11425b5e7d0963731896007f9a60ffe1796c3fc0392e895bd7485",
+    "apps/core-backend/disruptions/migrations/0002_disruption_change_append_only.py": "f50c959a8a84d60393a8a8470a7e5eb0a703fdf8c864bbd3d89da5536deef3d7",
+    "apps/core-backend/disruptions/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/disruptions/models.py": "915c3cad700c6028042c2764d3f4b6d3dc76946854764fed937192b06e407413",
+    "apps/core-backend/disruptions/selectors.py": "3d255c71ab84240c98f122520dd72b895ed2220c03a727015c43c375483a5829",
+    "apps/core-backend/disruptions/services.py": "3dbafae2b2a5e2711325e1a00bd6523eec384ff43238ddbfb04a4d31010f28cc",
+    "apps/core-backend/disruptions/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/disruptions/tests/test_disruption_history.py": "83eb50be6cfa6cbb3509041cd01c394432149176d45d2d45277d193b35468f55",
+    "apps/core-backend/disruptions/tests/test_disruption_lifecycle.py": "46dde934fff768cbb391ce73f048744393888a38e7a74f03a95ab18a0ed1dfe4",
+    "apps/core-backend/disruptions/tests/test_disruption_scope_indication.py": "69425f95e980a9bc742471cc68cd12f1804eef88af2ec904d308a145a2ee835f",
+    "apps/core-backend/disruptions/tests/test_disruption_scopes.py": "8a9674016b0f77bd54d3f6efe44dd49e6907fda79db2a930fe48b7ec74fe89bb",
+    "apps/core-backend/disruptions/tests/test_disruption_simulator.py": "7ed9faf6da16e3da5b58414b0d9391dded55d8ca2fdf3223e930acc308430d6e",
+    "apps/core-backend/disruptions/tests/test_disruptions_api.py": "0b08797ce084fd3bd2661c28763ade50860154b1cba01d5976885196f1c4dcb3",
+    "apps/core-backend/disruptions/tests/test_fr093_propagation.py": "d7d13ff239efdf862e70c7d8bdc3ffacb0ccc7f097ed4ed4d72948fa55384c34",
+    "apps/core-backend/disruptions/tests/test_planned_disruptions.py": "0ed48f90b82c976af49d9a4d9a9d24e56469f64908576f4ee0e4d7cf4499892d",
+    "apps/core-backend/docs/role-matrix.md": "cecc05f4219f6ac7117ae9df75dea113c2cc85d40848c53da0d98f124791e947",
+    "apps/core-backend/docs/schedule-variant-precedence.md": "bda806948a61152b5390711e850c9aa83b230725b5c75812eb9f9e0a26e7af7c",
+    "apps/core-backend/docs/stop-departure-board.md": "1da6c96d51a94e61e013aa0669c561dcd52b9c810b2408d434b9933571b5bedd",
+    "apps/core-backend/manage.py": "a41e55939b5f8aaa1b511bc99f61591f5152144fb2f981ccedc999f3d54b80f8",
+    "apps/core-backend/network/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/api/serializers.py": "733e9a6e4765136a6da348e10e55f2d220109764ec2fa77b9c6729a8d67e76cc",
+    "apps/core-backend/network/api/urls.py": "a1f2556d1a756cee72a3f055524f5a2ec3e201a24b929647f8b460126fe87f2c",
+    "apps/core-backend/network/api/views.py": "9bf5f15ad524f9f1e118a9505f6be352ec98adf827dfb8e2e8258961ebeeae9c",
+    "apps/core-backend/network/apps.py": "281124eadb6ba7f207f6cc31412b8c923195e512d5ff9f1a6be9b6e0d0baed5d",
+    "apps/core-backend/network/events.py": "f7c7f17ae4baa5cae4531ccd0526a64b57838006d9190b49c9f5b047f6b421d9",
+    "apps/core-backend/network/exceptions.py": "8d1506956d2a1600b1328c47b5f9f0b915486495085e89d374783465dec217a7",
+    "apps/core-backend/network/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/management/commands/seed_network.py": "b0f329fdc54739c7093c4a689f5e962d728c6a1bfbbd8a856a9d99276644f048",
+    "apps/core-backend/network/migrations/0001_initial.py": "b6b1c635a156a2eecbfc95e54eb95519f4346360643d8adda7e16258e38d1ea8",
+    "apps/core-backend/network/migrations/0002_routepattern_patternstop.py": "dd9cb76fa6efa1e00ef433d1ad7fde1b18b1e9d5acb0a64ac37ad7df05160a0f",
+    "apps/core-backend/network/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/models.py": "6615c79f060b8553afc7c3324aeef1ab08f324691ab70ce32d88c880d4676e9b",
+    "apps/core-backend/network/selectors.py": "abfa28f533673ffd31c8d3353fbaafd1880fdefb3d5e957c8d20ba6252ad8350",
+    "apps/core-backend/network/services.py": "2c2ed3a348837c8190fc41442219fbae83547fd78a3ef8607d6d7f31d37daddd",
+    "apps/core-backend/network/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/network/tests/test_network_api.py": "f3b71f935a58a9e2eaf322eb62e624c8bc0ca7b8ca153ef02c20daf0c5490646",
+    "apps/core-backend/network/tests/test_network_disruptions.py": "14f2188d61f739e5d76e11624a46b37e808ab7db44d1ae0bb30ef65b63232e95",
+    "apps/core-backend/network/tests/test_staff_lines_api.py": "dd92b330e900ce3a01c7b5c3567ead10c3188bd58c0f7bb2fa7cbb7116396110",
+    "apps/core-backend/network/tests/test_staff_stops_api.py": "4925d34bfc73af032b55501d644a61bdfe0702d8673e8d0f7b33a4c9fbe8272b",
+    "apps/core-backend/outbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/outbox/apps.py": "eb92235e8237568b99965df586c118c9caf55f02c5515f2b47f86afa83527b61",
+    "apps/core-backend/outbox/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/outbox/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/outbox/management/commands/publish_outbox.py": "2d882898c9342be27585b5897c5279734e1fe0fe209b266a5f455af0ea37d084",
+    "apps/core-backend/outbox/migrations/0001_initial.py": "80f71e14ee5a1dabd9b5e0bc9a8c3575c3e0255b0c74e2e4a340e0c69fc61e67",
+    "apps/core-backend/outbox/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/outbox/models.py": "212b2f1da61d5bbf04dc3378707fb45158ac37d18c21dee90af698f16952fe5a",
+    "apps/core-backend/outbox/publisher.py": "8a26ca942982531c3c49aef3fd73012ad7f7a47beda888368e05974c9c29fe80",
+    "apps/core-backend/outbox/services.py": "efee850913cfd717914ef9cb385982fd1169444e1a6cbc4f4d3f31d8e5dabae0",
+    "apps/core-backend/outbox/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/outbox/tests/test_fr069_staff_changes.py": "05cd353a9966caa0fa7169dbe58364884d2ea1f70d2f9d159b9b6c24f4b4aa13",
+    "apps/core-backend/outbox/tests/test_outbox_publisher.py": "af357916073308a72b64996bc57cafbbb9aa95435fe513cd39ca270036460f95",
+    "apps/core-backend/outbox/tests/test_relevant_events.py": "48bafc8c99e791177d17444f8338813a28789a60da64e715a36b395baac38baa",
+    "apps/core-backend/pyproject.toml": "be1a52af8c3ed2b716f5fa9c592d480dd38fc601b469ba08f39f806f44e5b1fd",
+    "apps/core-backend/pytest.ini": "a3c970aa01a5a9b48e0f9d8657f3d8c3ccce60e15ded2f1def94811165b922b8",
+    "apps/core-backend/schedules/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/schedules/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/schedules/api/serializers.py": "440796b3de40e58dca6e4e0043ed1a45dca125f94bfd0875ba8af9b31fef0b19",
+    "apps/core-backend/schedules/api/urls.py": "933acf2c0129fd962e2114697f0945393fd3d4e4d1cdee375a54741f66024110",
+    "apps/core-backend/schedules/api/views.py": "581c2cce5640b5893a0c8bc24c198bb1f44daf3cc7b7776507d385e8ff2b9cb1",
+    "apps/core-backend/schedules/apps.py": "cf7a937ceafeb25fbef48c1d184d726ea26594cc01a13b87d1b5b9723220cf87",
+    "apps/core-backend/schedules/events.py": "7029a22c65a0347522baefae153d17b18f0895a33cf4d0d5a66e6db23f13ee5c",
+    "apps/core-backend/schedules/exceptions.py": "f241d7b766c1528b234031e638c177fcf705bb37a266ab11ad21b761dc4d342e",
+    "apps/core-backend/schedules/migrations/0001_initial.py": "cc214a1f9e5a2b9c53a83160813bec2d869fb88da3e730a5f95aa7d292ecbaba",
+    "apps/core-backend/schedules/migrations/0002_scheduledtrip_stoptime.py": "a65a4b685f83a40d2396c22575abc7f0c174f188a4b6cecdbccf9dc2fa1e04c6",
+    "apps/core-backend/schedules/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/schedules/models.py": "fda95a8a4ff6c7e3e8f33e1926fb9d0cef821153ec58929c52d3c4b508401972",
+    "apps/core-backend/schedules/selectors.py": "bd4b7c4e2decb240ffae909b6cc3b7f7de5c626aa44f5249298cbaef804113ea",
+    "apps/core-backend/schedules/services.py": "9527f91539c60eec97270eb3a55cf3e777c54b200d34620ce80a667ca2da8a91",
+    "apps/core-backend/schedules/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/core-backend/schedules/tests/test_disruption_adjusted_schedules.py": "b63bb0aff8856899e6c6baa53970a40eadf63d5754c554e40a688c7e255fd818",
+    "apps/core-backend/schedules/tests/test_fr075_preserve_passenger_data.py": "02fdfa0fdcda65926b7de6b45c418fcc60321cf30dd9668f52b3e4e7cb69791c",
+    "apps/core-backend/schedules/tests/test_published_schedule_api.py": "6342ae59cac183bfb8a9f7c98fabb33d46c229a7648b30c0669dd24d66aa7ac2",
+    "apps/core-backend/schedules/tests/test_schedules_api.py": "6ef988d7dbbd1c3644f94eb46a66f2682d783aa20244910a47f3cccf5cdad743",
+    "apps/core-backend/schedules/tests/test_stop_departure_board.py": "ef7c5ed350c293e5428d1cc1e9f06e31b5ac30b8a1d2cd18126761d844cdb405",
+    "apps/core-backend/schedules/tests/test_trip_operational_status.py": "0fa4ba4d32ad99ae19f61267a96ce9a2368b82292da1b708f271a72aba283d7c",
+    "apps/core-backend/schedules/tests/test_trips_api.py": "fbf4809ccd0b3606f76b96b4d691bd31b69dd697fbbf6e8bb253c545c64f1d29",
+    "apps/core-backend/schedules/tests/test_variant_date_resolution.py": "33e63190a13099fbca2241b40bcbeb9572456cee1e2a557a8b4a42890ac68d7a",
+    "apps/notification-service/Dockerfile": "3dfbcf26214c4eac14823d8eb8707db84c0f3634822b684b42291a6df601ebc6",
+    "apps/notification-service/common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/common/auth.py": "7c87af5369717839ea67dbce91146b425eb88d9997f67186887fb6ca6c7fbac6",
+    "apps/notification-service/common/correlation.py": "fe8bf8f13fb4ff91cc65a2857e81500e63ac0e07ec9da1dd4574444c48d1ce80",
+    "apps/notification-service/common/errors.py": "6d60b5cf62f37e81bd77d25da7000d58a05c352328dea48f9465d1763d11470e",
+    "apps/notification-service/common/health.py": "5e0fe7b35621162c853606d8a8623efcfb7c594870d70a91ccb1d07b1683d551",
+    "apps/notification-service/common/http.py": "04de5337b30f71c77c95e815fcb1f94064210807d2f8479fc15d8aa0d203c23f",
+    "apps/notification-service/common/logging.py": "ab5f8e3a918e745ddb17e943e38b60bf72a91a5fdce449a1bb4b000998ca3fd8",
+    "apps/notification-service/common/models.py": "96dc3c1b3b0d4cc00c8f63f88f053f84e2866a60b911203048efad8b030d3f1c",
+    "apps/notification-service/common/pagination.py": "f95923c0165dba92b7a4350812741278df0906c4333c7c49f8bb39c8690e758f",
+    "apps/notification-service/common/permissions.py": "ea0cebc10195bcc372192fa8f6e9d0f0495335a4392676479ee1fcfe0b0cfd85",
+    "apps/notification-service/common/schema.py": "c079ea55ca84f16579d204a87fda7a2a3603b553cb40bb07ead61fc43295e2c8",
+    "apps/notification-service/common/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/common/tests/test_auth.py": "e1a6bcc915c14d16f4cf3f280adc18603fea69467da116d6f06bc82da276aba9",
+    "apps/notification-service/common/tests/test_correlation.py": "63a04a84de231bfebec186ab9b36e7873a201981a0ca9735adce12cecf785b0d",
+    "apps/notification-service/common/tests/test_e2e_auth_isolation.py": "1ff36ca63224dfafa692fec3a06cf6e523fa507bffbcd95b6d94b26cc25af358",
+    "apps/notification-service/common/tests/test_errors.py": "e36361e1ec59f01d9d4dabf83c158efa38e4085f93da9e39c40820bf927a1b15",
+    "apps/notification-service/common/tests/test_health.py": "87603822a0f11d5b41d12df2c3c76f85fdfe8e1222eb8bfad0274a3a5b5f26c2",
+    "apps/notification-service/common/tests/test_passenger_isolation.py": "8573d3a45c29824345aeda63d37e503f222eb2921823680b61af7157257c46fc",
+    "apps/notification-service/common/tests/test_permissions.py": "a70e38747d2941eb27467cff109cef66128f24d41c8207b26160b12d89a60bde",
+    "apps/notification-service/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/config/env.py": "4a2f9c9e925c9b2713019302ba07a164ec5bf7b3c98581508dce4e136ac3a3da",
+    "apps/notification-service/config/settings.py": "6307155430d94e3c0ae6517983bf711691a2e95452c881581b99255236e4593c",
+    "apps/notification-service/config/test_settings.py": "efd75be402d894f6e92084576aa62624b8a5093caff3bfddfd8c4384b75518a7",
+    "apps/notification-service/config/urls.py": "3e0187d1ab0df5bd488925bb074ef9d1ff0efcafb7ed0bafac9fa3bcbed62b09",
+    "apps/notification-service/config/wsgi.py": "9d1de9a38f23099f2acaedde27bbf318d37d1e58c9e6d6df9678ac3188b543db",
+    "apps/notification-service/conftest.py": "c2dd45ac2ec244a5a833750f716dd329fee81187f2fb7db70655a9d856b3249f",
+    "apps/notification-service/inbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/inbox/api/serializers.py": "02d960e942c242a3f25333c23234cba5120619a1e39fd85efdf979bd82113fda",
+    "apps/notification-service/inbox/api/urls.py": "17fb38a0fecc009b34d558f30ae34d43b2cfe44fe385c1e20caaf9d1048854ee",
+    "apps/notification-service/inbox/api/views.py": "51f355a91725719645aac46c0169eb53debbfa5f32c8871bb4c670f70075729c",
+    "apps/notification-service/inbox/apps.py": "e001ea6b1bd7357e50f228b0622e6caf697d36f6c13ed06ffc075fbf877aab4a",
+    "apps/notification-service/inbox/exceptions.py": "51cd516f3df211de908d26dbc5bc03b1d603869d4ebb6f34e4c504191afa3853",
+    "apps/notification-service/inbox/migrations/0001_initial.py": "65fb9b271410ad7bf0d3df3816ceb4bf4136895b860c3f6dcc6e24b669c97039",
+    "apps/notification-service/inbox/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/inbox/models.py": "02a0ceadd74b3c0f97411b8094a7f286111c562aeee7a6421cddf26c774b5f8a",
+    "apps/notification-service/inbox/selectors.py": "5f6d80dd9aa4cc6d967f1762f04db465513e55e13d627c7ab6855c2297ddd355",
+    "apps/notification-service/inbox/services.py": "500e1a1338db134e94e64ade375666f884dca93bdf6bad0e0999c74b8bba4b1d",
+    "apps/notification-service/inbox/tests/test_api.py": "09678ffb046ae37dead88aeb3bac79ab5d034fbac0ee659e6cf86e4bea60eea9",
+    "apps/notification-service/manage.py": "a41e55939b5f8aaa1b511bc99f61591f5152144fb2f981ccedc999f3d54b80f8",
+    "apps/notification-service/notifications/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/notifications/apps.py": "9128ce5aad915d3a636865ca724ddf3bdc3d4f57541feb3faa5e0a3f3a4c566a",
+    "apps/notification-service/notifications/benchmarks.py": "9d25163f53193811b6bcfe0b054735a40009f88c17e95c587097a16281ea713b",
+    "apps/notification-service/notifications/events/__init__.py": "d882e5d3e7fb72554222f7eb4f5e3c37cdcaa23fb1293105bb5d67601fd25b04",
+    "apps/notification-service/notifications/events/consumer.py": "ac41809f61f2d84f4a79148850bd5b60d218ddeb6cce4c63e58174f3ad4d5135",
+    "apps/notification-service/notifications/events/handler.py": "71e7e3115cbfc291915724a4667387809673e7f14cf68cc6e59bee47402abc3a",
+    "apps/notification-service/notifications/events/ticket_purchased.py": "13bb74886e77550e06d70c06d5a9665f636474e94d45a2cd72d9aa825990d3d6",
+    "apps/notification-service/notifications/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/notifications/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/notifications/management/commands/consume_events.py": "8a44eff284d641abd4095f2050df2b4c85d2d98c8f2972e496a18a167f788033",
+    "apps/notification-service/notifications/management/commands/measure_notification_delay.py": "5d8a509a96bf35d0edfc151f9208d6a5cc7311d29edbfcc4727367c3436789bf",
+    "apps/notification-service/notifications/migrations/0001_initial.py": "9755e7a9d2bfca665413aacaf3956f1d0fc441a9aa6914bb88395be4d30b0386",
+    "apps/notification-service/notifications/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/notifications/models.py": "da3cc2b800980f6338ce1bd585424cd3d3802487883d378f4d18494bd5f53b88",
+    "apps/notification-service/notifications/selectors.py": "6c10a25d8245d8f03e26a781806ddbd782c6ece8a4c4de358c19727addfe882d",
+    "apps/notification-service/notifications/services.py": "2211ed971211defc2dc61b14d4a36d0dfcbb960ca03fae56538c6ab3b22783c4",
+    "apps/notification-service/notifications/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/notifications/tests/test_deduplication.py": "ee8a5696f8cfb1c346358fa1c80338aa2933b37925d8a649bf8df6622972396d",
+    "apps/notification-service/notifications/tests/test_e2e_outage_recovery.py": "e120a280ea05c124cd73a84b21f0761c8a968face183aca89a2787e0cb5ad4fe",
+    "apps/notification-service/notifications/tests/test_e2e_subscriptions_disruptions.py": "acdc3b88c5a96d48adc7d4ed672bb2116a923ca85224d441645318b306315d7f",
+    "apps/notification-service/notifications/tests/test_event_time.py": "d62fd0cba35a1cffe7b28ffe5d98315f7f736d4da8a025c2ee50f11a0c05cb3c",
+    "apps/notification-service/notifications/tests/test_fr064_core_events_flow.py": "2ce1872d722ad232745c15d8adc5453339786ea9d53119006229697583296599",
+    "apps/notification-service/notifications/tests/test_fr069_staff_change_notifications.py": "905c989ca28b3b3acbee9982d023ba1e20d8be0a312255e5c78730a8ccb31b2d",
+    "apps/notification-service/notifications/tests/test_fr093_disruption_propagation.py": "b9200c562eec8f52aab024c47462bfa09c2f704b091c471986a31163c923567f",
+    "apps/notification-service/notifications/tests/test_models.py": "df16f4ca542f0e94dcda50515b7e25e9e160c350e6cc4832ea821d29a15680f6",
+    "apps/notification-service/notifications/tests/test_notification_latency.py": "198a89cf3f2d9eceb0cff57badd8e160864516f46b9f51494870761c3f5defdf",
+    "apps/notification-service/notifications/tests/test_outage_recovery.py": "4abec905427b0dc173b3d4ef703dbf5556407a04cb5d1f8983d572192244ec7f",
+    "apps/notification-service/notifications/tests/test_overlap_expansion.py": "afb8c8eece5380e738d5988799bdf9ae82793d25f16f554e8168ca9c3175432b",
+    "apps/notification-service/notifications/tests/test_purchase_relay_rabbitmq.py": "73cf1ce9e609323eebfd3cec56012b49968b6bb70573dfee60962c7e898090b9",
+    "apps/notification-service/notifications/tests/test_services.py": "56c3123419daec4666be6b11dc5c6bab84763861401c383c002ee58029e0c117",
+    "apps/notification-service/notifications/tests/test_ticket_purchased.py": "9bb79a6b9064af3a7ec516bb361b11c78d6e2a32122e0886650fae6067ea81b4",
+    "apps/notification-service/preferences/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/preferences/api/serializers.py": "1c38b4b95d2a9a9f6015221c26e70f45b479de1f27f12a6d9a263fe431ad8262",
+    "apps/notification-service/preferences/api/urls.py": "dde7e202a546d89fae3f316105fdc88612940d24202d5c588be2721e9c1f56ab",
+    "apps/notification-service/preferences/api/views.py": "8896488c850dfefe2c2dfb1f16877aee8e1108b8335153e40d64611770bcf90e",
+    "apps/notification-service/preferences/apps.py": "e3d09331f39118f7966e52a0371250ceb154184ef71f4f386337b2c90ab6427b",
+    "apps/notification-service/preferences/exceptions.py": "52859abbfd9f24365e259bef6b4672abb0c4ac224d196d61821edbe73307fcfb",
+    "apps/notification-service/preferences/migrations/0001_initial.py": "a18ba94e2304613ae4120221d86e5459211a51e143f505b9c6a9562a4b1b7771",
+    "apps/notification-service/preferences/migrations/0002_preferencehistory.py": "eb032d33544235dea2fc01c02ae333d4fca9c8f2a64400534dea7012091f8525",
+    "apps/notification-service/preferences/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/preferences/models.py": "be6c1ff31118eb7fd70322ce989f7290e55d877ee3bbaf1b27d2ff49090c8abc",
+    "apps/notification-service/preferences/selectors.py": "4e791b0a0267d9d5d6b6c8c440537bb60d6fd532ae17b1d5c82805770cb97517",
+    "apps/notification-service/preferences/services.py": "dbe934e6d54d0416b7f35c481d4f402ef5e8e9e3f825a0b2576701fe6cf33de1",
+    "apps/notification-service/preferences/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/preferences/tests/test_api.py": "47eac515a49b29607b564a3bcce767210264cd7a368f3974a40f3ef818e3827e",
+    "apps/notification-service/preferences/tests/test_models.py": "f358ccbc370bd4ab227e3b7a73b2c74ce1bd30ccd104b2560c291def8ac1dab6",
+    "apps/notification-service/pyproject.toml": "3f4aafc8ae8ec6b3ad81b22167e881100555c81ca6c752af92e0506b5ca0a73d",
+    "apps/notification-service/pytest.ini": "6a44214cc8319e2d0cdc30908ff56294125a97b4e95bd28de6c01b2a854a94e1",
+    "apps/notification-service/subscriptions/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/subscriptions/api/serializers.py": "9279b50831e3afe3c22feefcb0a93342509a7b1d26e9ddb51142529bf56d8276",
+    "apps/notification-service/subscriptions/api/urls.py": "470e99824fc27b14d94013f6fd92560aa4aa1efb7005e21e88c8a8819225aba5",
+    "apps/notification-service/subscriptions/api/views.py": "77909a6c4040ac4f074b5355676b187d1da1fa5e3f887264c7b2e81801cbf36f",
+    "apps/notification-service/subscriptions/apps.py": "cfb8d0e3ac7e92dd96f1ad53f2e156a16326fd396d87964e682c9f4f10e723ba",
+    "apps/notification-service/subscriptions/exceptions.py": "c23d4616df006c1dc1ab91166815091164c1a1445b0f52aa543e11fb874ce1cf",
+    "apps/notification-service/subscriptions/migrations/0001_initial.py": "4a85d07f5ff8cfc3a6a8e672464e318db2adf0a202903730aa146bd247b5ff46",
+    "apps/notification-service/subscriptions/migrations/0002_subscription_cancelled_at.py": "d75fed410afb7ab6108547a9bba9c64f40f481c42c1cdb2ba1605da338b32dbb",
+    "apps/notification-service/subscriptions/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/subscriptions/models.py": "0532cfad9756505f887baae842004d4c39517fe0eaa2232da20ac047b9a5bcfe",
+    "apps/notification-service/subscriptions/selectors.py": "afc60140a282ce0dab3e00368267e6ac8ce9b4dc5ab7e2664766238d3a96ebdd",
+    "apps/notification-service/subscriptions/services.py": "332b29451bbe05bf20c8e48992d1a8d485745f24e0799523d10860319dc3c02d",
+    "apps/notification-service/subscriptions/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/notification-service/subscriptions/tests/test_api.py": "499c31c0a6a7d9be11cfe1967036fbdb6481bafce69622731e99398b0d10ed93",
+    "apps/notification-service/subscriptions/tests/test_models.py": "d5ef3604e8d494a138d47bf8844a39cf9631c4a670b86ea4bdbebfe06f6b8de1",
+    "apps/ticketing-service/Dockerfile": "d5c88b6f0b075d365c39639c19e82578bb65063a9062c78dae99f476fc0bdbae",
+    "apps/ticketing-service/common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/common/auth.py": "184131c52457ad51e0956dbebe282b7465ad9463598f42ee1594e634a0ec22f3",
+    "apps/ticketing-service/common/clock.py": "ea854ce0b387e07980dc681c7eb614469e185c5158cd7a7531388242c85a981b",
+    "apps/ticketing-service/common/correlation.py": "fe8bf8f13fb4ff91cc65a2857e81500e63ac0e07ec9da1dd4574444c48d1ce80",
+    "apps/ticketing-service/common/errors.py": "886c42e02e4ee5f07e084eeaedd4f87196cd2d16a059d1be943ae29c1a26045b",
+    "apps/ticketing-service/common/health.py": "0a63e2b7f14405958d5947ea1f4edfe85f7e7cf7b80ade441cada1c63afbd6c6",
+    "apps/ticketing-service/common/http.py": "638dbaaf84c5cc435743c7982500a56c32bd5cab5cf6f9b4a754295f3246a41e",
+    "apps/ticketing-service/common/logging.py": "8a2ca7bfb3426f92e9565fc46ba91908718d553bc2a8c100a9c800e711c5d7d8",
+    "apps/ticketing-service/common/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/common/models.py": "9a168ca7980c4ab4e0bc379233621ba4605b1cd325740e0af1d9eac92a92899f",
+    "apps/ticketing-service/common/pagination.py": "daf1953af0aa2c613dfd2722433b37ea3ce93be1562b5359d8a0c06bc2fa92cf",
+    "apps/ticketing-service/common/permissions.py": "5bb7cac577986a7a0606552dc4a365974363e20fc08c93df812b819a78fafe78",
+    "apps/ticketing-service/common/schema.py": "c01c8e6f9aa909efe0516962b85e1ca52b9c9263d8da4be8420b6d9310e712ea",
+    "apps/ticketing-service/common/tests/test_correlation.py": "774905795f0e6812bdeec01d061a0df7610ed745791ae4a8cfe57117de56420f",
+    "apps/ticketing-service/common/tests/test_permissions.py": "585ae0ba2886b18721e9557d977a090748e0afd07aee13db076b6416276a66fb",
+    "apps/ticketing-service/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/config/env.py": "8139e1e4fcec9a5fb119ff63703e46185e3d93e349869c26639c9137afd10fa7",
+    "apps/ticketing-service/config/settings.py": "a3566ddd053914ba8e3c24945e2999b8b7eed745c60b3b28aae7203dcba9b3d7",
+    "apps/ticketing-service/config/test_settings.py": "efd75be402d894f6e92084576aa62624b8a5093caff3bfddfd8c4384b75518a7",
+    "apps/ticketing-service/config/urls.py": "a9b332dbe034a859a74cf0b31bae8c81e4f5c837feb1a8a9af345467bdc3f57f",
+    "apps/ticketing-service/config/wsgi.py": "9d1de9a38f23099f2acaedde27bbf318d37d1e58c9e6d6df9678ac3188b543db",
+    "apps/ticketing-service/manage.py": "a41e55939b5f8aaa1b511bc99f61591f5152144fb2f981ccedc999f3d54b80f8",
+    "apps/ticketing-service/outbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/outbox/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/outbox/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/outbox/management/commands/publish_outbox.py": "ca1d9b21b4d3293bf185feaa3ba76c7f0f2670f6b01caef6c881cdba25200787",
+    "apps/ticketing-service/outbox/migrations/0001_initial.py": "a1d457ead3c6658b419cb05430cb437c1d64adb6cb8a0f866e6cea279a8f94a8",
+    "apps/ticketing-service/outbox/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/outbox/models.py": "ebeb6f9229a80090df0cf98175f7435acb5f1181562426f722c4f510c5a9da35",
+    "apps/ticketing-service/outbox/publisher.py": "c1c695ac0083b5d97202f6415af3a4d539dc69e0be5317b9f7e1062e203904b1",
+    "apps/ticketing-service/outbox/services.py": "edde13de5d5368389e7b6630503dd13a86b09298efadc64f1fb0dfd565a8c6b0",
+    "apps/ticketing-service/outbox/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/outbox/tests/test_outbox_publisher.py": "a40d3e5341fb2a6e681087ceefa082d216a7213ea80237ce016999d673a31d72",
+    "apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py": "807fe3c13238cbd818f21bad9f96a7d642ba94b0f594235a1c4f4e29709cc15d",
+    "apps/ticketing-service/purchases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/purchases/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/purchases/api/serializers.py": "df38760c1e24e6e787029eb39de3dbbeb2d70eb0a2243ae9879121a3a3781973",
+    "apps/ticketing-service/purchases/api/urls.py": "b70de4e1b1ae961580a3f9e334ab98c0fe796906bc61e8e3cf5a0e0c4a5cadf7",
+    "apps/ticketing-service/purchases/api/views.py": "b50f8184ddf24f105ebe951b2a91ad0e79457b90dd6f861ec21ec2f45e4d1f70",
+    "apps/ticketing-service/purchases/clients.py": "997c258d5cdaac78a51b396c592aa85888fdfb059f191bd1b813c5950faa7a72",
+    "apps/ticketing-service/purchases/exceptions.py": "24eee473bfb7f29a67ce3bbe175027bb3b8f1801e5a393f957b2f936dad68ef5",
+    "apps/ticketing-service/purchases/migrations/0001_initial.py": "620823ac688d3a4b96af78570e2dd73dda3d1f21cabc7f1906288dc6d5b0c210",
+    "apps/ticketing-service/purchases/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/purchases/models.py": "28795736989c11d8fb286783825a24ff5bdf32ca6e5b6ec145de7f7e4f10073c",
+    "apps/ticketing-service/purchases/selectors.py": "4c9d2083d1611a3f8e80d64c35a5fa20f395f17127933db794e2477e3308758f",
+    "apps/ticketing-service/purchases/services.py": "ce44894a07ee0a91fb8fe83ec9f44fb20c331137735ba4a79ab2b0eaa1a261b7",
+    "apps/ticketing-service/purchases/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/purchases/tests/conftest.py": "ae7db23c51f7a46de0b2c098f3909b6e93d7fa3c2b37b212707e4779bd500519",
+    "apps/ticketing-service/purchases/tests/test_payment_client.py": "f68c3c1239b70cbb14160d3f33c0ca043500feee84bd0c46a22e4ab0590a6cb9",
+    "apps/ticketing-service/purchases/tests/test_purchase_api.py": "b4afff4f62c0faccc1b2825e1b1924c195cb15be9e98dba240835b5bf14446ca",
+    "apps/ticketing-service/purchases/tests/test_purchase_isolation.py": "360949ddfba438a1619f009e8ead132458619da36862d56043dcdfcbee7ccd82",
+    "apps/ticketing-service/pyproject.toml": "e340d3ce14cfb03c826dced8efab2e6aca774e458fe417780862dab32818a4b9",
+    "apps/ticketing-service/pytest.ini": "a02c637450ed64fb3b0f850a4d57c9c77949abeb2805493b2185692da3ed525b",
+    "apps/ticketing-service/ticket_types/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/api/serializers.py": "31cdf507eb1b932577e7f7c07b69138612f23f14f14f373b84e0bbe469bcd235",
+    "apps/ticketing-service/ticket_types/api/urls.py": "5507c5740e2daab960720bfcf4ae185f5bd74c535f57b5a170a8f71536ed6f82",
+    "apps/ticketing-service/ticket_types/api/views.py": "5eb3eb0e73bb0534e7071cae5817c1e17ff29419e6e626370d7d5e9d6c6189d5",
+    "apps/ticketing-service/ticket_types/exceptions.py": "0e0fa8127004f6886d6620e81ede068eed77c2c2f80ec92a5cf4f702e3dc5b0a",
+    "apps/ticketing-service/ticket_types/management/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/management/commands/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/management/commands/seed_ticket_types.py": "64791dfa27c5dcc2b45f3ad8f7625609adbfc6a046c9b97db27077275fe47e19",
+    "apps/ticketing-service/ticket_types/migrations/0001_initial.py": "c3d42fc9cd6fe1d1f2efd493bd9247f11ebe5d2ef746ad690cfe085f18e4b14a",
+    "apps/ticketing-service/ticket_types/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/models.py": "8b94a288f9b3bb3f76a36365ffa58e8f7f96c0bcb2a5105c9f318ada6e3b726e",
+    "apps/ticketing-service/ticket_types/selectors.py": "addc956c074857d6e1ec7ee13d83779b244e04e6e673f1be67154fc6ce56da45",
+    "apps/ticketing-service/ticket_types/services.py": "8deaa6c31baffd72a4a17fb6ac9141bdf9a2de34548a8caa42205ba2ac92b5e7",
+    "apps/ticketing-service/ticket_types/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/ticket_types/tests/test_catalogue.py": "ce6c0e68fa1be04399166705c83d8c6e0af75aa7fa1914dac7471fc61e039105",
+    "apps/ticketing-service/ticket_types/tests/test_staff_ticket_types.py": "a553b8d38e64e1b2403d72ada208de105d5c1be12dc5cf298f4d8d14a27857d1",
+    "apps/ticketing-service/tickets/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/tickets/api/serializers.py": "594057816f56f827a93fc6aa4e592bbee4439489a63879fec8b522797371b8e2",
+    "apps/ticketing-service/tickets/api/urls.py": "1282176a062e1dce979513caefde729815241b9f81c736989a6ef9f3df151970",
+    "apps/ticketing-service/tickets/api/views.py": "7d845c584062c208095c77ff4e0c853866c0015b333561de389b9c52dc4fa121",
+    "apps/ticketing-service/tickets/exceptions.py": "53ee2051c8e95e151c3e937b95d7859bdf6f62516e0e2c056bb5cd1627691491",
+    "apps/ticketing-service/tickets/lifecycle.py": "4ee87b24cd0c021916f1e545f74c00e2f0b8eadb05a540a4851fc34451eaff0e",
+    "apps/ticketing-service/tickets/migrations/0001_initial.py": "efbf9ee3412a48ce39a237676ae83db83424659974493ed9ec49e38f383ba76c",
+    "apps/ticketing-service/tickets/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apps/ticketing-service/tickets/models.py": "946abf2e1bf8aaea04ad8a9c7d457245249e87e30b25a172a911ee64a304b884",
+    "apps/ticketing-service/tickets/selectors.py": "d33379a4434f9b2cf392793dfce3d588971c991cbaee00e907604327fb41519b",
+    "apps/ticketing-service/tickets/services.py": "16a592f2838a80170b280c26c2e770e7d5b686e6d9deb7f03a373abd1bdd8471",
+    "apps/ticketing-service/tickets/terms.py": "382801bd823ad05fa6f8d4a12064d465c7121e0acd20fd27996c6228c5806648",
+    "apps/ticketing-service/tickets/tests/conftest.py": "74b74d959b6d51e2c4345f50738b5881d42520d2ec8d50d41452485ca277e156",
+    "apps/ticketing-service/tickets/tests/test_e2e_auth_isolation.py": "fb6464a0412c5921b25a74879a17a249d434057a7436a6432bc9f74a92cc429e",
+    "apps/ticketing-service/tickets/tests/test_failed_validation_audit.py": "a2eb4e583abea17aa799b336823a1a078c619ba4a3e5cfc091513111926f7f60",
+    "apps/ticketing-service/tickets/tests/test_preserved_terms.py": "928021694d3d88e3bfffc918efb34559f3052401f4d9bfdf016a6bf9cbdbea24",
+    "apps/ticketing-service/tickets/tests/test_ticket_api.py": "27c87f4d284a74bb8c0ba5119ea643ac3bb84f7963380659cd0d0ef14c776f79",
+    "apps/ticketing-service/tickets/tests/test_ticket_isolation.py": "300ace5aa829180db3b2d5c48cd57459622223256d9124a77f0b68a97705f7a2",
+    "apps/ticketing-service/tickets/tests/test_ticket_lifecycle.py": "a1461e4a4d23e405e762909c98659aeeb0ad80182e27fc8f609bc853a343e034",
+    "apps/ticketing-service/tickets/tests/test_ticket_validity.py": "52aadc22f80cefd73a7f98b9b1da90edff45120b022715b848d86e39a7602b6d",
+    "apps/ticketing-service/tickets/tests/test_validation_activity_filters.py": "1a50d5ee157a217a4f37bdf12efee901d78908baad6e439fe0196ed1a294b48f",
+    "apps/ticketing-service/tickets/tests/test_validation_api.py": "3811134a86388bea1de4cdc0ddbd4c0ad37796649747f465260fa0044304653e",
+    "apps/ticketing-service/tickets/validity.py": "32d035c92c7794d145dc8c77ee06b5ddb1fa6079eda94c83f125e7ef597424ff",
+    "apps/ticketing-service/uv.lock": "7f5c8e99c0741f252386018ccf51d115e75af80ee02dc516365c5d93b7858102",
+    "apps/web/.gitignore": "06d5ba5ce22ac4879d200b2f8f3bcdbcca30515884b0fdb45e940eb88e81fcad",
+    "apps/web/Dockerfile": "ffc624ec78f6212ae4f3cbb230ad7b2435d2a7ae45c267d2daa238b1eace430f",
+    "apps/web/README.md": "abeeb74daffefb86b1983d2dd1eb759964f1627e956c4d52673d4c576b86af0e",
+    "apps/web/eslint.config.js": "b9240c43485cc4e97377d08223c3a38fada1a0b3adeb4a85825e408340d49126",
+    "apps/web/index.html": "3d11e7d51c0d2681358b24713d02b0bea5a45af596d9e82331d8b390a1791f8d",
+    "apps/web/nginx.conf": "3c2e0280184fc000f9105187eb02f9e6cbad22af35049b8bdc25483c0f065897",
+    "apps/web/package-lock.json": "55746f62cc07743b169cec7f06c3b79e2b789dfcdd27a129ea5b0f4feaab485f",
+    "apps/web/package.json": "d46ca74a6b1b4e94c4f6945260dc26f36ec099434559fca9b3935dfd43fd3a43",
+    "apps/web/playwright.config.ts": "1c0d0dfd7b30661cb36d277f5ba0c1b4e1e3717f7b4dd1b86b38cc972e256592",
+    "apps/web/scripts/generate-api.mjs": "91875e98b21b9584a3a78526a40bce40d9465909e783e67a73a42da99bc14bad",
+    "apps/web/src/api/client.ts": "fc5e75ed26d596c6db34b09e18c38c01e981439558e178192ed9eb10d6e9a4a8",
+    "apps/web/src/api/generated/core.d.ts": "c4fc920c683e4c68db8a212f0fbadcea275c55ebb8df5ec2ed578e0c2365ad29",
+    "apps/web/src/api/generated/notification.d.ts": "dac96b5563a78f1bd7c7ec0a35fa6ab277cf0e4efade5f8805c10c4bb3be4124",
+    "apps/web/src/api/generated/ticketing.d.ts": "9083ce75895c9525c17bcab6790e5c3daf5bac922357cd98b13ceb62aa066b36",
+    "apps/web/src/en.json": "355044d9097d8cce00a535efb8a0ed113747f0f852360f4ce9b2c76ff5814909",
+    "apps/web/src/main.tsx": "ac7d25e7b621cb147820bcc40405362d3ee70046f229cb40debeda5b89283862",
+    "apps/web/src/style.css": "c9725bc14634a0e729095a310948844085021a587131eb6e89f6b6210c5a58c8",
+    "apps/web/tests/purchase.spec.ts": "8b726cedc9da2a1caa459fe490d1353262189ccf57cb4ffaeb8669757b8e1752",
+    "apps/web/tsconfig.json": "1298c7e693ae007c4c64b85156872e6252c0988b93d2e46b60ef35429b66d1ba",
+    "apps/web/vite.config.ts": "9505da1f29b6859bce55a2664c2921443e285b0cd7ff144b7a5944b260149cb8",
+    "packages/metro_common/metro_common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/metro_common/metro_common/correlation.py": "9c1d19c09ab798b7e54136d5a51bb570c4f966462437faf62d8143446b5378e2",
+    "packages/metro_common/metro_common/events/__init__.py": "cb07df517ae7ac1bbc555926b70ecdc4c3081d3f3a23dc8e9033f319cfc059aa",
+    "packages/metro_common/metro_common/events/core.py": "7153d8af711b2bca3a4e3f65f48c6073bae694e1978e9dabdbe1841ebfe76d92",
+    "packages/metro_common/metro_common/events/envelope.py": "ddf308b0bb1517292b4d010678a1cefa159373b36c350d555593389c5c4ba9ef",
+    "packages/metro_common/metro_common/events/ticket_purchased.py": "57ae5ac7b103529368b8b066ca6eb53f0fc56958e5d816159805549c77c5d224",
+    "packages/metro_common/pyproject.toml": "f453aeaa04c4621a71dc712a8ea6f5995015fd4ce20da949e5234ee761a706ea",
+    "packages/metro_common/uv.lock": "cb6f4c48010526346a4167319731def6133cae9e0ac3c911e469b05d02109864",
+    "simulators/payment-sim/Dockerfile": "45ef28caf386f02128239022866b64d785fd6156d83f261bf491d214467bd810",
+    "simulators/payment-sim/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/payment-sim/config/env.py": "d6102bf0f5d92f97b9f2331ca5189c5397e6b7bedf11425782851ff961d12ae5",
+    "simulators/payment-sim/config/settings.py": "45176cb8a8c15ec27305434632157237e256514ccb9414bf127cc95b72bfae20",
+    "simulators/payment-sim/config/urls.py": "66127369c41dbf5728c36f1b9745484e5b2250a7aa5f9b5ebbaab5fdfb414f77",
+    "simulators/payment-sim/config/wsgi.py": "9d1de9a38f23099f2acaedde27bbf318d37d1e58c9e6d6df9678ac3188b543db",
+    "simulators/payment-sim/manage.py": "a41e55939b5f8aaa1b511bc99f61591f5152144fb2f981ccedc999f3d54b80f8",
+    "simulators/payment-sim/payments/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/payment-sim/payments/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/payment-sim/payments/api/auth.py": "6cdcc515e4a058c69413c2c09d8bc63a0bf746ed82706da84da5891f4b5c83e9",
+    "simulators/payment-sim/payments/api/schema.py": "7101af31d759f494c0e585c9cf3a210c4f4d5bd3ae4f72eb1ecdb6c962a142c3",
+    "simulators/payment-sim/payments/api/urls.py": "0c4de5dbbce2038b6c1fb55146fe38580c1fe7d48588b5d597f161b1132437ac",
+    "simulators/payment-sim/payments/api/views.py": "348ce47d5c3cc3a48f854d5857cd3577306362e1c22ab961d4c4bfaa86e51038",
+    "simulators/payment-sim/payments/migrations/0001_initial.py": "064c9fd513ba5f62b5b073572e79545574cc08b5f6bb5ff781655ce1b9c99e45",
+    "simulators/payment-sim/payments/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/payment-sim/payments/models.py": "de2cacb93f1ac47cc98471e40a32ab153ee15a5233d8c98be914540d3fe9a1d5",
+    "simulators/payment-sim/payments/services.py": "25c903d536aba341575ea6c639ef8e60ea50e27ab8a8261bd4df3334782f5b94",
+    "simulators/payment-sim/payments/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "simulators/payment-sim/payments/tests/test_payment_api.py": "09d13799ceb3b5678c3b1041f4dbe673c5a7dd7ffb352e888cf6922b5ec24fd6",
+    "simulators/payment-sim/pyproject.toml": "db56b7d060d29595197842b8317704d15cb2ef09c5a473aae58f7cd35d9b7eac",
+    "simulators/payment-sim/pytest.ini": "4b56ac4f4a8e64a0bd3c02818e923f9ffd287baed8006fc73aa44bb885124887",
+    "simulators/payment-sim/uv.lock": "9a169ad6f42dcb4a70a13ca2988ea21a9be2bc3feecd9924405a1ef6589851bf"
+  },
+  "demonstration_sha256": {
+    "tests\\system\\run_distributed_architecture.py": "1eb075b65c8d679e866bf81117fef0a55538d8fcbe7dc72a1c170dde20d08681",
+    "tests\\system\\distributed-architecture.compose.yml": "1812a7a2d81b9f0482769fcd8fa22d40d52906269a8a3e2fcd1b508687fcfca2"
+  },
+  "core_domain_http": {
+    "status": 200,
+    "body": {
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "id": "e0e9569d-8cba-4ad1-bb12-ad87089fefb1",
+          "code": "MET84",
+          "name": "Component boundary demonstration",
+          "disruptions": []
+        }
+      ]
+    },
+    "fixture": {
+      "id": "e0e9569d-8cba-4ad1-bb12-ad87089fefb1",
+      "code": "MET84"
+    }
+  },
+  "independent_supporting_deployment": {
+    "application": "ticketing",
+    "before": {
+      "web": {
+        "id": "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e",
+        "image_id": "sha256:fff0de6be591f616d7a1ffc7165d1d475fb2506e5a1bd9731e4d2f0355438c2e",
+        "image": "met83/web:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 3910,
+        "running": true
+      },
+      "core-api": {
+        "id": "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb",
+        "image_id": "sha256:9c7d7e9528dfbeecfe7fa4855f05a2a7f6aaa602305de75255cf024109928af7",
+        "image": "met83/core:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 3988,
+        "running": true
+      },
+      "core-db": {
+        "id": "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "pid": 2977,
+        "running": true
+      },
+      "ticketing-api": {
+        "id": "d356b3e1f2070af8113f1e42179de0d17d6c8259c3c251fb863d584e71421c7b",
+        "image_id": "sha256:8ff06e2c86685ea9a47af739f43752f260b310aae2f9613ab9a160264aa36b64",
+        "image": "met83/ticketing:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 4231,
+        "running": true
+      },
+      "ticketing-db": {
+        "id": "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "pid": 2733,
+        "running": true
+      }
+    },
+    "after": {
+      "web": {
+        "id": "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e",
+        "image_id": "sha256:fff0de6be591f616d7a1ffc7165d1d475fb2506e5a1bd9731e4d2f0355438c2e",
+        "image": "met83/web:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 3910,
+        "running": true
+      },
+      "core-api": {
+        "id": "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb",
+        "image_id": "sha256:9c7d7e9528dfbeecfe7fa4855f05a2a7f6aaa602305de75255cf024109928af7",
+        "image": "met83/core:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 3988,
+        "running": true
+      },
+      "core-db": {
+        "id": "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "pid": 2977,
+        "running": true
+      },
+      "ticketing-api": {
+        "id": "2c5829cd7faf5c94539cdbed6bae883a8a4df7555e01f5055a896ec37ca14c9b",
+        "image_id": "sha256:2609819a0a7108426d707da839522f5726e22f379398c150b2aba2396b13d637",
+        "image": "met83/ticketing:ab5f37e662d9-met84-635a45d5370a",
+        "pid": 4623,
+        "running": true
+      },
+      "ticketing-db": {
+        "id": "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "pid": 2733,
+        "running": true
+      }
+    },
+    "catalogue_http": {
+      "status": 200,
+      "body": {
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "id": "12b8bd37-d0c0-42fa-85bd-cc3abccee495",
+            "code": "DEMO",
+            "name": "Demo single",
+            "description": "One journey",
+            "priceCents": 150,
+            "currency": "EUR"
+          }
+        ]
+      }
+    },
+    "web_core_unchanged": true,
+    "passenger_flow_follows_operation": true
+  },
+  "purchase_http": {
+    "status": 201,
+    "body": {
+      "id": "400e446c-1a95-4327-ba37-def41f366782",
+      "status": "COMPLETED",
+      "ticketTypeId": "12b8bd37-d0c0-42fa-85bd-cc3abccee495",
+      "priceCents": 150,
+      "currency": "EUR",
+      "createdAt": "2026-12-07T01:32:54.417475Z",
+      "ticketId": "cc45dc37-13d7-4ff3-b448-c53d42c2b483",
+      "completedAt": "2026-12-07T01:32:54.445001Z"
+    },
+    "passenger_id": "deac3e40-5ab4-4e54-a6cb-a4f20b590256",
+    "correlation_id": "1131ad74-e6d3-41ad-bc2d-9a17d3a14a05"
+  },
+  "core_authentication": {
+    "status": 200,
+    "passenger_id": "deac3e40-5ab4-4e54-a6cb-a4f20b590256"
+  },
+  "before_relay": {
+    "db": "ticketing",
+    "host": "ticketing-db",
+    "tables": [
+      "auth_group",
+      "auth_group_permissions",
+      "auth_permission",
+      "auth_user",
+      "auth_user_groups",
+      "auth_user_user_permissions",
+      "django_content_type",
+      "django_migrations",
+      "outbox_event",
+      "purchases",
+      "ticket_state_changes",
+      "ticket_types",
+      "tickets",
+      "validation_attempts",
+      "validators"
+    ],
+    "purchases": 1,
+    "tickets": 1,
+    "outbox_status": "PENDING",
+    "event": {
+      "type": "TicketPurchased",
+      "eventId": "1749f65a-0383-5596-9e90-89ad0cd6ea02",
+      "payload": {
+        "currency": "EUR",
+        "issuedAt": "2026-12-07T01:32:54.445001Z",
+        "ticketId": "cc45dc37-13d7-4ff3-b448-c53d42c2b483",
+        "priceCents": 150,
+        "purchaseId": "400e446c-1a95-4327-ba37-def41f366782",
+        "passengerId": "deac3e40-5ab4-4e54-a6cb-a4f20b590256",
+        "ticketTypeId": "12b8bd37-d0c0-42fa-85bd-cc3abccee495"
+      },
+      "version": 1,
+      "producer": "ticketing-service",
+      "occurredAt": "2026-12-07T01:32:54.445001Z",
+      "correlationId": "1131ad74-e6d3-41ad-bc2d-9a17d3a14a05"
+    }
+  },
+  "inbox_http": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": "17c8e9ea-76ee-4acd-8d80-55271d97b3d9",
+          "eventId": "1749f65a-0383-5596-9e90-89ad0cd6ea02",
+          "title": "Purchase confirmed",
+          "body": "Your purchase 400e446c-1a95-4327-ba37-def41f366782 is complete. Ticket cc45dc37-13d7-4ff3-b448-c53d42c2b483 has been issued.",
+          "changeType": "TICKET_PURCHASED",
+          "entityType": "TICKET",
+          "entityId": "cc45dc37-13d7-4ff3-b448-c53d42c2b483",
+          "read": false,
+          "readAt": null,
+          "createdAt": "2026-12-07T01:32:58.902436Z"
+        }
+      ],
+      "unreadCount": 1
+    }
+  },
+  "after_relay": {
+    "db": "ticketing",
+    "host": "ticketing-db",
+    "tables": [
+      "auth_group",
+      "auth_group_permissions",
+      "auth_permission",
+      "auth_user",
+      "auth_user_groups",
+      "auth_user_user_permissions",
+      "django_content_type",
+      "django_migrations",
+      "outbox_event",
+      "purchases",
+      "ticket_state_changes",
+      "ticket_types",
+      "tickets",
+      "validation_attempts",
+      "validators"
+    ],
+    "purchases": 1,
+    "tickets": 1,
+    "outbox_status": "PUBLISHED",
+    "event": {
+      "type": "TicketPurchased",
+      "eventId": "1749f65a-0383-5596-9e90-89ad0cd6ea02",
+      "payload": {
+        "currency": "EUR",
+        "issuedAt": "2026-12-07T01:32:54.445001Z",
+        "ticketId": "cc45dc37-13d7-4ff3-b448-c53d42c2b483",
+        "priceCents": 150,
+        "purchaseId": "400e446c-1a95-4327-ba37-def41f366782",
+        "passengerId": "deac3e40-5ab4-4e54-a6cb-a4f20b590256",
+        "ticketTypeId": "12b8bd37-d0c0-42fa-85bd-cc3abccee495"
+      },
+      "version": 1,
+      "producer": "ticketing-service",
+      "occurredAt": "2026-12-07T01:32:54.445001Z",
+      "correlationId": "1131ad74-e6d3-41ad-bc2d-9a17d3a14a05"
+    }
+  },
+  "notification_state": {
+    "db": "notification",
+    "host": "notification-db",
+    "tables": [
+      "auth_group",
+      "auth_group_permissions",
+      "auth_permission",
+      "auth_user",
+      "auth_user_groups",
+      "auth_user_user_permissions",
+      "django_content_type",
+      "django_migrations",
+      "inbox_event",
+      "inbox_notifications",
+      "notification_preferences",
+      "notification_records",
+      "preference_history",
+      "subscriptions"
+    ],
+    "events": 1,
+    "notifications": 1,
+    "records": 1,
+    "correlation_id": "1131ad74-e6d3-41ad-bc2d-9a17d3a14a05"
+  },
+  "after_redelivery": {
+    "db": "notification",
+    "host": "notification-db",
+    "tables": [
+      "auth_group",
+      "auth_group_permissions",
+      "auth_permission",
+      "auth_user",
+      "auth_user_groups",
+      "auth_user_user_permissions",
+      "django_content_type",
+      "django_migrations",
+      "inbox_event",
+      "inbox_notifications",
+      "notification_preferences",
+      "notification_records",
+      "preference_history",
+      "subscriptions"
+    ],
+    "events": 1,
+    "notifications": 1,
+    "records": 1,
+    "correlation_id": "1131ad74-e6d3-41ad-bc2d-9a17d3a14a05"
+  },
+  "second_relay": "published=0, failed=0",
+  "payment": {
+    "status": "APPROVED",
+    "charge_count": 1,
+    "idempotency_key": "400e446c-1a95-4327-ba37-def41f366782"
+  },
+  "browser_exit_code": 0,
+  "browser_log": "browser-1  | \nbrowser-1  | > metro-passenger-web@0.1.0 test:browser\nbrowser-1  | > playwright test\nbrowser-1  | \nbrowser-1  | \nbrowser-1  | Running 1 test using 1 worker\nbrowser-1  | \nbrowser-1  |   \u0432\u045a\u201c  1 tests/purchase.spec.ts:4:1 \u0432\u0402\u0454 NFR-001: browser passenger uses core, ticketing and independent notification application (6.1s)\nbrowser-1  | \nbrowser-1  |   1 passed (6.8s)\nbrowser-1  | npm notice\nbrowser-1  | npm notice New major version of npm available! 11.21.3 -> 12.2.3\nbrowser-1  | npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nbrowser-1  | npm notice To update run: npm install -g npm@12.2.3\nbrowser-1  | npm notice",
+  "browser": {
+    "result": "passed",
+    "purchase_id": "400e446c-1a95-4327-ba37-def41f366782",
+    "ticket_id": "cc45dc37-13d7-4ff3-b448-c53d42c2b483",
+    "requests": [
+      {
+        "path": "/api/core/v1/auth/register",
+        "status": 201
+      },
+      {
+        "path": "/api/core/v1/auth/login",
+        "status": 200
+      },
+      {
+        "path": "/api/ticketing/v1/ticket-types",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/ticketing/v1/purchases",
+        "status": 201
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/notifications/v1/inbox",
+        "status": 200
+      },
+      {
+        "path": "/api/core/v1/auth/logout",
+        "status": 204
+      }
+    ],
+    "signed_out": true,
+    "persistent_storage_empty": true,
+    "page_errors": []
+  },
+  "browser_runtime": {
+    "secure_context": false,
+    "random_uuid_available": false
+  },
+  "browser_screenshot": {
+    "path": "nfr-002-local-attempt-1.png",
+    "sha256": "35b9804325912f9786a8d32212c14d60a345df088e7874c97009a39170337696"
+  },
+  "core_state": {
+    "db": "core",
+    "host": "core-db",
+    "users": 1,
+    "tables": [
+      "account_profiles",
+      "auth_group",
+      "auth_group_permissions",
+      "auth_permission",
+      "auth_sessions",
+      "auth_user",
+      "auth_user_groups",
+      "auth_user_user_permissions",
+      "disruption_changes",
+      "disruption_scopes",
+      "disruptions",
+      "django_content_type",
+      "django_migrations",
+      "holidays",
+      "lines",
+      "outbox_event",
+      "pattern_stops",
+      "role_assignments",
+      "route_patterns",
+      "schedule_variants",
+      "scheduled_trips",
+      "schedules",
+      "stop_times",
+      "stops",
+      "users"
+    ]
+  },
+  "containers": {
+    "core-api": {
+      "id": "a27ada5d2bbf2abe5276b5fef702e8e5a9d4a4c0a0535516f61c33b46c9324eb",
+      "image_id": "sha256:9c7d7e9528dfbeecfe7fa4855f05a2a7f6aaa602305de75255cf024109928af7",
+      "image": "met83/core:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 3988,
+      "running": true
+    },
+    "core-db": {
+      "id": "573dbdd5f6b9efecfd4a7f08405c6ffc98dc69bacc53534e63586c5117e4d1fa",
+      "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+      "image": "postgres:17",
+      "pid": 2977,
+      "running": true
+    },
+    "web": {
+      "id": "7b8e6ecad97d9e1419bef04e12aa4129e3c7fcd1718b67f1298aa502fcfb8e3e",
+      "image_id": "sha256:fff0de6be591f616d7a1ffc7165d1d475fb2506e5a1bd9731e4d2f0355438c2e",
+      "image": "met83/web:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 3910,
+      "running": true
+    },
+    "ticketing-api": {
+      "id": "2c5829cd7faf5c94539cdbed6bae883a8a4df7555e01f5055a896ec37ca14c9b",
+      "image_id": "sha256:2609819a0a7108426d707da839522f5726e22f379398c150b2aba2396b13d637",
+      "image": "met83/ticketing:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 4623,
+      "running": true
+    },
+    "relay": {
+      "id": "de85bf373cdca237c1f6d1b25e0dd516bb7cf68784705904dc98f760dca0f28c",
+      "image_id": "sha256:2609819a0a7108426d707da839522f5726e22f379398c150b2aba2396b13d637",
+      "image": "met83/ticketing:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 5124,
+      "running": true
+    },
+    "notification-api": {
+      "id": "a55eb28a1b91157c838ba3b760cce62a5a681937f05d0de486d12f05e1258c3d",
+      "image_id": "sha256:c533c6aae8d6812581d36deb4aa86218e50e9c296d4a5dc97f3787a8a8ecc3b9",
+      "image": "met83/notification:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 4164,
+      "running": true
+    },
+    "notification-consumer": {
+      "id": "1c3e282e1521fb43ec774cedb6d043af2d563c66f3f472cf9a6aadf8b20b63c0",
+      "image_id": "sha256:c533c6aae8d6812581d36deb4aa86218e50e9c296d4a5dc97f3787a8a8ecc3b9",
+      "image": "met83/notification:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 4054,
+      "running": true
+    },
+    "payment-sim": {
+      "id": "61b182ea25193b68abd19715176a9c503f2add4ca3b12993395b46ac3a64eb28",
+      "image_id": "sha256:5f79626d2da0c84a99622e910be057b13638690409420cb68f3222361f654a56",
+      "image": "met83/payment:ab5f37e662d9-met84-635a45d5370a",
+      "pid": 4110,
+      "running": true
+    },
+    "ticketing-db": {
+      "id": "8cc7ba71320ddbbe65f1cf0f69a71a83e280f449e900abb7078d2eea15c56a88",
+      "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+      "image": "postgres:17",
+      "pid": 2733,
+      "running": true
+    },
+    "notification-db": {
+      "id": "70c2ef52649c09802bcd519f902ccf2c309763f8abecc778dd8b0d9969b4aaed",
+      "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+      "image": "postgres:17",
+      "pid": 2812,
+      "running": true
+    },
+    "rabbitmq": {
+      "id": "c3788bb6e2a55f85baea2d78c29d92a02882e568fa9c595808d0896c5b29828e",
+      "image_id": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+      "image": "rabbitmq:4.3-management",
+      "pid": 2907,
+      "running": true
+    }
+  },
+  "cleanup_exit_code": 0,
+  "finished_at": "2026-12-07T01:33:25.550714+00:00"
+}

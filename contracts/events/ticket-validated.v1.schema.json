@@ -1,0 +1,84 @@
+{
+  "$defs": {
+    "TicketValidatedV1": {
+      "properties": {
+        "stopId": {
+          "format": "uuid",
+          "title": "Stopid",
+          "type": "string"
+        },
+        "validatedAt": {
+          "format": "date-time",
+          "title": "Validatedat",
+          "type": "string"
+        },
+        "validationId": {
+          "format": "uuid",
+          "title": "Validationid",
+          "type": "string"
+        },
+        "validatorId": {
+          "format": "uuid",
+          "title": "Validatorid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validationId",
+        "validatorId",
+        "stopId",
+        "validatedAt"
+      ],
+      "title": "TicketValidatedV1",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "TicketValidated v1 activity event. Deduplicate by eventId; carries no ticketId or passengerId (D-08, NFR-056). Additional fields are tolerated.",
+  "properties": {
+    "correlationId": {
+      "title": "Correlationid",
+      "type": "string"
+    },
+    "eventId": {
+      "format": "uuid",
+      "title": "Eventid",
+      "type": "string"
+    },
+    "occurredAt": {
+      "format": "date-time",
+      "title": "Occurredat",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/TicketValidatedV1"
+    },
+    "producer": {
+      "const": "ticketing-service",
+      "title": "Producer",
+      "type": "string"
+    },
+    "type": {
+      "const": "TicketValidated",
+      "title": "Type",
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "producer",
+    "occurredAt",
+    "correlationId",
+    "payload"
+  ],
+  "title": "TicketValidatedEventV1",
+  "type": "object",
+  "x-routing-key": "ticketing.ticket.validated"
+}
