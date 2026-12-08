@@ -4,6 +4,8 @@
 
 When human intervention is required, and the interventions recorded so far: [human-intervention.md](human-intervention.md).
 
+Per-member contributions snapshot and the recording, review and redaction practice: [contributions.md](contributions.md), [recording-practice.md](recording-practice.md).
+
 ## Format
 
 - UTF-8, comma-separated, first line is the header. Quote a field with `"` when it contains a comma, a quote or a line break.
