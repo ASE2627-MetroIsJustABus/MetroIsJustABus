@@ -1,0 +1,182 @@
+{
+  "task": "MET-172",
+  "dataset": "data01-v1",
+  "result": "passed",
+  "environments": [
+    {
+      "target": "data01-c83222bb42d3",
+      "fresh_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 53,
+          "existing": 0
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 4,
+          "existing": 0
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 7,
+          "existing": 0
+        }
+      },
+      "repeated_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 53
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 4
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 7
+        }
+      },
+      "business": {
+        "entitlements": {
+          "single": [
+            "ACCEPTED",
+            "NO_JOURNEYS_LEFT",
+            0
+          ],
+          "ten": [
+            "ACCEPTED",
+            "ACCEPTED",
+            8
+          ],
+          "hour": [
+            "ACCEPTED",
+            "ACCEPTED",
+            "EXPIRED",
+            "2026-03-16T09:05:00+00:00"
+          ]
+        },
+        "event_types": [
+          "DisruptionCreated",
+          "TicketPurchased",
+          "TicketPurchased",
+          "TicketPurchased"
+        ],
+        "purchase_confirmations": 3,
+        "change_notifications": 1,
+        "notification_records": 4,
+        "passenger_inbox_http": 200,
+        "redelivery_deduplicated": true
+      }
+    },
+    {
+      "target": "data01-e8333207215d",
+      "fresh_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 53,
+          "existing": 0
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 4,
+          "existing": 0
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 7,
+          "existing": 0
+        }
+      },
+      "repeated_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 53
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 4
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 7
+        }
+      },
+      "business": {
+        "entitlements": {
+          "single": [
+            "ACCEPTED",
+            "NO_JOURNEYS_LEFT",
+            0
+          ],
+          "ten": [
+            "ACCEPTED",
+            "ACCEPTED",
+            8
+          ],
+          "hour": [
+            "ACCEPTED",
+            "ACCEPTED",
+            "EXPIRED",
+            "2026-03-16T09:05:00+00:00"
+          ]
+        },
+        "event_types": [
+          "DisruptionCreated",
+          "TicketPurchased",
+          "TicketPurchased",
+          "TicketPurchased"
+        ],
+        "purchase_confirmations": 3,
+        "change_notifications": 1,
+        "notification_records": 4,
+        "passenger_inbox_http": 200,
+        "redelivery_deduplicated": true
+      }
+    }
+  ],
+  "reset_reseed": "original expected state recovered",
+  "broker_isolation": true,
+  "survivor_state_unchanged": true,
+  "restored_business": {
+    "entitlements": {
+      "single": [
+        "ACCEPTED",
+        "NO_JOURNEYS_LEFT",
+        0
+      ],
+      "ten": [
+        "ACCEPTED",
+        "ACCEPTED",
+        8
+      ],
+      "hour": [
+        "ACCEPTED",
+        "ACCEPTED",
+        "EXPIRED",
+        "2026-03-16T09:05:00+00:00"
+      ]
+    },
+    "event_types": [
+      "DisruptionCreated",
+      "TicketPurchased",
+      "TicketPurchased",
+      "TicketPurchased"
+    ],
+    "purchase_confirmations": 3,
+    "change_notifications": 1,
+    "notification_records": 4,
+    "passenger_inbox_http": 200,
+    "redelivery_deduplicated": true
+  },
+  "occupancy": {
+    "status": "PROVISIONAL_EXCLUDED",
+    "reason": "A-03 proposed; occupancy-service absent; no invented attribution assertions"
+  },
+  "cleanup_failures": []
+}

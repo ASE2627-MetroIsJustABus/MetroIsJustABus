@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient
 import i18n from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { clients, errorKey, requestId, type Session } from "./api/client";
+import { messageKey } from "./api/errors";
 import en from "./en.json";
 import "./style.css";
 
@@ -31,7 +32,7 @@ function Auth({ signedIn }: { signedIn: (session: Session) => void }) {
     {register && <label>{t("name")}<input autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} /></label>}
     <label>{t("email")}<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
     <label>{t("password")}<input type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-    {submit.isError && <p role="alert">{t(submit.error.message in en ? submit.error.message : "error")}</p>}
+    {submit.isError && <p role="alert">{t(messageKey(submit.error, en))}</p>}
     <button disabled={submit.isPending}>{t(submit.isPending ? "busy" : register ? "register" : "login")}</button>
   </form><button className="secondary" onClick={() => { setRegister(!register); submit.reset(); }}>{t(register ? "loginMode" : "registerMode")}</button></section>;
 }

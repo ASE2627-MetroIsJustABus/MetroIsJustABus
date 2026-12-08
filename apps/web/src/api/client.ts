@@ -35,6 +35,4 @@ export function clients(token?: string) {
   return { core, ticketing, notification };
 }
 
-export function errorKey(status: number): "error" | "unauthorized" | "duplicateAccount" {
-  return status === 401 ? "unauthorized" : status === 409 ? "duplicateAccount" : "error";
-}
+export { errorKey } from "./errors";

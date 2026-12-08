@@ -1,0 +1,251 @@
+{
+  "task": "MET-172",
+  "dataset": "data01-v1",
+  "result": "passed",
+  "environments": [
+    {
+      "target": "data01-fa352fd83df6",
+      "fresh_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 53,
+          "existing": 0
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 4,
+          "existing": 0
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 7,
+          "existing": 0
+        }
+      },
+      "repeated_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 53
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 4
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 7
+        }
+      },
+      "business": {
+        "entitlements": {
+          "single": [
+            "ACCEPTED",
+            "NO_JOURNEYS_LEFT",
+            0
+          ],
+          "ten": [
+            "ACCEPTED",
+            9
+          ],
+          "hour": [
+            "ACCEPTED",
+            "ACCEPTED",
+            "EXPIRED",
+            "2026-03-16T09:05:00+00:00"
+          ]
+        },
+        "event_types": [
+          "DisruptionCreated",
+          "TicketPurchased",
+          "TicketPurchased",
+          "TicketPurchased"
+        ],
+        "purchase_confirmations": 3,
+        "change_notifications": 1,
+        "notification_records": 4,
+        "passenger_inbox_http": 200,
+        "redelivery_deduplicated": true
+      },
+      "resources": [
+        {
+          "role": "core-db",
+          "container_id": "a8c7ca40d726ec2472f9d67c646d224e9a5de9ef140eceeeda7117088d2e25b9",
+          "volumes": [
+            "4a8d1f059e345ead11f8c699f76e605ff61f38e41051cd2285e17bb3e6d6ff50"
+          ]
+        },
+        {
+          "role": "ticketing-db",
+          "container_id": "ce6334e1856dd6f5bebefa44afe042dafb1813c06daa469798eb3f2f4b137435",
+          "volumes": [
+            "a4554c8cc69a4a5daf7f4f44b486fba7e9c4420c5a743fcc6f21d1f43beec9c1"
+          ]
+        },
+        {
+          "role": "notification-db",
+          "container_id": "f25e0e5630db2fd352387074c2c9f002647e313222adc557c6a358485f8ab84b",
+          "volumes": [
+            "cfca7b7f340787ad2f1d658381398eb12ba75c21fc453bfb74f6a2df84897055"
+          ]
+        },
+        {
+          "role": "payment-sim",
+          "container_id": "5815ca9f3e6571e9792cea2c4b097fb567efc7571f2f420c10cca1c8f25ca31d",
+          "volumes": [
+            "data01-fa352fd83df6_payment-data"
+          ]
+        },
+        {
+          "role": "rabbitmq",
+          "container_id": "68585760afd09a40fd023b14e5a02bfc48475c3c8741329639bc5e9cc90fa903",
+          "volumes": []
+        }
+      ]
+    },
+    {
+      "target": "data01-8d313adb97e8",
+      "fresh_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 53,
+          "existing": 0
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 4,
+          "existing": 0
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 7,
+          "existing": 0
+        }
+      },
+      "repeated_seed": {
+        "core-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 53
+        },
+        "ticketing-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 4
+        },
+        "notification-api": {
+          "version": "data01-v1",
+          "created": 0,
+          "existing": 7
+        }
+      },
+      "business": {
+        "entitlements": {
+          "single": [
+            "ACCEPTED",
+            "NO_JOURNEYS_LEFT",
+            0
+          ],
+          "ten": [
+            "ACCEPTED",
+            9
+          ],
+          "hour": [
+            "ACCEPTED",
+            "ACCEPTED",
+            "EXPIRED",
+            "2026-03-16T09:05:00+00:00"
+          ]
+        },
+        "event_types": [
+          "DisruptionCreated",
+          "TicketPurchased",
+          "TicketPurchased",
+          "TicketPurchased"
+        ],
+        "purchase_confirmations": 3,
+        "change_notifications": 1,
+        "notification_records": 4,
+        "passenger_inbox_http": 200,
+        "redelivery_deduplicated": true
+      },
+      "resources": [
+        {
+          "role": "core-db",
+          "container_id": "cbb4e47348b7a7ed6e7b2f1abdf6155010bfa580edfe18f48a50c92ed0b44a34",
+          "volumes": [
+            "070f96914370b4ba7b8df0413679440c91647569484464c973ee825f8335bfc6"
+          ]
+        },
+        {
+          "role": "ticketing-db",
+          "container_id": "117809c1be00ffe01ee09726f5b95225738dd400b08cd7143df8c86e4c867398",
+          "volumes": [
+            "3b6122334050aab067339d2f4621ee225c599138b02657b7b231da07d992b52f"
+          ]
+        },
+        {
+          "role": "notification-db",
+          "container_id": "b49ed721b50fd31f68f66e4c081634edc9bb93bffc8c949ab3c47dbffda1a3d9",
+          "volumes": [
+            "82141bec085c4e7f5a154d9258cd0f8c5d31e48314a6eb230cbd46fe42c14e53"
+          ]
+        },
+        {
+          "role": "payment-sim",
+          "container_id": "641803778c300a0ebe7d696f5446b24d2cbc65be5acea613dec65f9497f4fb84",
+          "volumes": [
+            "data01-8d313adb97e8_payment-data"
+          ]
+        },
+        {
+          "role": "rabbitmq",
+          "container_id": "31f6f3d0465894694a1088943165794cfa8d7bcfa12d9f7f4f6dacc11d454993",
+          "volumes": []
+        }
+      ]
+    }
+  ],
+  "expectations_digest": "090e68ff167beba309697b35d780c54b392fc982d422b1d519d26fe678c26bd1",
+  "reset_reseed": "original expected state recovered",
+  "broker_isolation": true,
+  "survivor_state_unchanged": true,
+  "restored_business": {
+    "entitlements": {
+      "single": [
+        "ACCEPTED",
+        "NO_JOURNEYS_LEFT",
+        0
+      ],
+      "ten": [
+        "ACCEPTED",
+        9
+      ],
+      "hour": [
+        "ACCEPTED",
+        "ACCEPTED",
+        "EXPIRED",
+        "2026-03-16T09:05:00+00:00"
+      ]
+    },
+    "event_types": [
+      "DisruptionCreated",
+      "TicketPurchased",
+      "TicketPurchased",
+      "TicketPurchased"
+    ],
+    "purchase_confirmations": 3,
+    "change_notifications": 1,
+    "notification_records": 4,
+    "passenger_inbox_http": 200,
+    "redelivery_deduplicated": true
+  },
+  "occupancy": {
+    "status": "PROVISIONAL_EXCLUDED",
+    "reason": "A-03 proposed; occupancy-service absent; no invented attribution assertions"
+  },
+  "worker_failures": [],
+  "cleanup_failures": []
+}

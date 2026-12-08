@@ -59,13 +59,16 @@ def demonstrate(
     verify_contracts: bool = False,
     contract_candidate: str | None = None,
     verify_service_auth: bool = False,
+    fixture_hook: Callable[[dict[str, Any]], None] | None = None,
     verify_independence: bool = False,
 ) -> None:
     """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
-    if verify_service_auth:
+    if fixture_hook:
+        prefix, requirement = "data01", "NFR-081"
+    elif verify_service_auth:
         prefix, requirement = "met116", "NFR-053"
     elif verify_contracts:
         prefix, requirement = "met132", "NFR-083"
@@ -97,6 +100,9 @@ def demonstrate(
         for name in list(env):
             if name.startswith(("COMPOSE_", "DEMO_")):
                 del env[name]
+        # Compose must not load a live checkout's dotenv file either.
+        empty_env = scratch_path / "compose-empty"
+        empty_env.write_bytes(b"")
 
         def command(*args: str, check: bool = True, timeout: int = 120) -> str:
             result = subprocess.run(args, cwd=scratch, env=env, capture_output=True, text=True, timeout=timeout)
@@ -107,8 +113,6 @@ def demonstrate(
                 )
             return result.stdout.strip()
 
-        empty_env = scratch_path / "compose-empty"
-        empty_env.write_bytes(b"")
         compose = ("docker", "compose", "--env-file", str(empty_env), "--project-name", run_id, "--file", str(COMPOSE))
 
         def dc(*args: str, **kwargs: Any) -> str:
@@ -256,10 +260,14 @@ def demonstrate(
                 DEMO_SECRET_DIR=secret_dir.as_posix(),
                 DEMO_BROWSER_DIR=browser_dir.as_posix(),
                 DEMO_EMAIL=f"{run_id}@example.invalid",
+                DEMO_DATA01_TARGET=run_id if fixture_hook else "",
             )
             dc("config", "--quiet")
             print("Building existing application Dockerfiles from the isolated source snapshot...", flush=True)
-            dc("build", "core-api", "ticketing-api", "notification-api", "payment-sim", "web", "browser", timeout=1200)
+            build_services = ["core-api", "ticketing-api", "notification-api", "payment-sim"]
+            if not fixture_hook:
+                build_services += ["web", "browser"]
+            dc("build", *build_services, timeout=1200)
             dc("up", "-d", "core-db", "ticketing-db", "notification-db", "rabbitmq")
             for service, user in (
                 ("core-db", "core"),
@@ -280,21 +288,29 @@ def demonstrate(
             )
             for service in ("core-api", "payment-sim", "ticketing-api", "notification-api"):
                 dc("run", "--rm", "-T", service, "python", "manage.py", "migrate", "--noinput")
-            seed = dc(
-                "run",
-                "--rm",
-                "-T",
-                "ticketing-api",
-                "python",
-                "manage.py",
-                "shell",
-                "-c",
-                "from ticket_types.models import TicketType; "
-                "t=TicketType.objects.create(code='DEMO',name='Demo single',description='One journey',"
-                "price_cents=150,currency='EUR',terms={'journeys':1}); print('MET83_TYPE='+str(t.id))",
+            seed = (
+                ""
+                if fixture_hook
+                else dc(
+                    "run",
+                    "--rm",
+                    "-T",
+                    "ticketing-api",
+                    "python",
+                    "manage.py",
+                    "shell",
+                    "-c",
+                    "from ticket_types.models import TicketType; "
+                    "t=TicketType.objects.create(code='DEMO',name='Demo single',description='One journey',"
+                    "price_cents=150,currency='EUR',terms={'journeys':1}); print('MET83_TYPE='+str(t.id))",
+                )
             )
-            type_id = next(
-                line.removeprefix("MET83_TYPE=") for line in seed.splitlines() if line.startswith("MET83_TYPE=")
+            type_id = (
+                ""
+                if fixture_hook
+                else next(
+                    line.removeprefix("MET83_TYPE=") for line in seed.splitlines() if line.startswith("MET83_TYPE=")
+                )
             )
             dc(
                 "up",
@@ -304,7 +320,7 @@ def demonstrate(
                 "ticketing-api",
                 "notification-api",
                 "notification-consumer",
-                "web",
+                *([] if fixture_hook else ["web"]),
             )
             poll(
                 lambda: healthy_command(
@@ -334,12 +350,13 @@ def demonstrate(
 
             for service in urls:
                 poll(lambda s=service: http(s, "/health/ready")[0] == 200, f"{service} HTTP readiness failed")
-            poll(
-                lambda: healthy_command(
-                    "exec", "-T", "web", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"
-                ),
-                "Passenger web assets did not become ready",
-            )
+            if not fixture_hook:
+                poll(
+                    lambda: healthy_command(
+                        "exec", "-T", "web", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"
+                    ),
+                    "Passenger web assets did not become ready",
+                )
             if verify_independence:
                 # Owning-service fixture setup, not an inter-service database call.
                 line = shell(
@@ -462,6 +479,27 @@ def demonstrate(
                 ),
                 "Consumer did not declare its queue",
             )
+            if fixture_hook:
+                evidence["task"] = "MET-172 / DATA-01"
+                evidence["scope"] = (
+                    "Environment bootstrap and owned cleanup; fixture/business assertions are in the coordinator evidence"
+                )
+                fixture_hook(
+                    {
+                        "dc": dc,
+                        "shell": shell,
+                        "command": command,
+                        "project": run_id,
+                        "env": env,
+                        "context": context,
+                        "urls": urls,
+                        "evidence": evidence,
+                        "poll": poll,
+                        "test_password": generated["browser_password"],
+                    }
+                )
+                evidence["result"] = "passed"
+                return
             if verify_contracts:
                 sys.path.insert(0, str(ROOT))
                 from contracts.deployed.gate import run_contract_gate
@@ -538,7 +576,7 @@ def demonstrate(
                 json.loads((ROOT / "contracts/events/ticket-purchased.v1.schema.json").read_text()),
                 format_checker=FormatChecker(),
             ).validate(event)
-            dc("up", "-d", "relay")
+            dc("up", "-d", "relay", "core-relay")
             poll(
                 lambda: len(http("notification-api", "/api/notifications/v1/inbox")[1]["items"]) == 1,
                 "Purchase confirmation did not become visible",
@@ -716,6 +754,13 @@ def demonstrate(
                     if found.returncode == 0:
                         command("docker", "image", "rm", tag)
             evidence["finished_at"] = datetime.now(UTC).isoformat()
+            if fixture_hook:
+                manifest = evidence.pop("source_sha256", {})
+                evidence["source_snapshot"] = {
+                    "files": len(manifest),
+                    "snapshot_digest": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                }
+                evidence.pop("failure_logs", None)  # Compact fixture evidence; command failures remain recorded.
             evidence_path.parent.mkdir(parents=True, exist_ok=True)
             evidence_path.write_text(redact(json.dumps(evidence, indent=2)) + "\n", encoding="utf-8")
             require(cleanup.returncode == 0, "Docker cleanup failed; inspect this task's Compose project")
