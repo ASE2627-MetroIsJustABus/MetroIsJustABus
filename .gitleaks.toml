@@ -1,23 +1,43 @@
 # gitleaks configuration (read automatically by the secret-scan CI job).
-# Keeps every default rule; only narrows one known false positive.
-
+# Keep every built-in rule. Each exception below is scoped by path AND by the exact shape of
+# the line or match, so any other value in the same file is still scanned.
 [extend]
 useDefault = true
 
-# Test evidence under docs/testing records SHA-256 digests of source files, e.g.
-# "apps/core-backend/accounts/tokens.py": "<64 hex chars>", and request UUIDs, e.g.
-# "idempotency_key": "<uuid>". The generic-api-key rule reads the field name as a key
-# name and the value as a secret. Value pattern AND path must both match, so a real
-# token in the same evidence files is still reported.
+# Test evidence records SHA-256 digests keyed by source-file path and public request UUIDs
+# under "idempotency_key". A 64-hex or UUID value under any other key is still reported.
+# The optional leading "+" covers commit scans, where gitleaks reads lines from the diff.
 [[allowlists]]
-description = "SHA-256 digests and UUIDs in test evidence are not secrets"
+description = "File-path SHA-256 manifests and idempotency_key UUIDs in test evidence"
 condition = "AND"
-regexTarget = "secret"
+regexTarget = "line"
+paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
 regexes = [
-  '''^[a-f0-9]{64}$''',
-  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+  '''^\+?\s*"(?:(?:apps|simulators|packages|contracts|tests)/[^"\r\n]+|\.dockerignore)":\s*"[a-f0-9]{64}",?\s*$''',
+  '''^\+?\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",?\s*$''',
 ]
-paths = ['''^docs/testing/.*\.json$''']
+
+# Recorded test commands look a purchase up by its public idempotency UUID.
+[[allowlists]]
+description = "UUID idempotency lookup in recorded test commands"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
+regexes = ['''^idempotency_key='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''']
+
+# Hostnames containing '-api' plus a port/path are mistaken for API key assignments.
+[[allowlists]]
+description = "Exact internal HTTP endpoint literals in deployed probes"
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''^contracts/deployed/probe\.py$''',
+  '''^docs/testing/(?:[^/]+/)*[^/]+\.json$''',
+]
+regexes = [
+  '''ticketing-api:8000/api/ticketing/v1/purchases''',
+  '''notification-api:8000/api/notifications/v1/inbox''',
+]
 
 # These exact unsigned JWT fixtures contain only role claims and no signature.
 # Config-level exceptions also cover their original introduction in PR history.
