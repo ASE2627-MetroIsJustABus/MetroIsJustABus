@@ -576,7 +576,7 @@ def demonstrate(
                 json.loads((ROOT / "contracts/events/ticket-purchased.v1.schema.json").read_text()),
                 format_checker=FormatChecker(),
             ).validate(event)
-            dc("up", "-d", "relay")
+            dc("up", "-d", "relay", "core-relay")
             poll(
                 lambda: len(http("notification-api", "/api/notifications/v1/inbox")[1]["items"]) == 1,
                 "Purchase confirmation did not become visible",
