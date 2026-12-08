@@ -396,6 +396,7 @@ jobs:
           mkdir -p "$d"
           echo "ci-only-not-a-secret-key" > "$d/secret_key"
           echo "ci-only-password" > "$d/db_password"
+          echo "guest" > "$d/rabbitmq_password"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
           openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
       - name: Check for model changes without a migration (NFR-088)
@@ -412,6 +413,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           RABBITMQ_HOST: localhost
           RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
         run: uv run --locked --group dev python manage.py makemigrations --check --dry-run
       - name: Run pytest (unit, PostgreSQL concurrency, and RabbitMQ integration)
         working-directory: apps/occupancy-service
@@ -427,6 +429,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           RABBITMQ_HOST: localhost
           RABBITMQ_PORT: "5672"
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
         run: uv run --locked --group dev pytest --no-migrations -m "not system"
 
   build-images:

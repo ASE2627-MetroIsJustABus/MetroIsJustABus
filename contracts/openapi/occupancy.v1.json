@@ -1,6 +1,80 @@
 {
   "components": {
     "schemas": {
+      "AttributionConfidenceEnum": {
+        "description": "* `NONE` - NONE\n* `SINGLE_CANDIDATE` - SINGLE_CANDIDATE\n* `HISTORICAL_DEMAND_SPLIT` - HISTORICAL_DEMAND_SPLIT\n* `COLD_START_EQUAL_SHARE_SPLIT` - COLD_START_EQUAL_SHARE_SPLIT",
+        "enum": [
+          "NONE",
+          "SINGLE_CANDIDATE",
+          "HISTORICAL_DEMAND_SPLIT",
+          "COLD_START_EQUAL_SHARE_SPLIT"
+        ],
+        "type": "string"
+      },
+      "BasisEnum": {
+        "description": "* `ALL_TIME` - ALL_TIME\n* `PERIOD` - PERIOD",
+        "enum": [
+          "ALL_TIME",
+          "PERIOD"
+        ],
+        "type": "string"
+      },
+      "BusiestTripUsageItem": {
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/BasisEnum"
+          },
+          "capacity": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/CompletenessEnum"
+          },
+          "estimatedAvailableCapacity": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "estimatedBoardings": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "lineCode": {
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "publicIdentifier": {
+            "type": "string"
+          },
+          "serviceDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "tripId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "basis",
+          "capacity",
+          "completeness",
+          "estimatedAvailableCapacity",
+          "estimatedBoardings",
+          "lineCode",
+          "lineId",
+          "publicIdentifier",
+          "serviceDate",
+          "tripId"
+        ],
+        "type": "object"
+      },
       "CapacityConfigurationRequest": {
         "properties": {
           "capacity": {
@@ -106,6 +180,23 @@
         ],
         "type": "object"
       },
+      "PeakHourUsageItem": {
+        "properties": {
+          "boardings": {
+            "type": "integer"
+          },
+          "hour": {
+            "maximum": 23,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "boardings",
+          "hour"
+        ],
+        "type": "object"
+      },
       "SourceEnum": {
         "description": "* `TRIP_OVERRIDE` - TRIP_OVERRIDE\n* `VEHICLE_TYPE` - VEHICLE_TYPE",
         "enum": [
@@ -113,6 +204,128 @@
           "VEHICLE_TYPE"
         ],
         "type": "string"
+      },
+      "StaffPeakUsageResponse": {
+        "properties": {
+          "alightingTracked": {
+            "type": "boolean"
+          },
+          "estimationNote": {
+            "type": "string"
+          },
+          "isEstimated": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PeakHourUsageItem"
+            },
+            "type": "array"
+          },
+          "operatingTimezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alightingTracked",
+          "estimationNote",
+          "isEstimated",
+          "items",
+          "operatingTimezone"
+        ],
+        "type": "object"
+      },
+      "StaffStopUsageResponse": {
+        "properties": {
+          "alightingTracked": {
+            "type": "boolean"
+          },
+          "estimationNote": {
+            "type": "string"
+          },
+          "isEstimated": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StopBoardingCountItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "alightingTracked",
+          "estimationNote",
+          "isEstimated",
+          "items"
+        ],
+        "type": "object"
+      },
+      "StaffTripUsageResponse": {
+        "properties": {
+          "alightingTracked": {
+            "type": "boolean"
+          },
+          "attributedBoardings": {
+            "type": "integer"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/BasisEnum"
+          },
+          "estimationNote": {
+            "type": "string"
+          },
+          "isEstimated": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BusiestTripUsageItem"
+            },
+            "type": "array"
+          },
+          "totalEntranceBoardings": {
+            "type": "integer"
+          },
+          "unattributedBoardings": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alightingTracked",
+          "attributedBoardings",
+          "basis",
+          "estimationNote",
+          "isEstimated",
+          "items",
+          "totalEntranceBoardings",
+          "unattributedBoardings"
+        ],
+        "type": "object"
+      },
+      "StopBoardingCountItem": {
+        "properties": {
+          "attributedBoardings": {
+            "type": "integer"
+          },
+          "boardings": {
+            "type": "integer"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unattributedBoardings": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attributedBoardings",
+          "boardings",
+          "stopId",
+          "unattributedBoardings"
+        ],
+        "type": "object"
       },
       "TripCapacityResponse": {
         "properties": {
@@ -158,9 +371,18 @@
           "alightingTracked": {
             "type": "boolean"
           },
+          "allocationModes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "asOf": {
             "format": "date-time",
             "type": "string"
+          },
+          "attributionConfidence": {
+            "$ref": "#/components/schemas/AttributionConfidenceEnum"
           },
           "capacity": {
             "nullable": true,
@@ -173,6 +395,9 @@
           "completeness": {
             "$ref": "#/components/schemas/CompletenessEnum"
           },
+          "directAttributionCount": {
+            "type": "integer"
+          },
           "estimatedAvailableCapacity": {
             "nullable": true,
             "type": "integer"
@@ -181,6 +406,10 @@
             "format": "double",
             "nullable": true,
             "type": "number"
+          },
+          "estimationNote": {
+            "readOnly": true,
+            "type": "string"
           },
           "isEstimated": {
             "type": "boolean"
@@ -208,6 +437,9 @@
             "nullable": true,
             "type": "string"
           },
+          "splitAttributionCount": {
+            "type": "integer"
+          },
           "tripId": {
             "format": "uuid",
             "type": "string"
@@ -222,12 +454,16 @@
         },
         "required": [
           "alightingTracked",
+          "allocationModes",
           "asOf",
+          "attributionConfidence",
           "capacity",
           "capacitySource",
           "completeness",
+          "directAttributionCount",
           "estimatedAvailableCapacity",
           "estimatedBoardings",
+          "estimationNote",
           "isEstimated",
           "lineCode",
           "lineId",
@@ -235,6 +471,7 @@
           "publicIdentifier",
           "ruleVersion",
           "serviceDate",
+          "splitAttributionCount",
           "tripId",
           "vehicleTypeCode",
           "version"
@@ -595,6 +832,306 @@
           }
         ],
         "summary": "Configure per-trip capacity override (1..1000) taking precedence over vehicle type default (FR-054, FR-101)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/usage/peaks": {
+      "get": {
+        "operationId": "staff_usage_peaks_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lineId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stopId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPeakUsageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "View peak local operating hours derived from historical boarding observations (FR-052, NFR-033)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/usage/stops": {
+      "get": {
+        "operationId": "staff_usage_stops_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lineId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stopId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffStopUsageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "View boardings per stop and period for staff (FR-052, FR-101)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/usage/trips": {
+      "get": {
+        "operationId": "staff_usage_trips_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lineId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stopId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTripUsageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "View trips ranked by estimated occupancy with capacity and dataset reconciliation (FR-052, FR-101)",
         "tags": [
           "staff"
         ]
