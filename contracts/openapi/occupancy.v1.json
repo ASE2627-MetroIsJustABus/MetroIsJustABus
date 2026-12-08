@@ -313,6 +313,15 @@
         "operationId": "staff_trips_retrieve",
         "parameters": [
           {
+            "in": "query",
+            "name": "serviceDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "trip_id",
             "required": true,
@@ -328,6 +337,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TripOccupancyEstimateResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },

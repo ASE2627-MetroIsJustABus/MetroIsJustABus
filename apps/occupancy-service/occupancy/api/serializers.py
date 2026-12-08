@@ -6,6 +6,10 @@ class TripOccupancyQuerySerializer(serializers.Serializer):  # type: ignore[type
     lineId = serializers.UUIDField(required=False)
 
 
+class TripOccupancyDetailQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    serviceDate = serializers.DateField(required=True)
+
+
 class TripOccupancyEstimateResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     tripId = serializers.UUIDField(source="trip_id")
     lineId = serializers.UUIDField(source="line_id", allow_null=True)

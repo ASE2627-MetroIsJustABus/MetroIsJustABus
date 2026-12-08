@@ -18,7 +18,7 @@ class OperationalStatus(models.TextChoices):
 class TripScheduleProjection(BaseModel):
     """Local read projection of a dated core-backend trip (DES-01, NFR-004, NFR-032)."""
 
-    trip_id = models.UUIDField(unique=True)
+    trip_id = models.UUIDField()
     line_id = models.UUIDField()
     line_code = models.CharField(max_length=64, blank=True, default="")
     route_pattern_id = models.UUIDField(null=True, blank=True)
@@ -41,6 +41,7 @@ class TripScheduleProjection(BaseModel):
     class Meta:
         db_table = "trip_schedule_projections"
         constraints = [
+            models.UniqueConstraint(fields=["trip_id", "service_date"], name="uq_trip_schedule_projections_trip_date"),
             models.CheckConstraint(
                 condition=models.Q(operational_status__in=["ON_TIME", "DELAYED", "CANCELLED", "DIVERTED"]),
                 name="ck_trip_schedule_projections_status",
@@ -99,7 +100,8 @@ class TripCapacity(BaseModel):
         TRIP_OVERRIDE = "TRIP_OVERRIDE"
         VEHICLE_TYPE = "VEHICLE_TYPE"
 
-    trip_id = models.UUIDField(unique=True)
+    trip_id = models.UUIDField()
+    service_date = models.DateField()
     capacity = models.PositiveIntegerField()
     source = models.CharField(max_length=24, choices=Source.choices, default=Source.TRIP_OVERRIDE)
     vehicle_type_code = models.CharField(max_length=64, null=True, blank=True)
@@ -109,6 +111,7 @@ class TripCapacity(BaseModel):
     class Meta:
         db_table = "trip_capacities"
         constraints = [
+            models.UniqueConstraint(fields=["trip_id", "service_date"], name="uq_trip_capacities_trip_date"),
             models.CheckConstraint(
                 condition=models.Q(capacity__gt=0) & models.Q(capacity__lte=MAX_VEHICLE_CAPACITY),
                 name="ck_trip_capacities_range",
@@ -160,6 +163,7 @@ class BoardingAttribution(BaseModel):
 
     observation = models.ForeignKey(BoardingObservation, on_delete=models.PROTECT, related_name="attributions")
     trip_id = models.UUIDField()
+    service_date = models.DateField()
     line_id = models.UUIDField()
     weight = models.DecimalField(max_digits=7, decimal_places=6)
     attributed_boardings = models.DecimalField(max_digits=10, decimal_places=6)
@@ -168,7 +172,10 @@ class BoardingAttribution(BaseModel):
     class Meta:
         db_table = "boarding_attributions"
         constraints = [
-            models.UniqueConstraint(fields=["observation", "trip_id"], name="uq_boarding_attr_obs_trip"),
+            models.UniqueConstraint(
+                fields=["observation", "trip_id", "service_date"],
+                name="uq_boarding_attr_obs_trip",
+            ),
             models.CheckConstraint(
                 condition=models.Q(weight__gt=Decimal("0")) & models.Q(weight__lte=Decimal("1")),
                 name="ck_boarding_attr_weight_range",
@@ -179,7 +186,7 @@ class BoardingAttribution(BaseModel):
             ),
         ]
         indexes = [
-            models.Index(fields=["trip_id"], name="ix_boarding_attr_trip"),
+            models.Index(fields=["trip_id", "service_date"], name="ix_boarding_attr_trip_date"),
         ]
 
 
@@ -192,7 +199,8 @@ class OccupancyEstimate(BaseModel):
         NO_BOARDING_DATA = "NO_BOARDING_DATA"
         STALE = "STALE"
 
-    trip_id = models.UUIDField(unique=True)
+    trip_id = models.UUIDField()
+    service_date = models.DateField()
     capacity = models.PositiveIntegerField(null=True, blank=True)
     capacity_source = models.CharField(max_length=24, null=True, blank=True)
     estimated_boardings = models.DecimalField(
@@ -217,6 +225,7 @@ class OccupancyEstimate(BaseModel):
     class Meta:
         db_table = "occupancy_estimates"
         constraints = [
+            models.UniqueConstraint(fields=["trip_id", "service_date"], name="uq_occupancy_estimates_trip_date"),
             models.CheckConstraint(
                 condition=models.Q(capacity__isnull=True)
                 | (models.Q(capacity__gt=0) & models.Q(capacity__lte=MAX_VEHICLE_CAPACITY)),

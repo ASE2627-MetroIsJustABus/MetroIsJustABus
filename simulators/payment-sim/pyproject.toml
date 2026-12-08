@@ -10,6 +10,7 @@ dependencies = [
   "pydantic-settings>=2.4",
   "structlog>=24.1",
   "gunicorn>=22",
+  "django-prometheus>=2.3",
 ]
 
 [tool.uv]

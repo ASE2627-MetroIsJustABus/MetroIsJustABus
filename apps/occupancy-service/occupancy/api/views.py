@@ -12,13 +12,17 @@ from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
 from occupancy import selectors
-from occupancy.api.serializers import TripOccupancyEstimateResponseSerializer, TripOccupancyQuerySerializer
+from occupancy.api.serializers import (
+    TripOccupancyDetailQuerySerializer,
+    TripOccupancyEstimateResponseSerializer,
+    TripOccupancyQuerySerializer,
+)
 from occupancy.exceptions import TripOccupancyNotFound
 from occupancy.models import OccupancyEstimate
 
 
 class TripOccupancyPagination(LimitCursorPagination):
-    ordering = ("-as_of", "trip_id")
+    ordering = ("-as_of", "trip_id", "service_date")
 
 
 @extend_schema(
@@ -60,15 +64,24 @@ class StaffTripOccupancyDetailView(APIView):
 
     @extend_schema(
         summary="Get trip capacity and boarding-derived occupancy estimate (FR-050, FR-056)",
+        parameters=[TripOccupancyDetailQuerySerializer],
         responses={
             200: TripOccupancyEstimateResponseSerializer,
+            400: ErrorResponseSerializer,
             401: ErrorResponseSerializer,
             403: ErrorResponseSerializer,
             404: ErrorResponseSerializer,
         },
     )
     def get(self, request: Request, trip_id: uuid.UUID) -> Response:
-        snapshot = selectors.get_trip_occupancy_snapshot(trip_id, clock=default_clock)
+        query = TripOccupancyDetailQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = query.validated_data["serviceDate"]
+        snapshot = selectors.get_trip_occupancy_snapshot(
+            trip_id,
+            service_date=service_date,
+            clock=default_clock,
+        )
         if snapshot is None:
             raise TripOccupancyNotFound()
         return Response(TripOccupancyEstimateResponseSerializer(snapshot).data)

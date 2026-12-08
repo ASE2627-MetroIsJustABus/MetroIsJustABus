@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
-from django.db.models import QuerySet
+from django.db.models import Exists, OuterRef, QuerySet
 
 from common.clock import Clock, default_clock
 from occupancy.models import OccupancyEstimate, TripScheduleProjection
@@ -43,7 +43,7 @@ def _to_snapshot(
     now: datetime,
 ) -> TripOccupancySnapshot:
     last_synced_at = projection.last_synced_at if projection is not None else None
-    service_date = projection.service_date if projection is not None else None
+    service_date = projection.service_date if projection is not None else estimate.service_date
     is_stale = projection.is_stale if projection is not None else False
     completeness = resolve_completeness(
         capacity=estimate.capacity,
@@ -82,14 +82,19 @@ def estimate_queryset(
 ) -> QuerySet[OccupancyEstimate]:
     """Return ordered OccupancyEstimate queryset optionally filtered by projection metadata."""
     qs = OccupancyEstimate.objects.all()
-    if service_date is not None or line_id is not None:
-        proj_qs = TripScheduleProjection.objects.all()
-        if service_date is not None:
-            proj_qs = proj_qs.filter(service_date=service_date)
-        if line_id is not None:
-            proj_qs = proj_qs.filter(line_id=line_id)
-        qs = qs.filter(trip_id__in=proj_qs.values_list("trip_id", flat=True))
-    return qs.order_by("-as_of", "trip_id")
+    if service_date is not None:
+        qs = qs.filter(service_date=service_date)
+    if line_id is not None:
+        qs = qs.filter(
+            Exists(
+                TripScheduleProjection.objects.filter(
+                    trip_id=OuterRef("trip_id"),
+                    service_date=OuterRef("service_date"),
+                    line_id=line_id,
+                )
+            )
+        )
+    return qs.order_by("-as_of", "trip_id", "service_date")
 
 
 def serialize_estimates(
@@ -99,19 +104,24 @@ def serialize_estimates(
 ) -> list[TripOccupancySnapshot]:
     """Attach projection metadata and live completeness to a page of OccupancyEstimate rows."""
     now = clock.now()
-    trip_ids = [est.trip_id for est in estimates]
-    projections = {proj.trip_id: proj for proj in TripScheduleProjection.objects.filter(trip_id__in=trip_ids)}
-    return [_to_snapshot(est, projections.get(est.trip_id), now=now) for est in estimates]
+    trip_ids = {est.trip_id for est in estimates}
+    service_dates = {est.service_date for est in estimates}
+    projections = {
+        (proj.trip_id, proj.service_date): proj
+        for proj in TripScheduleProjection.objects.filter(trip_id__in=trip_ids, service_date__in=service_dates)
+    }
+    return [_to_snapshot(est, projections.get((est.trip_id, est.service_date)), now=now) for est in estimates]
 
 
 def get_trip_occupancy_snapshot(
     trip_id: uuid.UUID,
     *,
+    service_date: date,
     clock: Clock = default_clock,
 ) -> TripOccupancySnapshot | None:
     """Return a single trip occupancy snapshot with live staleness check (FR-050)."""
-    estimate = OccupancyEstimate.objects.filter(trip_id=trip_id).first()
+    estimate = OccupancyEstimate.objects.filter(trip_id=trip_id, service_date=service_date).first()
     if estimate is None:
         return None
-    projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
+    projection = TripScheduleProjection.objects.filter(trip_id=trip_id, service_date=service_date).first()
     return _to_snapshot(estimate, projection, now=clock.now())

@@ -104,10 +104,12 @@ def resolve_completeness(
 
 
 def resolve_effective_capacity(
-    trip_id: uuid.UUID, vehicle_type_code: str | None = None
+    trip_id: uuid.UUID,
+    service_date: date,
+    vehicle_type_code: str | None = None,
 ) -> tuple[int | None, str | None]:
     """Resolve stored total capacity using precedence TRIP_OVERRIDE > VEHICLE_TYPE (FR-050, FR-054)."""
-    trip_cap = TripCapacity.objects.filter(trip_id=trip_id).first()
+    trip_cap = TripCapacity.objects.filter(trip_id=trip_id, service_date=service_date).first()
     if trip_cap is not None:
         return trip_cap.capacity, trip_cap.source
     if vehicle_type_code:
@@ -117,15 +119,21 @@ def resolve_effective_capacity(
     return None, None
 
 
-def _lock_or_create_estimate(trip_id: uuid.UUID, *, now: datetime) -> tuple[OccupancyEstimate, bool]:
+def _lock_or_create_estimate(
+    trip_id: uuid.UUID,
+    service_date: date,
+    *,
+    now: datetime,
+) -> tuple[OccupancyEstimate, bool]:
     """Acquire an exclusive row lock on the trip's OccupancyEstimate row before reading inputs (PostgreSQL safe)."""
-    existing = OccupancyEstimate.objects.select_for_update().filter(trip_id=trip_id).first()
+    existing = OccupancyEstimate.objects.select_for_update().filter(trip_id=trip_id, service_date=service_date).first()
     if existing is not None:
         return existing, False
     try:
         with transaction.atomic():
             created = OccupancyEstimate.objects.create(
                 trip_id=trip_id,
+                service_date=service_date,
                 capacity=None,
                 capacity_source=None,
                 estimated_boardings=None,
@@ -139,14 +147,18 @@ def _lock_or_create_estimate(trip_id: uuid.UUID, *, now: datetime) -> tuple[Occu
             )
             return created, True
     except IntegrityError:
-        return OccupancyEstimate.objects.select_for_update().get(trip_id=trip_id), False
+        return OccupancyEstimate.objects.select_for_update().get(trip_id=trip_id, service_date=service_date), False
 
 
 @transaction.atomic
 def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_clock) -> TripScheduleProjection:
     """Upsert local trip/stop projections from core-backend without overwriting newer schedule versions."""
     now = clock.now()
-    existing = TripScheduleProjection.objects.select_for_update().filter(trip_id=data.trip_id).first()
+    existing = (
+        TripScheduleProjection.objects.select_for_update()
+        .filter(trip_id=data.trip_id, service_date=data.service_date)
+        .first()
+    )
     if existing is not None and data.version < existing.version:
         return existing
 
@@ -157,11 +169,11 @@ def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_cl
     )
     projection, _ = TripScheduleProjection.objects.update_or_create(
         trip_id=data.trip_id,
+        service_date=data.service_date,
         defaults={
             "line_id": data.line_id,
             "line_code": data.line_code,
             "route_pattern_id": data.route_pattern_id,
-            "service_date": data.service_date,
             "public_identifier": data.public_identifier,
             "vehicle_type_code": effective_vehicle_type,
             "operational_status": data.operational_status,
@@ -186,36 +198,43 @@ def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_cl
             ]
         )
 
-    recalculate_trip_occupancy_estimate(data.trip_id, clock=clock)
+    recalculate_trip_occupancy_estimate(data.trip_id, data.service_date, clock=clock)
     return projection
 
 
 @transaction.atomic
-def recalculate_trip_occupancy_estimate(trip_id: uuid.UUID, *, clock: Clock = default_clock) -> OccupancyEstimate:
+def recalculate_trip_occupancy_estimate(
+    trip_id: uuid.UUID,
+    service_date: date,
+    *,
+    clock: Clock = default_clock,
+) -> OccupancyEstimate:
     """Lock OccupancyEstimate first, then resolve capacity, freshness, and attributed boardings (FR-050, FR-055)."""
     now = clock.now()
-    estimate, just_created = _lock_or_create_estimate(trip_id, now=now)
+    estimate, just_created = _lock_or_create_estimate(trip_id, service_date, now=now)
 
-    projection = TripScheduleProjection.objects.filter(trip_id=trip_id).first()
+    projection = TripScheduleProjection.objects.filter(trip_id=trip_id, service_date=service_date).first()
     vehicle_type_code = projection.vehicle_type_code if projection is not None else None
     last_synced_at = projection.last_synced_at if projection is not None else None
-    service_date = projection.service_date if projection is not None else None
     is_stale = projection.is_stale if projection is not None else False
 
     today = operating_today(now)
     if (
         not just_created
-        and service_date is not None
         and service_date < today
         and estimate.capacity is not None
-        and not TripCapacity.objects.filter(trip_id=trip_id, source=TripCapacity.Source.TRIP_OVERRIDE).exists()
+        and not TripCapacity.objects.filter(
+            trip_id=trip_id,
+            service_date=service_date,
+            source=TripCapacity.Source.TRIP_OVERRIDE,
+        ).exists()
     ):
         capacity = estimate.capacity
         capacity_source = estimate.capacity_source
     else:
-        capacity, capacity_source = resolve_effective_capacity(trip_id, vehicle_type_code)
+        capacity, capacity_source = resolve_effective_capacity(trip_id, service_date, vehicle_type_code)
 
-    agg = BoardingAttribution.objects.filter(trip_id=trip_id).aggregate(
+    agg = BoardingAttribution.objects.filter(trip_id=trip_id, service_date=service_date).aggregate(
         total=Sum("attributed_boardings"),
         count=Count("id"),
     )
@@ -322,7 +341,7 @@ def ingest_line_schedule_from_core(
             locked.is_stale = False
             locked.last_synced_at = now
             locked.save(update_fields=["operational_status", "is_stale", "last_synced_at", "updated_at"])
-            recalculate_trip_occupancy_estimate(locked.trip_id, clock=clock)
+            recalculate_trip_occupancy_estimate(locked.trip_id, locked.service_date, clock=clock)
 
     return synced
 

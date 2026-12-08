@@ -1,0 +1,56 @@
+# gitleaks configuration (read automatically by the secret-scan CI job).
+# Keep every built-in rule. Each exception below is scoped by path AND by the exact shape of
+# the line or match, so any other value in the same file is still scanned.
+[extend]
+useDefault = true
+
+# Test evidence records SHA-256 digests keyed by source-file path and public request UUIDs
+# under "idempotency_key". A 64-hex or UUID value under any other key is still reported.
+# The optional leading "+" covers commit scans, where gitleaks reads lines from the diff.
+[[allowlists]]
+description = "File-path SHA-256 manifests and idempotency_key UUIDs in test evidence"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
+regexes = [
+  '''^\+?\s*"(?:(?:apps|simulators|packages|contracts|tests)/[^"\r\n]+|\.dockerignore)":\s*"[a-f0-9]{64}",?\s*$''',
+  '''^\+?\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",?\s*$''',
+]
+
+# Recorded test commands look a purchase up by its public idempotency UUID.
+[[allowlists]]
+description = "UUID idempotency lookup in recorded test commands"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
+regexes = ['''^idempotency_key='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''']
+
+# Hostnames containing '-api' plus a port/path are mistaken for API key assignments.
+[[allowlists]]
+description = "Exact internal HTTP endpoint literals in deployed probes"
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''^contracts/deployed/probe\.py$''',
+  '''^docs/testing/(?:[^/]+/)*[^/]+\.json$''',
+]
+regexes = [
+  '''ticketing-api:8000/api/ticketing/v1/purchases''',
+  '''notification-api:8000/api/notifications/v1/inbox''',
+]
+
+# These exact unsigned JWT fixtures contain only role claims and no signature.
+# Config-level exceptions also cover their original introduction in PR history.
+[[allowlists]]
+description = "Exact unsigned role-only JWT fixtures in NFR-055 rejection tests"
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^eyJhbGciOiJub25lIn0\.eyJyb2xlIjoic3RhZmYifQ\.$''',
+  '''^eyJhbGciOiJub25lIn0\.eyJyb2xlIjoicGFzc2VuZ2VyIn0\.$''',
+]
+paths = [
+  '''^apps/core-backend/common/tests/test_nfr055_input_validation\.py$''',
+  '''^apps/notification-service/common/tests/test_nfr055_input_validation\.py$''',
+  '''^apps/ticketing-service/purchases/tests/test_nfr055_input_validation\.py$''',
+]

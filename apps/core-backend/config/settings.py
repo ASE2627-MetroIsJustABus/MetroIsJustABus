@@ -30,9 +30,11 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "common.correlation.CorrelationIdMiddleware",
+    "django_prometheus.middleware.PrometheusAfterMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -53,6 +55,7 @@ DATABASES = {
         "NAME": env.postgres_db,
         "USER": env.postgres_user,
         "PASSWORD": _db_password,
+        "OPTIONS": {"connect_timeout": env.postgres_connect_timeout_seconds},
     }
 }
 
@@ -77,6 +80,12 @@ RABBITMQ_HOST = env.rabbitmq_host
 RABBITMQ_PORT = env.rabbitmq_port
 RABBITMQ_USER = env.rabbitmq_user
 RABBITMQ_PASSWORD = read_secret(env.rabbitmq_password_file, default="") if env.rabbitmq_password_file else ""
+RABBITMQ_SOCKET_TIMEOUT_SECONDS = env.rabbitmq_socket_timeout_seconds
+RABBITMQ_STACK_TIMEOUT_SECONDS = env.rabbitmq_stack_timeout_seconds
+RABBITMQ_CONNECTION_ATTEMPTS = env.rabbitmq_connection_attempts
+RABBITMQ_RETRY_DELAY_SECONDS = env.rabbitmq_retry_delay_seconds
+RABBITMQ_HEARTBEAT_SECONDS = env.rabbitmq_heartbeat_seconds
+RABBITMQ_BLOCKED_CONNECTION_TIMEOUT_SECONDS = env.rabbitmq_blocked_connection_timeout_seconds
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["common.auth.JWTAuthentication"],
@@ -131,3 +140,9 @@ structlog.configure(
     ],
     wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),
 )
+
+# Prometheus metrics (NFR-071). Multiprocess mode when PROMETHEUS_MULTIPROC_DIR is set (gunicorn, 2 workers).
+PROMETHEUS_MULTIPROC_DIR = env.prometheus_multiproc_dir
+if PROMETHEUS_MULTIPROC_DIR:
+    PROMETHEUS_MULTIPROC_DIR.mkdir(parents=True, exist_ok=True)
+PROMETHEUS_EXPORT_MIGRATIONS = False
