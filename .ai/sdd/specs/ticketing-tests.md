@@ -50,7 +50,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-98 | NFR-022 | Partial | Inject an outbox write failure and verify transactional rollback and a single issuance on retry. Add connection-loss and message redelivery cases across components. |
 | MET-102 | NFR-026 | Planned | Once a target and observation window are agreed, measure availability with the agreed health probes and dependency disruptions. |
 | MET-104 | NFR-030 | Planned | Observe the ticket and validation from separate PostgreSQL connections during success, rollback and concurrent use. Verify committed state and its record agree. |
-| MET-109 | NFR-041 | Planned | Measure validation latency under the agreed workload and compare it to the approved metric and threshold. |
+| MET-109 | NFR-041 | Planned | Measure validation latency under the [approved A-10 offered-load profile](../../steering/decisions/A-10-network-size-and-performance-load.md); metric/threshold confirmation is still pending. No performance pass claimed. |
 | MET-156 | A-03 | Decision | Record expected allocations for shared stops, departure boundaries and missing history, then use those cases for FR-051. |
 | MET-157 | A-04 | Decision | Confirm simulator outcomes and scope. Match approval, decline, retry and delayed-response expectations to the executable simulator suite. |
 | MET-158 | A-05 | Decision | Confirm the validator interface and device model. Capture an accepted request and a rejected request through the agreed simulator. |

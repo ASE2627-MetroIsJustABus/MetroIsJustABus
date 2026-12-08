@@ -123,4 +123,4 @@ Common setup: validator `V1` is active and registered at stop `S1`; the clock is
 | OQ-03 | How are validator credentials issued and revoked? The tech stack says "service credentials" but names no issuer | TV-REQ-10 needs a working credential | Partly: PL7 can use a test token signed with the dev key; production issuing stays open |
 | OQ-04 | Who registers validators and binds them to stops (staff UI, seed data, admin command)? | D-03 needs the registry to be filled | No: seed data for PL7 |
 | OQ-05 | Can a ticket be bought for a future start date (not valid yet)? | Would add a `NOT_YET_VALID` reason | No: not supported now |
-| OQ-06 | Is the 1 s target (NFR-041) confirmed? | Performance test threshold | No |
+| OQ-06 | Is the 1 s target (NFR-041) confirmed? | Workload approved in [A-10 decision](../../../steering/decisions/A-10-network-size-and-performance-load.md); latency threshold and peak applicability remain unresolved | No; dataset/load approval is not threshold approval |
