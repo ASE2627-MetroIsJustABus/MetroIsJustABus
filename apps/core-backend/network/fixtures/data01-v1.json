@@ -1,0 +1,716 @@
+[
+  {
+    "model": "network.stop",
+    "pk": "1002e079-4f35-5db0-96fc-7544a3e0423c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-UNI",
+      "name": "DATA-01 UNI",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.stop",
+    "pk": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-CEN",
+      "name": "DATA-01 CEN",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.stop",
+    "pk": "64e1a222-5fe2-5d45-a0f2-d5e63a17a8c7",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-HOS",
+      "name": "DATA-01 HOS",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.stop",
+    "pk": "7bb52536-7e28-5165-8b68-2d98c5407859",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-RIV",
+      "name": "DATA-01 RIV",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.line",
+    "pk": "58b8a86e-fdf0-55a0-b49e-0064eb92f15a",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-A",
+      "name": "DATA-01 line A",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.routepattern",
+    "pk": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "line": "58b8a86e-fdf0-55a0-b49e-0064eb92f15a",
+      "direction_label": "Outbound",
+      "revision": 1,
+      "status": "PUBLISHED"
+    }
+  },
+  {
+    "model": "network.patternstop",
+    "pk": "081c4e24-1a2b-5dfe-bec1-7c47505b40ea",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "stop": "1002e079-4f35-5db0-96fc-7544a3e0423c",
+      "position": 1
+    }
+  },
+  {
+    "model": "network.patternstop",
+    "pk": "6e03160d-d739-5dac-bd8a-b6c513376936",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "stop": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+      "position": 2
+    }
+  },
+  {
+    "model": "network.patternstop",
+    "pk": "6028f591-b5ec-5f7b-9cb3-e48c43103cb2",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "stop": "64e1a222-5fe2-5d45-a0f2-d5e63a17a8c7",
+      "position": 3
+    }
+  },
+  {
+    "model": "schedules.schedule",
+    "pk": "b0996ef6-6934-584b-9686-6cb126f2b6de",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "line": "58b8a86e-fdf0-55a0-b49e-0064eb92f15a",
+      "name": "DATA-01 2026 A",
+      "revision": 1,
+      "status": "PUBLISHED",
+      "valid_from": "2026-03-01",
+      "valid_to": "2026-12-31",
+      "published_at": "2026-03-16T08:00:00Z",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "d9b21e23-d371-5829-8bf4-05d358279e4c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "b0996ef6-6934-584b-9686-6cb126f2b6de",
+      "code": "WEEKLY",
+      "name": "DATA-01 WEEKLY",
+      "condition_type": "WEEKLY",
+      "status": "ACTIVE",
+      "weekdays": [
+        0,
+        1,
+        2
+      ],
+      "holiday_dates": [],
+      "start_date": null,
+      "end_date": null,
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "956cb3b8-621b-58d1-8fb9-518d964b789d",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "d9b21e23-d371-5829-8bf4-05d358279e4c",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "public_identifier": "D01-A-WEEKLY",
+      "start_time": "08:10:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "bb3e2899-50bd-5673-aa72-a809798a5e8c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "956cb3b8-621b-58d1-8fb9-518d964b789d",
+      "pattern_stop": "081c4e24-1a2b-5dfe-bec1-7c47505b40ea",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "2dde3810-4625-51cb-8102-a7f9aea19861",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "956cb3b8-621b-58d1-8fb9-518d964b789d",
+      "pattern_stop": "6e03160d-d739-5dac-bd8a-b6c513376936",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "7d7240a7-9d00-595d-b4af-cbef8adfa215",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "956cb3b8-621b-58d1-8fb9-518d964b789d",
+      "pattern_stop": "6028f591-b5ec-5f7b-9cb3-e48c43103cb2",
+      "arrival_offset_minutes": 10,
+      "departure_offset_minutes": 10
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "08d7c740-0625-5431-aca4-ddc0d33b75b0",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "b0996ef6-6934-584b-9686-6cb126f2b6de",
+      "code": "HOLIDAY",
+      "name": "DATA-01 HOLIDAY",
+      "condition_type": "HOLIDAY",
+      "status": "ACTIVE",
+      "weekdays": [],
+      "holiday_dates": [
+        "2026-03-19"
+      ],
+      "start_date": null,
+      "end_date": null,
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "3bae82dd-7557-5fa9-aab9-d8c056c8ba43",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "08d7c740-0625-5431-aca4-ddc0d33b75b0",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "public_identifier": "D01-A-HOLIDAY",
+      "start_time": "08:10:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "b4a55b7f-c27e-51a1-89ce-37d6bd12170a",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "3bae82dd-7557-5fa9-aab9-d8c056c8ba43",
+      "pattern_stop": "081c4e24-1a2b-5dfe-bec1-7c47505b40ea",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "35c7e884-6e0d-5cc3-9bfc-a76337ee14fd",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "3bae82dd-7557-5fa9-aab9-d8c056c8ba43",
+      "pattern_stop": "6e03160d-d739-5dac-bd8a-b6c513376936",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "0744f9e0-1602-59d4-ae93-bdf7244fe62b",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "3bae82dd-7557-5fa9-aab9-d8c056c8ba43",
+      "pattern_stop": "6028f591-b5ec-5f7b-9cb3-e48c43103cb2",
+      "arrival_offset_minutes": 10,
+      "departure_offset_minutes": 10
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "3aca2996-4a2e-5fcc-a57c-18ee7c5fcdad",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "b0996ef6-6934-584b-9686-6cb126f2b6de",
+      "code": "SPECIAL_DATE",
+      "name": "DATA-01 SPECIAL_DATE",
+      "condition_type": "SPECIAL_DATE",
+      "status": "ACTIVE",
+      "weekdays": [],
+      "holiday_dates": [],
+      "start_date": "2026-03-20",
+      "end_date": "2026-03-20",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "5155e253-f9db-589e-9e51-89559c113da7",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "3aca2996-4a2e-5fcc-a57c-18ee7c5fcdad",
+      "pattern": "0b3e5179-eed3-58c9-b185-ff6d783843cb",
+      "public_identifier": "D01-A-SPECIAL_DATE",
+      "start_time": "08:10:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "300b682c-f727-58fb-97b0-91e802e764db",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "5155e253-f9db-589e-9e51-89559c113da7",
+      "pattern_stop": "081c4e24-1a2b-5dfe-bec1-7c47505b40ea",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "1c6206d2-77b7-5a98-a557-9326265ff702",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "5155e253-f9db-589e-9e51-89559c113da7",
+      "pattern_stop": "6e03160d-d739-5dac-bd8a-b6c513376936",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "3417599b-72d8-545d-9feb-4a63dcc6b0ce",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "5155e253-f9db-589e-9e51-89559c113da7",
+      "pattern_stop": "6028f591-b5ec-5f7b-9cb3-e48c43103cb2",
+      "arrival_offset_minutes": 10,
+      "departure_offset_minutes": 10
+    }
+  },
+  {
+    "model": "network.line",
+    "pk": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-B",
+      "name": "DATA-01 line B",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "network.routepattern",
+    "pk": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "line": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+      "direction_label": "Outbound",
+      "revision": 1,
+      "status": "PUBLISHED"
+    }
+  },
+  {
+    "model": "network.patternstop",
+    "pk": "07267e3a-1496-5f83-bfa7-32220857c187",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "pattern": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+      "stop": "7bb52536-7e28-5165-8b68-2d98c5407859",
+      "position": 1
+    }
+  },
+  {
+    "model": "network.patternstop",
+    "pk": "b7dd3867-863a-5735-af6c-5c63341c6a98",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "pattern": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+      "stop": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+      "position": 2
+    }
+  },
+  {
+    "model": "schedules.schedule",
+    "pk": "3c613d74-a4ca-5994-acf6-0afac77beb12",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "line": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+      "name": "DATA-01 2026 B",
+      "revision": 1,
+      "status": "PUBLISHED",
+      "valid_from": "2026-03-01",
+      "valid_to": "2026-12-31",
+      "published_at": "2026-03-16T08:00:00Z",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "ad84fbb7-d1d4-5a26-b0a7-2dc1bae9a0f5",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "3c613d74-a4ca-5994-acf6-0afac77beb12",
+      "code": "WEEKLY",
+      "name": "DATA-01 WEEKLY",
+      "condition_type": "WEEKLY",
+      "status": "ACTIVE",
+      "weekdays": [
+        0,
+        1,
+        2
+      ],
+      "holiday_dates": [],
+      "start_date": null,
+      "end_date": null,
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "d6d34cda-05b8-595f-b944-e46a21b05f2d",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "ad84fbb7-d1d4-5a26-b0a7-2dc1bae9a0f5",
+      "pattern": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+      "public_identifier": "D01-B-WEEKLY",
+      "start_time": "08:15:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "1f622c1a-21f1-5391-946e-bd6db171869e",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "d6d34cda-05b8-595f-b944-e46a21b05f2d",
+      "pattern_stop": "07267e3a-1496-5f83-bfa7-32220857c187",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "9f720818-9330-56f5-9658-6cff7af6fa8d",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "d6d34cda-05b8-595f-b944-e46a21b05f2d",
+      "pattern_stop": "b7dd3867-863a-5735-af6c-5c63341c6a98",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "8d26f274-aeb5-5e6c-a3fc-e25bbd3d2b3c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "3c613d74-a4ca-5994-acf6-0afac77beb12",
+      "code": "HOLIDAY",
+      "name": "DATA-01 HOLIDAY",
+      "condition_type": "HOLIDAY",
+      "status": "ACTIVE",
+      "weekdays": [],
+      "holiday_dates": [
+        "2026-03-19"
+      ],
+      "start_date": null,
+      "end_date": null,
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "f6b5d429-6acc-5bca-b9a1-ad13f72da1b2",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "8d26f274-aeb5-5e6c-a3fc-e25bbd3d2b3c",
+      "pattern": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+      "public_identifier": "D01-B-HOLIDAY",
+      "start_time": "08:15:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "4f3a20a0-16fa-51cb-82f8-b27129734f79",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "f6b5d429-6acc-5bca-b9a1-ad13f72da1b2",
+      "pattern_stop": "07267e3a-1496-5f83-bfa7-32220857c187",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "96e8bfb5-ce45-506b-8e9e-54cc797f5203",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "f6b5d429-6acc-5bca-b9a1-ad13f72da1b2",
+      "pattern_stop": "b7dd3867-863a-5735-af6c-5c63341c6a98",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.schedulevariant",
+    "pk": "aedc4ec9-3a95-57ac-9b7e-6ca6b999ddad",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "schedule": "3c613d74-a4ca-5994-acf6-0afac77beb12",
+      "code": "SPECIAL_DATE",
+      "name": "DATA-01 SPECIAL_DATE",
+      "condition_type": "SPECIAL_DATE",
+      "status": "ACTIVE",
+      "weekdays": [],
+      "holiday_dates": [],
+      "start_date": "2026-03-20",
+      "end_date": "2026-03-20",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.scheduledtrip",
+    "pk": "59960910-6b57-5d7b-8010-b2285d79568b",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "variant": "aedc4ec9-3a95-57ac-9b7e-6ca6b999ddad",
+      "pattern": "9e249c29-b8e0-5815-9c13-3a407881aeab",
+      "public_identifier": "D01-B-SPECIAL_DATE",
+      "start_time": "08:15:00",
+      "status": "ACTIVE",
+      "version": 1
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "9beb33dd-3951-52b9-a3be-9ca55fc71880",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "59960910-6b57-5d7b-8010-b2285d79568b",
+      "pattern_stop": "07267e3a-1496-5f83-bfa7-32220857c187",
+      "arrival_offset_minutes": 0,
+      "departure_offset_minutes": 0
+    }
+  },
+  {
+    "model": "schedules.stoptime",
+    "pk": "f15e5ac2-b081-5e26-abf8-08a641c11ca4",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "scheduled_trip": "59960910-6b57-5d7b-8010-b2285d79568b",
+      "pattern_stop": "b7dd3867-863a-5735-af6c-5c63341c6a98",
+      "arrival_offset_minutes": 5,
+      "departure_offset_minutes": 5
+    }
+  },
+  {
+    "model": "schedules.holiday",
+    "pk": "395914ff-98c4-5863-8190-7228420d68a2",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "service_date": "2026-03-19",
+      "name": "DATA-01 holiday",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "email": "data01-passenger@example.invalid",
+      "password_hash": "$runtime_password",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "accounts.accountprofile",
+    "pk": "66795508-e7ee-5edf-a027-f05cf4b1a423",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "user": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "full_name": "DATA-01 passenger",
+      "contact_email": "data01-passenger@example.invalid",
+      "phone": ""
+    }
+  },
+  {
+    "model": "accounts.roleassignment",
+    "pk": "2e00f953-4183-5e83-be48-f61146546a9a",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "user": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "role": "passenger",
+      "active": true,
+      "assigned_at": "2026-03-16T08:00:00Z",
+      "revoked_at": null
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "email": "data01-staff@example.invalid",
+      "password_hash": "$runtime_password",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "accounts.accountprofile",
+    "pk": "598ab8cf-0c87-56d0-9f99-65639b6a708c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "user": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+      "full_name": "DATA-01 staff",
+      "contact_email": "data01-staff@example.invalid",
+      "phone": ""
+    }
+  },
+  {
+    "model": "accounts.roleassignment",
+    "pk": "8367ee50-4a46-5fa7-b445-a7523ad5ffb9",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "user": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+      "role": "staff",
+      "active": true,
+      "assigned_at": "2026-03-16T08:00:00Z",
+      "revoked_at": null
+    }
+  },
+  {
+    "model": "disruptions.disruption",
+    "pk": "b1e562c2-ccea-5ec3-aebc-3c6e35bc26bc",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "disruption_type": "OTHER",
+      "title": "DATA-01 ACTIVE",
+      "description": "Synthetic baseline, not a notification result",
+      "delay_minutes": null,
+      "status": "ACTIVE",
+      "effective_from": "2026-03-16T07:00:00Z",
+      "effective_to": "2026-03-16T09:00:00Z",
+      "source": "STAFF",
+      "version": 1,
+      "author_id": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+      "closed_at": null
+    }
+  },
+  {
+    "model": "disruptions.disruptionscope",
+    "pk": "197ec970-aca1-5811-9e42-335d24a37eb8",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "disruption": "b1e562c2-ccea-5ec3-aebc-3c6e35bc26bc",
+      "target_type": "LINE",
+      "line": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+      "stop": null,
+      "trip_id": null
+    }
+  },
+  {
+    "model": "disruptions.disruption",
+    "pk": "ba9034f6-9f5f-5cc7-a66a-fe7a9a4f67b3",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "disruption_type": "OTHER",
+      "title": "DATA-01 PLANNED",
+      "description": "Synthetic baseline, not a notification result",
+      "delay_minutes": null,
+      "status": "PLANNED",
+      "effective_from": "2026-03-20T08:00:00Z",
+      "effective_to": "2026-03-20T10:00:00Z",
+      "source": "STAFF",
+      "version": 1,
+      "author_id": "b34e0765-48ff-594a-b88c-a8bbcd6ba9a5",
+      "closed_at": null
+    }
+  },
+  {
+    "model": "disruptions.disruptionscope",
+    "pk": "590cb5e3-b663-5a3e-a863-c8c09693c7cf",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "disruption": "ba9034f6-9f5f-5cc7-a66a-fe7a9a4f67b3",
+      "target_type": "LINE",
+      "line": "d9d05d1d-1598-560d-822e-d75f5d75a723",
+      "stop": null,
+      "trip_id": null
+    }
+  }
+]

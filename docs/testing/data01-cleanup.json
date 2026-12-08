@@ -1,0 +1,60 @@
+{
+  "result": "passed",
+  "resource_audit": {
+    "data01-4c87b7a25602": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-533a7fa322f7": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-67a411aedf75": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-73e90c2d37a3": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-8d313adb97e8": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-b7e72d847eca": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-c83222bb42d3": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-e8333207215d": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-f282c34437bf": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "data01-fa352fd83df6": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "met116-500de75bc539": {
+      "container": [],
+      "network": [],
+      "volume": []
+    }
+  }
+}

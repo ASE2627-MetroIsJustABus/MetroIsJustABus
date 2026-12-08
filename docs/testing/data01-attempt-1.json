@@ -1,0 +1,11 @@
+{
+  "task": "MET-172",
+  "dataset": "data01-v1",
+  "result": "failed",
+  "environments": [],
+  "error": "Docker cleanup failed; inspect this task's Compose project",
+  "cleanup_failures": [
+    "RuntimeError",
+    "RuntimeError"
+  ]
+}

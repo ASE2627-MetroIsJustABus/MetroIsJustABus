@@ -1,0 +1,109 @@
+[
+  {
+    "model": "subscriptions.subscription",
+    "pk": "f71064e6-f44f-5a15-ac3e-964a5e2bf765",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "entity_type": "LINE",
+      "entity_id": "58b8a86e-fdf0-55a0-b49e-0064eb92f15a",
+      "active": true,
+      "cancelled_at": null
+    }
+  },
+  {
+    "model": "subscriptions.subscription",
+    "pk": "5d5892ae-ddf4-502a-a287-4abdfb1cf796",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "entity_type": "STOP",
+      "entity_id": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+      "active": true,
+      "cancelled_at": null
+    }
+  },
+  {
+    "model": "subscriptions.subscription",
+    "pk": "dbd56e34-b043-5b10-869a-b883f3a6c03c",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "entity_type": "TRIP",
+      "entity_id": "956cb3b8-621b-58d1-8fb9-518d964b789d",
+      "active": true,
+      "cancelled_at": null
+    }
+  },
+  {
+    "model": "preferences.notificationpreference",
+    "pk": "80629b00-0de5-59ca-a046-8c24deec0213",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "channel": "IN_APP",
+      "enabled": true,
+      "enabled_change_types": [
+        "DISRUPTION",
+        "DELAY",
+        "SCHEDULE_CHANGE"
+      ]
+    }
+  },
+  {
+    "model": "preferences.preferencehistory",
+    "pk": "97edcc0e-5eac-5364-87b0-e73209869a58",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "channel": "IN_APP",
+      "enabled": true,
+      "enabled_change_types": [
+        "DISRUPTION",
+        "DELAY",
+        "SCHEDULE_CHANGE"
+      ],
+      "valid_from": "2026-03-01T00:00:00Z",
+      "valid_to": null
+    }
+  },
+  {
+    "model": "preferences.notificationpreference",
+    "pk": "342c6e23-4714-56ae-aa48-35b0a3ded4de",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "channel": "EMAIL",
+      "enabled": false,
+      "enabled_change_types": [
+        "DISRUPTION",
+        "DELAY",
+        "SCHEDULE_CHANGE"
+      ]
+    }
+  },
+  {
+    "model": "preferences.preferencehistory",
+    "pk": "e0529b59-4aba-5ea5-ba63-4e9e09e5de0a",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "passenger_id": "08c9596c-30ee-522f-bf68-146d21fd9fdd",
+      "channel": "EMAIL",
+      "enabled": false,
+      "enabled_change_types": [
+        "DISRUPTION",
+        "DELAY",
+        "SCHEDULE_CHANGE"
+      ],
+      "valid_from": "2026-03-01T00:00:00Z",
+      "valid_to": null
+    }
+  }
+]

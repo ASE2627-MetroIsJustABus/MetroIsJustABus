@@ -1,0 +1,64 @@
+[
+  {
+    "model": "ticket_types.tickettype",
+    "pk": "0bf39627-012d-5679-8321-7d71183690f7",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-SINGLE",
+      "name": "Single journey",
+      "description": "DATA-01 synthetic entitlement",
+      "price_cents": 150,
+      "currency": "EUR",
+      "terms": {
+        "journeys": 1
+      },
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "ticket_types.tickettype",
+    "pk": "64c0a80c-a7a1-544a-938d-0968fe24614d",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-TEN",
+      "name": "Ten journeys",
+      "description": "DATA-01 synthetic entitlement",
+      "price_cents": 1200,
+      "currency": "EUR",
+      "terms": {
+        "journeys": 10
+      },
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "ticket_types.tickettype",
+    "pk": "aae8c20e-0d1e-5aae-990c-40a4cff9c151",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-HOUR",
+      "name": "60-minute pass",
+      "description": "DATA-01 synthetic entitlement",
+      "price_cents": 300,
+      "currency": "EUR",
+      "terms": {
+        "period_minutes": 60
+      },
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "model": "tickets.validator",
+    "pk": "00a0fb15-b057-5c01-9b81-7e4f3ab31158",
+    "fields": {
+      "created_at": "2026-03-16T08:00:00Z",
+      "updated_at": "2026-03-16T08:00:00Z",
+      "code": "D01-CEN-VALIDATOR",
+      "stop_id": "d66587fd-39a2-57bb-a674-642b6f5dc344",
+      "status": "ACTIVE"
+    }
+  }
+]
