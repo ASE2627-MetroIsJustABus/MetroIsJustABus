@@ -222,7 +222,7 @@ changes. A-06 and A-09 gate final channel and retention fields.
 | BoardingAttribution | id, observation_id, trip occurrence UUID, rule version, estimated contribution | Proposed only; cardinality/weights and conservation rule await A-03 |
 | TripCapacity | id, trip occurrence UUID or approved template reference, capacity, effective period/version | Positive capacity; one authoritative applicable value per trip; default source requires review |
 | OccupancyEstimate | id, trip occurrence UUID, as_of, rule/data version, estimated value, completeness/staleness | Derived and explicitly labelled estimate; no alighting data means no measured onboard occupancy |
-| HistoricalCrowding | id, approved grouping keys, window, rule version, coarse level, computed_at | Derived aggregate; public visibility/levels await A-11 and A-03 |
+| HistoricalCrowding | id, approved grouping keys, window, rule version, coarse level, computed_at | Derived aggregate; [ADR A-11](../../../steering/decisions/A-11-public-expected-crowding.md) approves coarse shared public visibility only. Class mapping, historical reliability rules and A-03 provenance remain prerequisites |
 
 One observation may contribute to several candidate trips under a future
 approved attribution rule. Do not infer a one-to-one observation/trip relation
