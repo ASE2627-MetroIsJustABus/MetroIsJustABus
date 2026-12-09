@@ -14,6 +14,7 @@ required_jobs:
   - quality-gate-selftest
   - pipeline-guards
   - containerisation
+  - architecture
   # Contracts and system-level checks on disposable stacks (NFR-006, NFR-083, NFR-092)
   - contracts
   - deployed-contracts-architecture
@@ -30,9 +31,10 @@ required_jobs:
   - test-core
   - test-notification
   - test-occupancy
-  # Versioned images and combined artefact manifest (NFR-091)
+  # Versioned images, combined artefact manifest, and full-system pipeline gate (NFR-090, NFR-091)
   - build-images
   - artefact-manifest
+  - pipeline-gate
   # Automatic dev deployment, its verification, and dev VM integration/system tests (NFR-093, NFR-095)
   - deploy-dev
   - verify-dev

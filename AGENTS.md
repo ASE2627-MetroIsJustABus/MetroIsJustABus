@@ -23,7 +23,7 @@ spec -> tests -> code -> review.
 ## Commands (taken from `.github/workflows/ci.yml`)
 Before handing work over, run the CI gates locally: `bash scripts/ci-check.sh` (add `--all` for every component).
 It runs ruff, the NFR-084 static-analysis gate self-test (`tests/quality`), the contracts job, the fast `deployed-contracts` pytest guards (`contracts/deployed/tests`,
-`tests/system/tests/test_data01_safety.py`, `tests/system/tests/test_nfr095_environment_separation.py`), the containerisation guards (`tests/deployment`, NFR-096), the pipeline guards and promotion gate tests (`tests/pipeline`, NFR-091, NFR-093), commit trailers, gitleaks, the security job (bandit, Trivy),
+`tests/system/tests/test_data01_safety.py`, `tests/system/tests/test_nfr095_environment_separation.py`), the containerisation guards (`tests/deployment`, NFR-096), the pipeline guards and promotion gate tests (`tests/pipeline`, NFR-091, NFR-093), the architecture and pipeline guards (`tests/architecture`, also the CI job `architecture`), commit trailers, gitleaks, the security job (bandit, Trivy),
 `makemigrations --check` and the tests of each changed component in a clean environment (`ticketing-service` on a
 throw-away PostgreSQL 17 container and `occupancy-service` on throw-away PostgreSQL 17 and RabbitMQ 4 containers,
 like CI). All gates must pass. It does not run the full-stack Docker Compose system checks in `deployed-contracts`

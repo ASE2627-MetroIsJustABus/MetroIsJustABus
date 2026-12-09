@@ -277,7 +277,12 @@ def test_pipeline_gate_tests_run_before_images_are_built() -> None:
 def test_no_job_of_the_gate_chain_bypasses_a_failure() -> None:
     for job_id in gate.load_policy(POLICY).required_jobs:
         job = ci_jobs()[job_id]
-        assert "always()" not in str(job.get("if", "")), job_id
+        if job_id == "pipeline-gate":
+            # pipeline-gate uses if: always() so it runs and fails via pipeline_gate.py when any need fails.
+            steps_text = yaml.safe_dump(job.get("steps", []))
+            assert "scripts/ci/pipeline_gate.py" in steps_text and "toJSON(needs)" in steps_text
+        else:
+            assert "always()" not in str(job.get("if", "")), job_id
         assert not job.get("continue-on-error"), job_id
         for step in job.get("steps", []):
             if step.get("continue-on-error"):

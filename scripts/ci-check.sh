@@ -6,9 +6,11 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, containerisation guards, pipeline guards (NFR-091, NFR-093), commit trailers, gitleaks, security (bandit + Trivy),
-# makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
-# missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
+# Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, containerisation guards,
+# pipeline guards (NFR-091, NFR-093), architecture guards (NFR-004, NFR-032, NFR-090), commit trailers, gitleaks,
+# security (bandit + Trivy), makemigrations --check (ticketing, occupancy) and the pytest command of each changed
+# component. A gate whose tool is missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is
+# given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
 # so nothing leaks between components. ticketing-service runs on a throw-away postgres:17 container and
 # occupancy-service runs on throw-away postgres:17 and rabbitmq:4 containers, like CI. Secrets are dummy values,
@@ -134,6 +136,10 @@ fi
 
 gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
   python -m pytest tests/pipeline -q
+
+# Fast (plain pytest over repository files), so it always runs: boundaries, ownership and pipeline coverage.
+gate "architecture: NFR-004, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
+  --with pyyaml python -m pytest tests/architecture -q
 
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi

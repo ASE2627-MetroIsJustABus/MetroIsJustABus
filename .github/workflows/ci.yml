@@ -235,6 +235,22 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with pyyaml
           python -m pytest tests/pipeline -q
 
+  architecture:
+    name: Architecture and pipeline guards (NFR-004, NFR-032, NFR-090)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Plain pytest over the repository files: component boundaries, data ownership, and that this workflow
+      # tests every component, builds every deployed image and blocks deployment on any failure.
+      - name: Run pytest
+        run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -734,6 +750,7 @@ jobs:
       - deployed-contracts
       - containerisation
       - pipeline-guards
+      - architecture
       - secret-scan
       - security
       - quality-gate-selftest
@@ -855,10 +872,52 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  # NFR-090: one check for the whole pipeline. It reports every job's result and fails if any job failed, was
+  # cancelled or was skipped (except commit-trailers outside pull requests). Make this the required status check.
+  pipeline-gate:
+    name: Full-system pipeline gate (NFR-090)
+    if: always()
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts
+      - containerisation
+      - pipeline-guards
+      - architecture
+      - secret-scan
+      - commit-trailers
+      - security
+      - quality-gate-selftest
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
+      - build-images
+      - artefact-manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/ci/pipeline_gate.py
+
   deploy-dev:
     name: Deploy to dev
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-images, artefact-manifest]
+    needs: [build-images, artefact-manifest, pipeline-gate]
     runs-on: [self-hosted, dev]
     # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
     # promote-prod.yml.
