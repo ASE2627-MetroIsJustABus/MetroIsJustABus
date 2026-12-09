@@ -70,10 +70,10 @@ jobs:
         # AsyncAPI validation downloads a pinned official meta-schema over HTTPS.
         # These checks need no broker, database, credentials or self-hosted runner.
 
-  deployed-contracts:
-    name: Deployed interface contracts (NFR-083)
+  deployed-contracts-architecture:
+    name: Deployed interface contracts — architecture (NFR-083)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,22 +85,80 @@ jobs:
         run: >-
           uv run --no-project --python 3.13 --with pytest --with 'jsonschema[format]>=4.23,<5'
           python -m pytest contracts/deployed/tests -o pythonpath=. -o 'markers=req: Requirement traceability' -q
-      - name: Verify real interfaces and incompatible candidates
-        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
       - name: Check disposable DATA-01 reset guards
         run: >-
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Verify real interfaces and incompatible candidates
+        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-architecture
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts-data01:
+    name: Deployed interface contracts — DATA-01
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nfr083-deployed-contracts
+          name: nfr083-data01
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
+
+  deployed-contracts-duplicates:
+    name: Deployed interface contracts — duplicates (NFR-022)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify post-effect duplicate prevention (NFR-022)
+        run: uv run tests/system/run_duplicate_effects.py --evidence "$RUNNER_TEMP/nfr083/met98.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-duplicates
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts:
+    name: Deployed interface contracts (NFR-083)
+    needs: [deployed-contracts-architecture, deployed-contracts-data01, deployed-contracts-duplicates]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all deployed contract checks succeeded
+        env:
+          ARCH_RESULT: ${{ needs.deployed-contracts-architecture.result }}
+          DATA01_RESULT: ${{ needs.deployed-contracts-data01.result }}
+          DUPLICATES_RESULT: ${{ needs.deployed-contracts-duplicates.result }}
+        run: |
+          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ]; then
+            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT"
+            exit 1
+          fi
 
   containerisation:
     name: Containerised environment (NFR-096)
@@ -128,7 +186,6 @@ jobs:
           name: nfr096-containerised-environment
           path: ${{ runner.temp }}/nfr096/
           if-no-files-found: warn
-
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -438,6 +495,32 @@ jobs:
     name: Tests (notification-service)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U notifications"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: notification_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports:
+          - 127.0.0.1:5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -448,6 +531,25 @@ jobs:
       - name: Run pytest
         working-directory: apps/notification-service
         run: uv run --group dev pytest -m "not integration and not system"
+
+      - name: Create task-only message test configuration
+        run: |
+          printf '%s' 'ci-only-password' > "$RUNNER_TEMP/met93-password"
+      - name: Verify message ordering on PostgreSQL and RabbitMQ (NFR-014)
+        working-directory: apps/notification-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: '5432'
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USER: notification_ci
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py
 
   test-occupancy:
     name: Tests (occupancy-service)
@@ -472,7 +574,7 @@ jobs:
         ports:
           - 5672:5672
         options: >-
-          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -545,7 +647,7 @@ jobs:
           # NFR-096: every component has an image (tests/deployment/test_nfr096_containerisation.py).
           - { name: validator-sim, dockerfile: simulators/validator-sim/Dockerfile }
           - { name: disruption-sim, dockerfile: simulators/disruption-sim/Dockerfile }
-          - { name: web, dockerfile: apps/web/Dockerfile, target: runner }
+          - { name: web, dockerfile: apps/web/Dockerfile, target: runner } # passenger web (nginx), MET-147
     steps:
       - uses: actions/checkout@v4
         with:
@@ -565,7 +667,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          target: ${{ matrix.target }}
+          target: ${{ matrix.target }} # empty (final stage) except for web
           push: ${{ github.event_name == 'push' }}
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
 
@@ -594,12 +696,18 @@ jobs:
           TAG: ${{ github.sha }}
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
-          for svc in core-backend notification-service ticketing-service payment-sim; do
+          for svc in core-backend notification-service ticketing-service payment-sim occupancy-service web; do
             docker pull "ghcr.io/${REPO}/${svc}:${TAG}"
           done
       # Migrations run as a pipeline step before deployment, never at start-up (conventions.md, NFR-088).
       # A one-off Swarm job, because only Swarm tasks can mount the external Swarm secrets.
       # If it fails, the stack is not deployed and the running services stay as they are.
+      - name: Check dev environment before deploy (secret names, settings, images; no values printed)
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          bash scripts/deploy/check-dev-environment.sh pre
       - name: Run ticketing-service migrations (new image, before the update)
         env:
           TAG: ${{ github.sha }}
@@ -611,12 +719,16 @@ jobs:
             echo "::error::Stack not deployed yet (network metro_default or service metro_ticketing-db is missing); deploy once manually, see the header of deploy/stack/dev.yml."
             exit 1
           fi
+          # MET-147: ticketing-db is only on metro_ticketing-data. Until the first deploy of that stack version the
+          # network does not exist and ticketing-db is still on metro_default.
+          db_network=metro_ticketing-data
+          docker network inspect "$db_network" >/dev/null 2>&1 || db_network=metro_default
           job="ticketing-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           trap 'docker service rm "$job" >/dev/null 2>&1 || true' EXIT
           # Keep these env vars and secrets in sync with ticketing-service in deploy/stack/dev.yml.
           docker service create --detach --quiet --name "$job" \
             --mode replicated-job --restart-condition none --no-resolve-image \
-            --network metro_default \
+            --network "$db_network" \
             --secret ticketing_secret_key --secret ticketing_db_password \
             --secret core_jwt_public_key --secret payment_sim_service_token \
             --env SECRET_KEY_FILE=/run/secrets/ticketing_secret_key \
@@ -655,6 +767,8 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+      - name: Check dev environment after deploy (replicas and health)
+        run: bash scripts/deploy/check-dev-environment.sh post
       - name: Prune old Docker images and cache
         if: always()
         run: |

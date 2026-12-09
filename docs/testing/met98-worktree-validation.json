@@ -1,0 +1,155 @@
+{
+  "task": "MET-98",
+  "requirement": "NFR-022",
+  "result": "passed",
+  "project": "data01-a800caa34bc0",
+  "http_scenarios": {
+    "purchase": {
+      "lost_upstream_status": 201,
+      "caller": "RemoteProtocolError",
+      "replay_status": 201,
+      "replayed_body_equal": true,
+      "conflict_status": 409,
+      "new_purchase_status": 201,
+      "control_purchase_id": "9ba85192-36f5-4ef6-ad09-63255157505c",
+      "purchase_id": "8b07a78c-a98a-4d87-b47d-e1d9577ab9dd",
+      "status": "COMPLETED",
+      "tickets": [
+        "b9558652-f1f7-460f-8b20-e35ddfc00399"
+      ],
+      "events": [
+        "40e602be-0fa8-5542-a9d5-7ae67c8a7c34"
+      ]
+    },
+    "validation": {
+      "caller": "RemoteProtocolError",
+      "upstream_status": 200,
+      "replayed_body_equal": true,
+      "conflict_status": 409,
+      "attempts": [
+        "170f27b5-6a0b-41d0-a75a-6745e2c15584"
+      ],
+      "remaining": 9,
+      "version": 2,
+      "changes": 2,
+      "outbox": 2
+    },
+    "payment_response_loss": {
+      "upstream_status": 200,
+      "pending_status": 202,
+      "pending_replay": 202,
+      "terminal_replay": 201,
+      "payment_id": "40728be2-efb9-45f8-bb3e-942debd6a2da",
+      "request_count_before_reconciliation": 1,
+      "request_count_after_reconciliation": 2,
+      "purchase_id": "476de767-eebb-4308-b8f7-715d2ac5f611",
+      "status": "COMPLETED",
+      "tickets": [
+        "baf057ce-83ed-4b99-8d66-87c9f769c29b"
+      ],
+      "events": [
+        "285b07bf-06fd-56f9-b69b-79d3695cd03b"
+      ]
+    }
+  },
+  "publisher_uncertainty": {
+    "event_id": "40e602be-0fa8-5542-a9d5-7ae67c8a7c34",
+    "broker_confirmed_before_local_loss": true,
+    "status_after_loss": "PENDING",
+    "status_after_retry": "PUBLISHED"
+  },
+  "notification": {
+    "post_commit_pre_ack": {
+      "processed": 1,
+      "records": 1,
+      "inbox": 1,
+      "channels": [
+        "IN_APP"
+      ],
+      "attempts": [
+        1
+      ]
+    },
+    "ack_connection_closed": true,
+    "recovery": [
+      {
+        "event_id": "40e602be-0fa8-5542-a9d5-7ae67c8a7c34",
+        "redelivered": true,
+        "status": "already_processed"
+      },
+      {
+        "event_id": "40e602be-0fa8-5542-a9d5-7ae67c8a7c34",
+        "redelivered": false,
+        "status": "already_processed"
+      },
+      {
+        "event_id": "0b587684-5fdc-569d-976c-e22c20ce082d",
+        "redelivered": false,
+        "status": "processed"
+      },
+      {
+        "event_id": "285b07bf-06fd-56f9-b69b-79d3695cd03b",
+        "redelivered": false,
+        "status": "processed"
+      }
+    ],
+    "distinct_events": 3,
+    "notification_records": 3,
+    "inbox_records": 3
+  },
+  "payments": [
+    {
+      "purchase_id": "476de767-eebb-4308-b8f7-715d2ac5f611",
+      "charge_count": 1,
+      "request_count": 2,
+      "status": "APPROVED"
+    },
+    {
+      "purchase_id": "8b07a78c-a98a-4d87-b47d-e1d9577ab9dd",
+      "charge_count": 1,
+      "request_count": 1,
+      "status": "APPROVED"
+    },
+    {
+      "purchase_id": "9ba85192-36f5-4ef6-ad09-63255157505c",
+      "charge_count": 1,
+      "request_count": 1,
+      "status": "APPROVED"
+    }
+  ],
+  "regressions": {
+    "ticketing-api": {
+      "pytest_args": [
+        "--ds=config.settings",
+        "--no-migrations",
+        "-m",
+        "not system",
+        "-p",
+        "no:cacheprovider",
+        "--tb=short",
+        "-q"
+      ],
+      "exit_code": 0,
+      "output": "........................................................................ [ 35%]\n........................................................................ [ 70%]\n.............................................................            [100%]\n=============================== warnings summary ===============================\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\n  /tmp/met98-repo/apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py:51: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/\n    connection = pika.BlockingConnection(\n\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\noutbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract\n  /tmp/met98-repo/apps/ticketing-service/outbox/publisher.py:115: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/\n    self.connection = pika.BlockingConnection(parameters)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n205 passed, 3 warnings in 9.07s"
+    },
+    "notification-api": {
+      "pytest_args": [
+        "--ds=config.settings",
+        "--no-migrations",
+        "-m",
+        "not system",
+        "-p",
+        "no:cacheprovider",
+        "--tb=short",
+        "-q",
+        "notifications/tests/test_ticket_purchased.py",
+        "notifications/tests/test_deduplication.py",
+        "notifications/tests/test_services.py",
+        "inbox/tests/test_api.py"
+      ],
+      "exit_code": 0,
+      "output": "..............................                                           [100%]\n30 passed in 1.70s"
+    }
+  },
+  "cleanup_exit_code": 0
+}
