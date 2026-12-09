@@ -23,7 +23,7 @@ request. This task adds the tests that prove it on a real deployment and guard i
 | [`tests/architecture/test_nfr020_failure_isolation.py`](../../tests/architecture/test_nfr020_failure_isolation.py) | static, 16 tests incl. negative controls | `uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture/test_nfr020_failure_isolation.py -o pythonpath=tests/architecture -q` | ISO-02: no runtime reference to the notification host or route outside notification-service; no `depends_on` / environment link to it in `deploy/stack/dev.yml` or the system-test stack; nginx resolves the notification upstream at request time and maps its failure to `DEPENDENCY_UNAVAILABLE` |
 | [`tests/system/run_component_isolation.py`](../../tests/system/run_component_isolation.py) ([logic](../../tests/system/component_isolation.py), [pytest entry](../../tests/system/tests/test_component_isolation.py)) | deployed, real containers | `uv run tests/system/run_component_isolation.py --evidence <new.json>` | ISO-01, ISO-02, ISO-03 |
 
-Both run in the `deployed-contracts` CI job; the static guard also runs in `scripts/ci-check.sh`.
+The static guard runs in the `architecture` CI job and `scripts/ci-check.sh`; the deployed outage check runs in `deployed-contracts-isolation` (gated by `deployed-contracts`).
 
 ## Deployed scenario and observed result
 

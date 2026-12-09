@@ -1,0 +1,44 @@
+# Validation gates for production promotion (NFR-093, MET-141). Read by scripts/deploy/promotion_gate.py in the
+# `gate` job of .github/workflows/promote-prod.yml, and documented in docs/deploy/production-promotion.md.
+#
+# A commit is promoted only when its CI run (.github/workflows/ci.yml, push to main) concluded `success` and every
+# job listed under `required_jobs` concluded `success` (each matrix entry counts as its own check).
+# tests/pipeline/test_production_promotion.py fails when a ci.yml job is neither required nor listed under
+# `not_required` with a reason, so a new CI job cannot be left out of the gates silently.
+workflow: .github/workflows/ci.yml
+required_jobs:
+  # Quality gates (NFR-084, NFR-054, NFR-055, NFR-091, NFR-093, NFR-096)
+  - lint
+  - secret-scan
+  - security
+  - quality-gate-selftest
+  - pipeline-guards
+  - containerisation
+  - architecture
+  # Contracts and system-level checks on disposable stacks (NFR-006, NFR-083, NFR-092)
+  - contracts
+  - deployed-contracts-architecture
+  - deployed-contracts-data01
+  - deployed-contracts-duplicates
+  - deployed-contracts-isolation
+  - deployed-contracts
+  # Unit and integration tests per component (NFR-080, NFR-081)
+  - test-metro-common
+  - test-disruption-sim
+  - test-validator-sim
+  - test-web
+  - test-payment-sim
+  - test-ticketing
+  - test-core
+  - test-notification
+  - test-occupancy
+  # Versioned images, combined artefact manifest, and full-system pipeline gate (NFR-090, NFR-091)
+  - build-images
+  - artefact-manifest
+  - pipeline-gate
+  # Automatic dev deployment, its verification, and dev VM integration/system tests (NFR-093, NFR-095)
+  - deploy-dev
+  - verify-dev
+  - integration-dev
+not_required:
+  commit-trailers: Runs on pull requests only; the trailers of a commit on main were checked in its pull request.

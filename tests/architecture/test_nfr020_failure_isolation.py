@@ -102,7 +102,7 @@ def test_web_ingress_isolates_the_notification_location() -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        "URL = 'http://notification-api:8000/api/notifications/v1/inbox'",
+        "URL = 'http://notification-api:8000/api/notifications/v1/inbox'",  # gitleaks:allow
         "client.get(f'http://{host}/api/notifications/v1/preferences')",
         "HOST = 'notification-service'",
     ],
