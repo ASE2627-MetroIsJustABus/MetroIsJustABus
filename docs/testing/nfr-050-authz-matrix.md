@@ -3,7 +3,7 @@
 Linear: [MET-113](https://linear.app/metroisjustabus-ase/issue/MET-113). NFR-050: users are authenticated, and every
 protected operation is authorized by role on the server (FR-100 to FR-102). Detailed core rules:
 [apps/core-backend/docs/role-matrix.md](../../apps/core-backend/docs/role-matrix.md). End-to-end evidence:
-[e2e-07](e2e-07-staff-auth-and-passenger-isolation.md). Branch `MET-113-authz-matrix`, base `origin/main` `7a45ef1`,
+[e2e-07](e2e-07-staff-auth-and-passenger-isolation.md). Branch `MET-113-authz-matrix`, rebased onto `origin/main` `03f3849`,
 2026-12-08.
 
 Every service sets `DEFAULT_PERMISSION_CLASSES = DenyAll`, so a view without a declaration denies everyone.
@@ -41,33 +41,31 @@ needs either a role permission class or an entry in the test's `PUBLIC` allowlis
   service-token `IsAuthenticated`;
 - `PUBLIC` holds consultation reads, register/login/JWKS, health, metrics and schema.
 
+Each service's `test_nfr050_endpoint_inventory.py` also directly verifies role boundaries and representative protected
+endpoints (`FR-100`, `FR-101`, `NFR-050`), and `ticketing-service` and `notification-service` verify two-passenger
+cross-account isolation (`FR-102`):
+
 | Test | Checks |
 |---|---|
 | `test_every_endpoint_is_protected_by_role_or_explicitly_public` | No endpoint without a decision |
 | `test_public_allowlist_has_no_stale_entries` | Every `PUBLIC` entry still exists |
 | `test_visitor_gets_401_on_every_protected_endpoint` | Every protected route and method, called without credentials, answers 401 |
+| Role boundary walk per service (`FR-100`, `FR-101`) | Passenger gets 403 on every `IsStaff`/`DenyAll` route; staff gets 403 on every `IsPassenger`/`DenyAll` route; human tokens get 401 on `IsValidatorDevice` and `payment-sim` service endpoints |
+| Representative allowed & cross-account checks (`FR-100`..`FR-102`) | Visitor/passenger/staff allowed operations per service, plus cross-account 404/empty isolation in `ticketing-service` and `notification-service` |
 
-**Result:** 3 passed in each of the 5 services, 15 in total.
+**Prior branch run (`3fbee68`, before rebase and role/cross-account expansion):** 3 inventory tests passed in each of
+the 5 services (15 total), public sets matched the role matrix, and a planted view with `permission_classes = []` at
+`/api/notifications/v1/planted` failed `test_every_endpoint_is_protected_by_role_or_explicitly_public` with
+`GET /api/notifications/v1/planted (permissions: none)`.
 
-**Public endpoints found:** exactly the role matrix's public set.
-- core: 15 (consultation, auth, schema, health, metrics);
-- ticketing: 5;
-- notification: 4;
-- occupancy: 3;
-- payment-sim: 3.
-
-No endpoint was missing a decision, so no code changed.
-
-**Planted view:** a DRF view with `permission_classes = []` at `/api/notifications/v1/planted` failed
-`test_every_endpoint_is_protected_by_role_or_explicitly_public` with
-`GET /api/notifications/v1/planted (permissions: none)`. After removing it: 3 passed.
+No endpoint was missing a decision, so no production code changed. The expanded role-boundary and cross-account tests
+run in CI on the rebased commit.
 
 ## Limitations
 
-- The inventory checks the declared permission classes and the visitor response. Passenger and staff behaviour per
-  endpoint comes from the existing tests listed in the matrix, not from the inventory.
 - `metrics` is public on each service port. It is not proxied by nginx, but on the dev VM the API ports are
   published directly; restricting it is an open infrastructure decision (MET-126).
 - Service-to-service and device authentication (payment-sim service token, validator device token, RabbitMQ
-  credentials) is MET-116, now merged. Here it is only checked that those endpoints reject anonymous callers.
+  credentials) is MET-116, now merged. Here it is verified that those endpoints reject anonymous callers and human
+  passenger/staff tokens.
 - Hidden UI actions in `apps/web` are not counted; all enforcement is server-side.

@@ -24,7 +24,7 @@ MetroIsJustABus is a distributed software system for an urban bus network. It gi
 - Not a real-time vehicle tracking system: no GPS feed. Delays and cancellations are registered by staff as disruptions
 - Does not measure real onboard occupancy: alighting is not recorded, so occupancy is an estimate and over-capacity is never claimed or detected
 - Not a payment platform: payment is simulated, with no real payment processing
-- No refunds and no ticket transfers
+- [A-12 academic release scope](decisions/A-12-ticket-transfers-and-refunds.md): no issued-ticket ownership transfer/gifting, voluntary/unused/disruption refund workflows, beneficiary purchases or new interchange functionality. Human-approved on 2026-12-09; not an assignment prohibition. Existing ticket conditions, validation, isolation and failure-safe payment reconciliation remain intact.
 - Not a native mobile app: it is a responsive web application
 - Not one application behind one REST API: a single backend does not meet the distributed-system requirement
 - No per-line validation statistics: validation happens at the stop entrance, tickets are valid on all lines, and validation requests carry no line or trip

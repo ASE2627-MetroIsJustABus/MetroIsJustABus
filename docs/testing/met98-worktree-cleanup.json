@@ -1,0 +1,10 @@
+{
+  "project": "data01-a800caa34bc0",
+  "result": "passed",
+  "resources_remaining": {
+    "container": [],
+    "network": [],
+    "volume": []
+  },
+  "owned_image_tags_remaining": 0
+}
