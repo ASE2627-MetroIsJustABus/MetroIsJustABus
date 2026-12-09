@@ -469,6 +469,32 @@ jobs:
     name: Tests (notification-service)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U notifications"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: notification_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports:
+          - 127.0.0.1:5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -479,6 +505,25 @@ jobs:
       - name: Run pytest
         working-directory: apps/notification-service
         run: uv run --group dev pytest -m "not integration and not system"
+
+      - name: Create task-only message test configuration
+        run: |
+          printf '%s' 'ci-only-password' > "$RUNNER_TEMP/met93-password"
+      - name: Verify message ordering on PostgreSQL and RabbitMQ (NFR-014)
+        working-directory: apps/notification-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: '5432'
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USER: notification_ci
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py
 
   test-occupancy:
     name: Tests (occupancy-service)
@@ -503,7 +548,7 @@ jobs:
         ports:
           - 5672:5672
         options: >-
-          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
