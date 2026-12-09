@@ -2,6 +2,7 @@ from django.urls import path
 
 from occupancy.api.views import (
     StaffPeakUsageAnalyticsView,
+    StaffStopHourlyUsageAnalyticsView,
     StaffStopUsageAnalyticsView,
     StaffTripCapacityOverrideView,
     StaffTripOccupancyDetailView,
@@ -26,6 +27,7 @@ urlpatterns = [
         name="staff-vehicle-type-capacity-update",
     ),
     path("staff/usage/stops", StaffStopUsageAnalyticsView.as_view(), name="staff-usage-stops"),
+    path("staff/usage/stop-hours", StaffStopHourlyUsageAnalyticsView.as_view(), name="staff-usage-stop-hours"),
     path("staff/usage/trips", StaffTripUsageAnalyticsView.as_view(), name="staff-usage-trips"),
     path("staff/usage/peaks", StaffPeakUsageAnalyticsView.as_view(), name="staff-usage-peaks"),
 ]

@@ -425,3 +425,66 @@ def peak_hours_usage(
         tz_name,
         [{"hour": int(row["local_hour"]), "boardings": int(row["boardings"])} for row in rows],
     )
+
+
+def stop_hourly_boarding_counts(
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    stop_id: uuid.UUID | None = None,
+) -> dict[str, object]:
+    """Aggregate entrance boardings in SQL by stop and OPERATING_TIMEZONE local hour (FR-083, NFR-033)."""
+    from zoneinfo import ZoneInfo
+
+    from django.conf import settings
+    from django.db.models import Count, Q
+    from django.db.models.functions import ExtractHour
+
+    from common.clock import to_iso
+
+    tz_name = str(getattr(settings, "OPERATING_TIMEZONE", "Europe/Lisbon"))
+    tz = ZoneInfo(tz_name)
+    qs = BoardingObservation.objects.all()
+    if start is not None:
+        qs = qs.filter(validated_at__gte=start)
+    if end is not None:
+        qs = qs.filter(validated_at__lte=end)
+    if stop_id is not None:
+        qs = qs.filter(stop_id=stop_id)
+
+    rows = list(
+        qs.annotate(local_hour=ExtractHour("validated_at", tzinfo=tz))
+        .values("stop_id", "local_hour")
+        .annotate(
+            boardings=Count("id"),
+            attributed_count=Count("id", filter=Q(attributed=True)),
+            unattributed_count=Count("id", filter=Q(attributed=False)),
+        )
+        .order_by("-boardings", "stop_id", "local_hour")
+    )
+    items = [
+        {
+            "stopId": str(row["stop_id"]),
+            "hour": int(row["local_hour"]),
+            "boardings": int(row["boardings"]),
+            "attributedBoardings": int(row["attributed_count"]),
+            "unattributedBoardings": int(row["unattributed_count"]),
+        }
+        for row in rows
+    ]
+    basis = "PERIOD" if (start is not None or end is not None) else "ALL_TIME"
+    return {
+        "operatingTimezone": tz_name,
+        "grouping": ["stopId", "hour"],
+        "period": {
+            "basis": basis,
+            "from": to_iso(start) if start is not None else None,
+            "to": to_iso(end) if end is not None else None,
+        },
+        "totals": {
+            "totalBoardings": sum(int(row["boardings"]) for row in rows),
+            "attributedBoardings": sum(int(row["attributed_count"]) for row in rows),
+            "unattributedBoardings": sum(int(row["unattributed_count"]) for row in rows),
+        },
+        "items": items,
+    }

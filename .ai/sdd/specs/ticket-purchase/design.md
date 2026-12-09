@@ -240,12 +240,12 @@ sequenceDiagram
 - The payment token is opaque, never logged, never in events or error messages (PUR-NFR-05, NFR-09). No card numbers are accepted or stored.
 - Service-to-service calls use a service token, never a passenger token (conventions).
 - Consistency model: one local transaction per business effect; cross-component agreement with `payment-sim` comes from **idempotent replay with a stable key** rather than a distributed transaction. The accepted window of inconsistency is "charged at the sim, ticket not yet issued", which is bounded by reconciliation and visible as `PENDING`.
-- Known consequence (OQ-05): if a client abandons a request after the purchase row exists, the reconciler may still complete it, so an abandoned request can end in an issued ticket (no refunds in this product [P]).
+- Known consequence (OQ-05): if a client abandons a request after the purchase row exists, the reconciler may still complete it, so an abandoned request can end in an issued ticket (business-refund workflows excluded for this academic release by ADR A-12; completion/recovery obligations remain).
 
 ## 10. Decisions, alternatives, assumptions
 | Item | Decision / status | Alternative rejected | Why |
 |---|---|---|---|
-| Cross-component consistency | Idempotent replay + reconciliation | Saga with compensating refund | No refunds in product; sim supports replay |
+| Cross-component consistency | Idempotent replay + reconciliation | Saga with compensating refund | A-12 excludes business-refund workflows for this academic release; idempotent replay/reconciliation still required |
 | Reconciliation | Background command role | Lazy on client retry/read | Cannot guarantee completion if client never returns (OQ-02) |
 | Idempotency storage | On the `purchases` row, DB unique constraint | Separate idempotency table | Fewer moving parts, atomic with the purchase |
 | Event id | Deterministic `uuid5` | Random UUID | Uniqueness backstop |
@@ -259,3 +259,7 @@ sequenceDiagram
 3. `payment-sim` route namespace and a persistent store not in tech-stack.md/conventions.md (OQ-03).
 4. One in-request payment attempt, narrower than the ≤3 allowed (D-09, within the rule).
 5. `ticket_state_changes` carries `updated_at` though never updated (base-model convention).
+
+## A-12 scope and consistency boundary (2026-12-09)
+
+[ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md) records human approval using brief v1.1, not an assignment ban. No owner reassignment/gifting, beneficiary purchase, voluntary/unused/disruption refund workflow or new interchange capability is introduced. V1.1 page 8 communication-failure consistency remains binding: uncertain outcomes stay recoverable, confirmed simulated payment reconciles to exactly one ticket, and retries cannot duplicate charges/issuance. Existing lifecycle statuses and immutable issued terms remain unchanged. No production/contract change is required to record this decision.
