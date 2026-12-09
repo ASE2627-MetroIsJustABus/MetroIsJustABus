@@ -463,7 +463,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: packages/metro_common
-        run: uv run --with pytest pytest -m "not integration and not system"
+        run: uv run --with pytest --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-disruption-sim:
     name: Tests (disruption-sim)
@@ -478,7 +478,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: simulators/disruption-sim
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-validator-sim:
     name: Tests (validator-sim)
@@ -493,7 +493,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: simulators/validator-sim
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-web:
     name: Tests (web)
@@ -541,7 +541,7 @@ jobs:
           SIM_DB_PATH: ${{ runner.temp }}/payment_sim.sqlite3
           ALLOWED_HOSTS: '["localhost","testserver"]'
         # Build tests from the models; the local architecture demo also exercises versioned migrations.
-        run: uv run --locked --with pytest --with pytest-django pytest --no-migrations -m "not system"
+        run: uv run --locked --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-ticketing:
     name: Tests (ticketing-service)
@@ -609,7 +609,7 @@ jobs:
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
         # The test schema is built from the models (--no-migrations); the step above fails if they differ
         # from the committed migrations. The tests still use PostgreSQL.
-        run: uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m "not system"
+        run: uv run --locked --group contracts --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-core:
     name: Tests (core-backend)
@@ -624,7 +624,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: apps/core-backend
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-notification:
     name: Tests (notification-service)
@@ -665,7 +665,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: apps/notification-service
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
       - name: Create task-only message test configuration
         run: |
@@ -760,7 +760,23 @@ jobs:
           RABBITMQ_HOST: localhost
           RABBITMQ_PORT: "5672"
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
-        run: uv run --locked --group dev pytest --no-migrations -m "not system"
+        run: uv run --locked --group dev --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
+
+  verification-policy:
+    name: Coverage & verification policy (NFR-086)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify NFR-086 policy and run unit tests
+        run: |
+          uv run --no-project --python 3.13 python -m scripts.testing.check_verification_policy --check
+          uv run --no-project --python 3.13 --with pytest python -m pytest tests/testing/test_verification_policy.py -o pythonpath=. -o 'markers=req: Requirement traceability' -q
 
   test-release:
     name: Tests (release)
