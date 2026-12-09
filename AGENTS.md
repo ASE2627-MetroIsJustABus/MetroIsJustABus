@@ -23,11 +23,12 @@ spec -> tests -> code -> review.
 ## Commands (taken from `.github/workflows/ci.yml`)
 Before handing work over, run the CI gates locally: `bash scripts/ci-check.sh` (add `--all` for every component).
 It runs ruff, the contracts job, the fast `deployed-contracts` pytest guards (`contracts/deployed/tests`,
-`tests/system/tests/test_data01_safety.py`), commit trailers, gitleaks, the security job (bandit, Trivy),
+`tests/system/tests/test_data01_safety.py`), the `pipeline-gates` tests (`tests/pipeline`), commit trailers, gitleaks, the security job (bandit, Trivy),
 `makemigrations --check` and the tests of each changed component in a clean environment (`ticketing-service` on a
 throw-away PostgreSQL 17 container and `occupancy-service` on throw-away PostgreSQL 17 and RabbitMQ 4 containers,
 like CI). All gates must pass. It does not run the full-stack Docker Compose system checks in `deployed-contracts`
-(`run_distributed_architecture.py`, `run_data01.py`), image builds, or deployment (those run in GitHub CI). Needs uv,
+(`run_distributed_architecture.py`, `run_data01.py`), image builds, or deployment (dev deployment runs in GitHub CI; production promotion runs in
+`.github/workflows/promote-prod.yml`, see `docs/deploy/production-promotion.md`). Needs uv,
 Docker (`ticketing-service`, `occupancy-service`, Trivy fallback) and gitleaks 8.30.1 (`GITLEAKS`) / Trivy 0.77.0
 (`TRIVY`) on PATH. A missing scanner is reported as SKIP and fails the run unless `--allow-skip` is given. The table
 below is what it runs for tests.
@@ -44,6 +45,7 @@ Tests, run inside the component folder:
 | core-backend | `apps/core-backend` | `uv run --group dev pytest -m "not integration and not system"` |
 | notification-service | `apps/notification-service` | `uv run --group dev pytest -m "not integration and not system"` |
 | occupancy-service | `apps/occupancy-service` | `uv run --locked --group dev pytest --no-migrations -m "not system"` |
+| pipeline (dev/prod promotion) | repository root | `uv run --no-project --python 3.13 --with pytest --with pyyaml==6.0.2 python -m pytest tests/pipeline -q` |
 
 payment-sim, ticketing-service and occupancy-service need the environment variables and throw-away secret files set up in their CI jobs; ticketing-service also needs PostgreSQL, and occupancy-service needs PostgreSQL and RabbitMQ. Contract drift and validation commands: see the `contracts` job (`uv sync --locked --project <dir> --group contracts`, then `contracts/*.py --check`).
 

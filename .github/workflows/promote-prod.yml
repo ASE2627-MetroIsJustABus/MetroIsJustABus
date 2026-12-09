@@ -1,0 +1,154 @@
+name: Promote to production
+
+# NFR-093 (MET-141): production deployment behind validation gates. Design: .ai/sdd/specs/production-promotion/,
+# operation: docs/deploy/production-promotion.md.
+#
+# Runs after every completed CI run. Only a CI run of a push to main of this repository goes further:
+#   gate         every gate in deploy/promotion-gates.yml concluded success for this commit (else: blocked, red)
+#   deploy-prod  waits for approval on the protected environment `production`, then deploys the images dev runs
+#
+# SECURITY: `workflow_run` runs with this repository's token and the self-hosted prod runner. It never runs code
+# of a pull request: the gate job requires event `push` from this repository and both jobs check out the commit of
+# that push to main (head_sha), which already passed review and CI.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One production promotion at a time; a newer candidate replaces one that is still waiting to start.
+concurrency:
+  group: promote-prod
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Promotion gate (NFR-093)
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: Read the CI run and its jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_JSON: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$RUN_JSON" > "$RUNNER_TEMP/run.json"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?filter=latest&per_page=100" \
+            > "$RUNNER_TEMP/jobs.json"
+      - name: Check every required gate
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: >-
+          uv run --no-project --python 3.13 --with pyyaml==6.0.2
+          python scripts/deploy/promotion_gate.py
+          --run "$RUNNER_TEMP/run.json" --jobs "$RUNNER_TEMP/jobs.json" --sha "$HEAD_SHA"
+          --policy deploy/promotion-gates.yml --workflow .github/workflows/ci.yml
+          --summary "$GITHUB_STEP_SUMMARY"
+
+  deploy-prod:
+    name: Deploy to production
+    needs: [gate]
+    runs-on: [self-hosted, prod]
+    # Protected environment: required reviewers and the variable PROD_PUBLIC_HOST are set in the repository
+    # settings (docs/deploy/production-promotion.md). The job waits here until a reviewer approves.
+    environment:
+      name: production
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    env:
+      TAG: ${{ github.event.workflow_run.head_sha }}
+      PROD_PUBLIC_HOST: ${{ vars.PROD_PUBLIC_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Get the dev promotion manifest of the CI run
+        uses: actions/download-artifact@v4
+        with:
+          name: dev-promotion-manifest
+          path: ${{ runner.temp }}/promotion
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull images (same tag as dev, never rebuilt)
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          for svc in core-backend notification-service ticketing-service payment-sim occupancy-service web; do
+            docker pull "ghcr.io/${REPO}/${svc}:${TAG}"
+          done
+      - name: Check the pulled images are the ones dev runs (digests)
+        env:
+          MANIFEST: ${{ runner.temp }}/promotion/promotion-manifest.txt
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          bash scripts/deploy/promotion-check.sh verify
+      - name: Check prod environment before deploy (settings, secret names, images; no values printed)
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          if [ -z "$PROD_PUBLIC_HOST" ]; then
+            echo "::error::Variable PROD_PUBLIC_HOST of the production environment is not set."
+            exit 1
+          fi
+          ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh pre
+      - name: Run ticketing-service migrations (new image, before the update)
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          MIGRATE_ALLOWED_HOSTS="$(printf '["ticketing-service","localhost","%s"]' "$PROD_PUBLIC_HOST")"
+          export MIGRATE_ALLOWED_HOSTS
+          bash scripts/deploy/run-ticketing-migrations.sh
+      - name: Deploy stack
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          docker stack deploy --resolve-image never -c deploy/stack/dev.yml -c deploy/stack/prod.override.yml metro
+      - name: Check prod environment after deploy (replicas and health)
+        run: ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh post
+      - name: Smoke check prod through the published ports
+        run: bash scripts/deploy/promotion-check.sh smoke
+      - name: Record what was deployed (source -> artefact -> deployment)
+        env:
+          CI_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          MANIFEST: ${{ runner.temp }}/promotion/promotion-manifest.txt
+        run: |
+          {
+            echo "### Production deployment"
+            echo "- Commit: \`${TAG}\`"
+            echo "- CI run (gates, dev deployment): ${CI_RUN_URL}"
+            echo "- Images (digests verified against dev):"
+            echo '```'
+            cat "$MANIFEST"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Prune old Docker images and cache
+        if: always()
+        run: |
+          docker container prune -f --filter "until=24h" || true
+          docker image prune -af --filter "until=24h" || true
+          docker builder prune -af --filter "until=24h" || true
+      - name: Log out from GHCR
+        if: always()
+        run: docker logout ghcr.io || true

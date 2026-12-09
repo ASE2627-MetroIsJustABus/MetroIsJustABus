@@ -36,6 +36,24 @@ jobs:
       - name: Ruff format check
         run: uvx ruff format --check .
 
+  pipeline-gates:
+    name: Pipeline promotion gates (NFR-093)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Gate list, gate decisions (pass and every blocked case), workflow structure, prod override and the
+      # promotion-check.sh record/verify logic. See docs/deploy/production-promotion.md.
+      - name: Check the dev/prod promotion pipeline
+        run: >-
+          uv run --no-project --python ${{ env.PYTHON_VERSION }} --with pytest --with pyyaml==6.0.2
+          python -m pytest tests/pipeline -q
+
   contracts:
     name: Versioned interface contracts (NFR-006)
     runs-on: ubuntu-latest
@@ -502,7 +520,7 @@ jobs:
 
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    needs: [lint, pipeline-gates, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -546,7 +564,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build-images]
     runs-on: [self-hosted, dev]
-    environment: dev # protected environment: add required reviewers in repo settings
+    # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
+    # promote-prod.yml.
+    environment: dev
     timeout-minutes: 15
     permissions:
       contents: read
@@ -581,56 +601,10 @@ jobs:
       - name: Run ticketing-service migrations (new image, before the update)
         env:
           TAG: ${{ github.sha }}
+          MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
         run: |
-          set -euo pipefail
-          echo "Docker server version: $(docker version --format '{{.Server.Version}}') (replicated-job needs >= 20.10)"
           export REPO="${GITHUB_REPOSITORY,,}"
-          if ! docker network inspect metro_default >/dev/null 2>&1 || ! docker service inspect metro_ticketing-db >/dev/null 2>&1; then
-            echo "::error::Stack not deployed yet (network metro_default or service metro_ticketing-db is missing); deploy once manually, see the header of deploy/stack/dev.yml."
-            exit 1
-          fi
-          # MET-147: ticketing-db is only on metro_ticketing-data. Until the first deploy of that stack version the
-          # network does not exist and ticketing-db is still on metro_default.
-          db_network=metro_ticketing-data
-          docker network inspect "$db_network" >/dev/null 2>&1 || db_network=metro_default
-          job="ticketing-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          trap 'docker service rm "$job" >/dev/null 2>&1 || true' EXIT
-          # Keep these env vars and secrets in sync with ticketing-service in deploy/stack/dev.yml.
-          docker service create --detach --quiet --name "$job" \
-            --mode replicated-job --restart-condition none --no-resolve-image \
-            --network "$db_network" \
-            --secret ticketing_secret_key --secret ticketing_db_password \
-            --secret core_jwt_public_key --secret payment_sim_service_token \
-            --env SECRET_KEY_FILE=/run/secrets/ticketing_secret_key \
-            --env 'ALLOWED_HOSTS=["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]' \
-            --env POSTGRES_HOST=ticketing-db \
-            --env POSTGRES_PORT=5432 \
-            --env POSTGRES_DB=ticketing \
-            --env POSTGRES_USER=ticketing \
-            --env POSTGRES_PASSWORD_FILE=/run/secrets/ticketing_db_password \
-            --env JWT_PUBLIC_KEY_FILE=/run/secrets/core_jwt_public_key \
-            --env PAYMENT_SIM_URL=http://payment-sim:8000 \
-            --env PAYMENT_SIM_TOKEN_FILE=/run/secrets/payment_sim_service_token \
-            "ghcr.io/${REPO}/ticketing-service:${TAG}" \
-            python manage.py migrate --noinput
-          result=timeout
-          deadline=$((SECONDS + 300))
-          while [ "$SECONDS" -lt "$deadline" ]; do
-            state=$(docker service ps --no-trunc --format '{{.CurrentState}}' "$job" 2>/dev/null | head -n 1 || true)
-            case "$state" in
-              Complete*) result=complete; break ;;
-              Failed*|Rejected*|Shutdown*|Orphaned*) result=failed; break ;;
-            esac
-            sleep 3
-          done
-          echo "--- migrate output ---"
-          docker service logs --raw "$job" 2>&1 || true
-          docker service ps --no-trunc --format 'Task state: {{.CurrentState}} {{.Error}}' "$job" || true
-          if [ "$result" != complete ]; then
-            echo "::error::ticketing-service migrate ${result}; the stack was not deployed."
-            exit 1
-          fi
-          echo "ticketing-service migrations applied."
+          bash scripts/deploy/run-ticketing-migrations.sh
       - name: Deploy stack
         env:
           TAG: ${{ github.sha }}
@@ -648,6 +622,39 @@ jobs:
       - name: Log out from GHCR
         if: always()
         run: docker logout ghcr.io || true
+
+  verify-dev:
+    name: Verify dev deployment (NFR-093)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [deploy-dev]
+    runs-on: [self-hosted, dev]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # Gate for production promotion (deploy/promotion-gates.yml): dev runs this commit's images and answers through
+    # its published ports. The image digests are recorded so production deploys the same artefacts.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that dev runs this commit and record the image digests
+        env:
+          TAG: ${{ github.sha }}
+          MANIFEST: ${{ runner.temp }}/promotion/promotion-manifest.txt
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          mkdir -p "$(dirname "$MANIFEST")"
+          bash scripts/deploy/promotion-check.sh record
+          { echo "### Dev promotion manifest"; echo '```'; cat "$MANIFEST"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke check dev through the published ports
+        run: bash scripts/deploy/promotion-check.sh smoke
+      - name: Keep the manifest for the production promotion
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-promotion-manifest
+          path: ${{ runner.temp }}/promotion/promotion-manifest.txt
+          if-no-files-found: error
+          retention-days: 30
 
   # ---------------------------------------------------------------------------
   # Integration / system tests on the self-hosted runner (dev VM), NFR-095.

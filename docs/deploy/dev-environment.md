@@ -5,7 +5,7 @@ Scope: the shared dev environment.
 - Defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml).
 - Deployed by the `deploy-dev` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 
-Production is MET-141 / MET-143. This page holds **names only**: no secret value appears in git, in this page, in
+Production promotion (MET-141): [production-promotion.md](production-promotion.md); the prod VM is MET-143. This page holds **names only**: no secret value appears in git, in this page, in
 the job log or in a service specification.
 
 ## How a deploy runs (`deploy-dev`, push to `main`)
