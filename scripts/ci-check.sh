@@ -117,6 +117,12 @@ if changed "^contracts/|^tests/system/|$SHARED"; then
     -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
 
+if changed "^tests/architecture/|^apps/web/nginx.conf|^deploy/|^tests/system/|^apps/|^simulators/|$SHARED"; then
+  gate "deployed-contracts: NFR-020 isolation guards" clean_env uv run --no-project --python 3.13 --with pytest \
+    --with pyyaml python -m pytest tests/architecture/test_nfr020_failure_isolation.py \
+    -o pythonpath=tests/architecture -q
+fi
+
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
   trailer_of() { git log -1 --format="%(trailers:key=$1,valueonly=true,unfold=true)" "$2" | sed '/^[[:space:]]*$/d'; }

@@ -96,6 +96,12 @@ jobs:
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
       - name: Verify post-effect duplicate prevention (NFR-022)
         run: uv run tests/system/run_duplicate_effects.py --evidence "$RUNNER_TEMP/nfr083/met98.json"
+      - name: Check notification-failure isolation guards (NFR-020)
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/architecture/test_nfr020_failure_isolation.py -o pythonpath=tests/architecture -q
+      - name: Verify consultation and purchase during a notification outage (NFR-020)
+        run: uv run tests/system/run_component_isolation.py --evidence "$RUNNER_TEMP/nfr083/nfr020.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
