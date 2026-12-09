@@ -48,6 +48,10 @@ Tests, run inside the component folder:
 | notification-service | `apps/notification-service` | `uv run --group dev pytest -m "not integration and not system"` |
 | occupancy-service | `apps/occupancy-service` | `uv run --locked --group dev pytest --no-migrations -m "not system"` |
 
+Integration tests against real PostgreSQL, RabbitMQ and payment-sim (all throw-away, skips fail the run), as the
+self-hosted `integration-dev` job runs them: `PAYMENT_SIM_IMAGE=<image> OUT_DIR=<new dir> bash scripts/ci/run-dev-integration.sh`
+(needs Docker). Dev/prod separation rules: `docs/deploy/environments.md`.
+
 payment-sim, ticketing-service and occupancy-service need the environment variables and throw-away secret files set up in their CI jobs; ticketing-service also needs PostgreSQL, and occupancy-service needs PostgreSQL and RabbitMQ. Contract drift and validation commands: see the `contracts` job (`uv sync --locked --project <dir> --group contracts`, then `contracts/*.py --check`).
 
 ## Hard rules
