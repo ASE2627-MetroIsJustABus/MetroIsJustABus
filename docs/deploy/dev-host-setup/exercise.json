@@ -1,0 +1,259 @@
+{
+  "requirement": "NFR-097",
+  "environment": "throw-away docker:dind container (privileged), removed afterwards; NOT the dev VM",
+  "started_at": "2026-12-08T19:26:07.922460+00:00",
+  "revision": "b958ae14c712",
+  "working_tree": [
+    "?? docs/deploy/",
+    "?? scripts/infra/"
+  ],
+  "repo_placeholder": "example/metroisjustabus",
+  "result": "converged",
+  "dind_docker_version": "29.10.1",
+  "swarm_before": "inactive",
+  "setup_first_run": "== Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\ncreated  swarm (docker swarm init)\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\ncreated  secret core_db_password (32 random bytes, base64)\ncreated  secrets core_jwt_private_key + core_jwt_public_key (new RSA 2048 key pair)\ncreated  secret core_secret_key (32 random bytes, base64)\ncreated  secret notification_db_password (32 random bytes, base64)\ncreated  secret notification_secret_key (32 random bytes, base64)\ncreated  secret payment_sim_secret_key (32 random bytes, base64)\ncreated  secret payment_sim_service_token (32 random bytes, base64)\ncreated  secret ticketing_db_password (32 random bytes, base64)\ncreated  secret ticketing_secret_key (32 random bytes, base64)\n== Registry\nskipped  GHCR_USER / GHCR_TOKEN not set (deploy-dev logs in with its own GITHUB_TOKEN)\n\nDone: 10 change(s) made.\n\n== Next manual steps (docs/deploy/dev-host-setup.md)\n  1. Register this VM as the self-hosted GitHub Actions runner with labels `self-hosted, dev` (MET-143 owner).\n  2. First deploy, once (deploy-dev requires an existing stack before it runs migrations):\n       REPO=<owner/repo, lowercase> TAG=<commit sha> docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n     then run the ticketing migration job as in the deploy-dev job of .github/workflows/ci.yml.\n  3. Give values that other systems need (for example a validator token) to their owners through the password\n     manager; Swarm secrets cannot be read back.\n  4. DNS and TLS for the public host name are outside this repository.",
+  "converged": true,
+  "converge_wait_s": 3.3,
+  "replicas": {
+    "metro_core-backend": "1/1",
+    "metro_core-db": "1/1",
+    "metro_notification-db": "1/1",
+    "metro_notification-service": "1/1",
+    "metro_payment-sim": "1/1",
+    "metro_ticketing-db": "1/1",
+    "metro_ticketing-service": "1/1"
+  },
+  "health_ready": {
+    "core-backend": "200",
+    "ticketing-service": "200",
+    "notification-service": "200",
+    "payment-sim": "200"
+  },
+  "unapplied_migrations": {
+    "core-backend": 0,
+    "ticketing-service": 0,
+    "notification-service": 20,
+    "payment-sim": 15
+  },
+  "setup_second_run": "== Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\nexists   this node is a Swarm manager\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\nexists   secret core_db_password\nexists   secret core_jwt_private_key\nexists   secret core_jwt_public_key\nexists   secret core_secret_key\nexists   secret notification_db_password\nexists   secret notification_secret_key\nexists   secret payment_sim_secret_key\nexists   secret payment_sim_service_token\nexists   secret ticketing_db_password\nexists   secret ticketing_secret_key\n== Registry\nskipped  GHCR_USER / GHCR_TOKEN not set (deploy-dev logs in with its own GITHUB_TOKEN)\n\nDone: 0 change(s) made.\n\n== Next manual steps (docs/deploy/dev-host-setup.md)\n  1. Register this VM as the self-hosted GitHub Actions runner with labels `self-hosted, dev` (MET-143 owner).\n  2. First deploy, once (deploy-dev requires an existing stack before it runs migrations):\n       REPO=<owner/repo, lowercase> TAG=<commit sha> docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n     then run the ticketing migration job as in the deploy-dev job of .github/workflows/ci.yml.\n  3. Give values that other systems need (for example a validator token) to their owners through the password\n     manager; Swarm secrets cannot be read back.\n  4. DNS and TLS for the public host name are outside this repository.",
+  "idempotency": {
+    "swarm_node_unchanged": true,
+    "secret_names": [
+      "core_db_password",
+      "core_jwt_private_key",
+      "core_jwt_public_key",
+      "core_secret_key",
+      "notification_db_password",
+      "notification_secret_key",
+      "payment_sim_secret_key",
+      "payment_sim_service_token",
+      "ticketing_db_password",
+      "ticketing_secret_key"
+    ],
+    "secrets_unchanged": {
+      "core_db_password": true,
+      "core_jwt_private_key": true,
+      "core_jwt_public_key": true,
+      "core_secret_key": true,
+      "notification_db_password": true,
+      "notification_secret_key": true,
+      "payment_sim_secret_key": true,
+      "payment_sim_service_token": true,
+      "ticketing_db_password": true,
+      "ticketing_secret_key": true
+    },
+    "second_run_reports_no_change": true
+  },
+  "steps": [
+    {
+      "step": "start docker:dind",
+      "command": "docker run -d --privileged --name met145-dind-679c2184 --label met145=1 -v C:/Users/egoro/Downloads/MetroIsJustABus/.worktrees/MET-145-infra:/repo:ro docker:dind",
+      "exit_code": 0,
+      "duration_s": 0.5,
+      "output_tail": "b7a5a4dcf440e5ca4d599f7b274b90b271aaff4d22710d4a7f0d6577c1d88706"
+    },
+    {
+      "step": "dind docker version",
+      "command": "docker exec met145-dind-679c2184 docker version --format {{.Server.Version}}",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "29.10.1"
+    },
+    {
+      "step": "install host packages (bash, openssl)",
+      "command": "docker exec met145-dind-679c2184 apk add --no-cache bash openssl",
+      "exit_code": 0,
+      "duration_s": 1.0,
+      "output_tail": "(1/2) Installing readline (8.3.3-r1)\n(2/2) Installing bash (5.3.9-r2)\n  Executing bash-5.3.9-r2.post-install\nExecuting busybox-1.38.0-r9.trigger\nOK: 31.7 MiB in 55 packages"
+    },
+    {
+      "step": "swarm state before",
+      "command": "docker exec met145-dind-679c2184 bash -c docker info --format '{{.Swarm.LocalNodeState}}'",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "inactive"
+    },
+    {
+      "step": "build core-backend",
+      "command": "docker exec met145-dind-679c2184 bash -c docker build -q -f /repo/apps/core-backend/Dockerfile -t ghcr.io/example/metroisjustabus/core-backend:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 17.4,
+      "output_tail": "sha256:d7bf36faa0e42009ff7faf01498169d3ec4b61fc94e4859bafdfa07f2135a51d"
+    },
+    {
+      "step": "build ticketing-service",
+      "command": "docker exec met145-dind-679c2184 bash -c docker build -q -f /repo/apps/ticketing-service/Dockerfile -t ghcr.io/example/metroisjustabus/ticketing-service:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 12.0,
+      "output_tail": "sha256:182f4af0de7100a9ea26c6d73b79d3256a70884f09c6108bcc4acac2b5c1c9e8"
+    },
+    {
+      "step": "build notification-service",
+      "command": "docker exec met145-dind-679c2184 bash -c docker build -q -f /repo/apps/notification-service/Dockerfile -t ghcr.io/example/metroisjustabus/notification-service:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 11.3,
+      "output_tail": "sha256:083d5a3b2f64dabdaec3b58cfb33f88e64f69e4e8169888a633a94cfc8df06fc"
+    },
+    {
+      "step": "build payment-sim",
+      "command": "docker exec met145-dind-679c2184 bash -c docker build -q -f /repo/simulators/payment-sim/Dockerfile -t ghcr.io/example/metroisjustabus/payment-sim:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 6.7,
+      "output_tail": "sha256:c0cc2878968bc3082ce04f1b044b3f5ddbabb883d0c952d7a7a95f99e2ebaff5"
+    },
+    {
+      "step": "setup-dev-host.sh (first run)",
+      "command": "docker exec met145-dind-679c2184 bash -c cd /repo && bash scripts/infra/setup-dev-host.sh",
+      "exit_code": 0,
+      "duration_s": 1.4,
+      "output_tail": "== Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\ncreated  swarm (docker swarm init)\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\ncreated  secret core_db_password (32 random bytes, base64)\ncreated  secrets core_jwt_private_key + core_jwt_public_key (new RSA 2048 key pair)\ncreated  secret core_secret_key (32 random bytes, base64)\ncreated  secret notification_db_password (32 random bytes, base64)\ncreated  secret notification_secret_key (32 random bytes, base64)\ncreated  secret payment_sim_secret_key (32 random bytes, base64)\ncreated  secret payment_sim_service_token (32 random bytes, base64)\ncreated  secret ticketing_db_password (32 random bytes, base64)\ncreated  secret ticketing_secret_key (32 random bytes, base64)\n== Registry\nskipped  GHCR_USER / GHCR_TOKEN not set (deploy-dev logs in with its own GITHUB_TOKEN)\n\nDone: 10 change(s) made.\n\n== Next manual steps (docs/deploy/dev-host-setup.md)\n  1. Register this VM as the self-hosted GitHub Actions runner with labels `self-hosted, dev` (MET-143 owner).\n  2. First deploy, once (deploy-dev requires an existing stack before it runs migrations):\n       REPO=<owner/repo, lowercase> TAG=<commit sha> docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n     then run the ticketing migration job as in the deploy-dev job of .github/workflows/ci.yml.\n  3. Give values that other systems need (for example a validator token) to their owners through the password\n     manager; Swarm secrets cannot be read back.\n  4. DNS and TLS for the public host name are outside this repository."
+    },
+    {
+      "step": "after first setup: swarm node",
+      "command": "docker exec met145-dind-679c2184 bash -c docker info --format '{{.Swarm.NodeID}}'",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "fsyn5p5qirogd1i09n10smoex"
+    },
+    {
+      "step": "after first setup: secrets",
+      "command": "docker exec met145-dind-679c2184 bash -c for s in $(docker secret ls -q); do docker secret inspect --format '{{.Spec.Name}} {{.ID}} {{.CreatedAt}}' $s; done",
+      "exit_code": 0,
+      "duration_s": 0.5,
+      "output_tail": "core_db_password q9zfzo0rsnd55ppad3y59yiel 2026-12-08 19:27:01.268079965 +0000 UTC\ncore_jwt_private_key 6xi71i63guuex448o1y2j0ozn 2026-12-08 19:27:01.383997616 +0000 UTC\ncore_jwt_public_key pebpmwl1dwmida7gfoanopx96 2026-12-08 19:27:01.400925019 +0000 UTC\ncore_secret_key re38y6g3u41mnirpthrb7btf2 2026-12-08 19:27:01.435717277 +0000 UTC\nnotification_db_password j4t0h314fk83fe9d1za2n7oij 2026-12-08 19:27:01.469661402 +0000 UTC\nnotification_secret_key u970dp3zc3oot4swb1zd7ne0m 2026-12-08 19:27:01.504416805 +0000 UTC\npayment_sim_secret_key ncv21rql6s1eiy5r2vkizozis 2026-12-08 19:27:01.537760984 +0000 UTC\npayment_sim_service_token j5q3lmi4tkbnp55ni5sdg6ug4 2026-12-08 19:27:01.571420763 +0000 UTC\nticketing_db_password xxf8svx7y7earhvgybbl325to 2026-12-08 19:27:01.605837268 +0000 UTC\nticketing_secret_key v4ynmmd5vsuo8hzkhg8x1zqo6 2026-12-08 19:27:01.639231847 +0000 UTC"
+    },
+    {
+      "step": "deploy-dev step: Deploy stack",
+      "command": "docker exec -e TAG=b958ae14c712 -e GITHUB_REPOSITORY=example/metroisjustabus -e GITHUB_RUN_ID=1 -e GITHUB_RUN_ATTEMPT=1 met145-dind-679c2184 bash -c cd /repo && export REPO=\"${GITHUB_REPOSITORY,,}\"\ndocker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "Creating network metro_default\nCreating service metro_notification-db\nCreating service metro_payment-sim\nCreating service metro_core-backend\nCreating service metro_ticketing-service\nCreating service metro_notification-service\nCreating service metro_core-db\nCreating service metro_ticketing-db\nSince --detach=false was not specified, tasks will be created in the background.\nIn a future release, --detach=false will become the default."
+    },
+    {
+      "step": "wait for ticketing-db",
+      "command": "docker exec met145-dind-679c2184 bash -c for i in $(seq 1 90); do c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-db | head -n1); [ -n \"$c\" ] && docker exec \"$c\" pg_isready -q -U ticketing -d ticketing && exit 0; sleep 2; done; exit 1",
+      "exit_code": 0,
+      "duration_s": 14.8,
+      "output_tail": ""
+    },
+    {
+      "step": "deploy-dev step: Run ticketing-service migrations",
+      "command": "docker exec -e TAG=b958ae14c712 -e GITHUB_REPOSITORY=example/metroisjustabus -e GITHUB_RUN_ID=1 -e GITHUB_RUN_ATTEMPT=1 met145-dind-679c2184 bash -c cd /repo && set -euo pipefail\necho \"Docker server version: $(docker version --format '{{.Server.Version}}') (replicated-job needs >= 20.10)\"\nexport REPO=\"${GITHUB_REPOSITORY,,}\"\nif ! docker network inspect metro_default >/dev/null 2>&1 || ! docker ser \u2026",
+      "exit_code": 0,
+      "duration_s": 6.6,
+      "output_tail": "Docker server version: 29.10.1 (replicated-job needs >= 20.10)\nrgk00hg0czfl4feu7ookz61rn\n--- migrate output ---\nOperations to perform:\n  Apply all migrations: auth, contenttypes, outbox, purchases, ticket_types, tickets\nRunning migrations:\n  Applying contenttypes.0001_initial... OK\n  Applying contenttypes.0002_remove_content_type_name... OK\n  Applying auth.0001_initial... OK\n  Applying auth.0002_alter_permission_name_max_length... OK\n  Applying auth.0003_alter_user_email_max_length... OK\n  Applying auth.0004_alter_user_username_opts... OK\n  Applying auth.0005_alter_user_last_login_null... OK\n  Applying auth.0006_require_contenttypes_0002... OK\n  Applying auth.0007_alter_validators_add_error_messages... OK\n  Applying auth.0008_alter_user_username_max_length... OK\n  Applying auth.0009_alter_user_last_name_max_length... OK\n  Applying auth.0010_alter_group_name_max_length... OK\n  Applying auth.0011_update_proxy_permissions... OK\n  Applying auth.0012_alter_user_first_name_max_length... OK\n  Applying outbox.0001_initial... OK\n  Applying ticket_types.0001_initial... OK\n  Applying purchases.0001_initial... OK\n  Applying tickets.0001_initial... OK\nTask state: Complete 2 seconds ago \nticketing-service migrations applied."
+    },
+    {
+      "step": "service replicas",
+      "command": "docker exec met145-dind-679c2184 bash -c docker service ls --filter label=com.docker.stack.namespace=metro --format '{{.Name}} {{.Replicas}}'",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "metro_core-backend 1/1\nmetro_core-db 1/1\nmetro_notification-db 1/1\nmetro_notification-service 1/1\nmetro_payment-sim 1/1\nmetro_ticketing-db 1/1\nmetro_ticketing-service 1/1"
+    },
+    {
+      "step": "/health/ready core-backend",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend | head -n1); [ -n \"$c\" ] && docker exec \"$c\" python -c \"import urllib.request,urllib.error\ntry:\n print(urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5).status)\nexcept urllib.error.HTTPError as e:\n print(e.code)\nexcept Exception as e:\n print(type(e).__name_ \u2026",
+      "exit_code": 0,
+      "duration_s": 0.7,
+      "output_tail": "200"
+    },
+    {
+      "step": "/health/ready ticketing-service",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service | head -n1); [ -n \"$c\" ] && docker exec \"$c\" python -c \"import urllib.request,urllib.error\ntry:\n print(urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5).status)\nexcept urllib.error.HTTPError as e:\n print(e.code)\nexcept Exception as e:\n print(type(e).__ \u2026",
+      "exit_code": 0,
+      "duration_s": 0.7,
+      "output_tail": "200"
+    },
+    {
+      "step": "/health/ready notification-service",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_notification-service | head -n1); [ -n \"$c\" ] && docker exec \"$c\" python -c \"import urllib.request,urllib.error\ntry:\n print(urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5).status)\nexcept urllib.error.HTTPError as e:\n print(e.code)\nexcept Exception as e:\n print(type(e) \u2026",
+      "exit_code": 0,
+      "duration_s": 0.7,
+      "output_tail": "200"
+    },
+    {
+      "step": "/health/ready payment-sim",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_payment-sim | head -n1); [ -n \"$c\" ] && docker exec \"$c\" python -c \"import urllib.request,urllib.error\ntry:\n print(urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5).status)\nexcept urllib.error.HTTPError as e:\n print(e.code)\nexcept Exception as e:\n print(type(e).__name__ \u2026",
+      "exit_code": 0,
+      "duration_s": 0.7,
+      "output_tail": "200"
+    },
+    {
+      "step": "unapplied migrations core-backend",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend | head -n1); docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true",
+      "exit_code": 0,
+      "duration_s": 3.0,
+      "output_tail": "0"
+    },
+    {
+      "step": "unapplied migrations ticketing-service",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service | head -n1); docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true",
+      "exit_code": 0,
+      "duration_s": 2.9,
+      "output_tail": "0"
+    },
+    {
+      "step": "unapplied migrations notification-service",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_notification-service | head -n1); docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true",
+      "exit_code": 0,
+      "duration_s": 2.8,
+      "output_tail": "20"
+    },
+    {
+      "step": "unapplied migrations payment-sim",
+      "command": "docker exec met145-dind-679c2184 bash -c c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_payment-sim | head -n1); docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true",
+      "exit_code": 0,
+      "duration_s": 2.5,
+      "output_tail": "15"
+    },
+    {
+      "step": "setup-dev-host.sh (second run)",
+      "command": "docker exec met145-dind-679c2184 bash -c cd /repo && bash scripts/infra/setup-dev-host.sh",
+      "exit_code": 0,
+      "duration_s": 0.6,
+      "output_tail": "== Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\nexists   this node is a Swarm manager\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\nexists   secret core_db_password\nexists   secret core_jwt_private_key\nexists   secret core_jwt_public_key\nexists   secret core_secret_key\nexists   secret notification_db_password\nexists   secret notification_secret_key\nexists   secret payment_sim_secret_key\nexists   secret payment_sim_service_token\nexists   secret ticketing_db_password\nexists   secret ticketing_secret_key\n== Registry\nskipped  GHCR_USER / GHCR_TOKEN not set (deploy-dev logs in with its own GITHUB_TOKEN)\n\nDone: 0 change(s) made.\n\n== Next manual steps (docs/deploy/dev-host-setup.md)\n  1. Register this VM as the self-hosted GitHub Actions runner with labels `self-hosted, dev` (MET-143 owner).\n  2. First deploy, once (deploy-dev requires an existing stack before it runs migrations):\n       REPO=<owner/repo, lowercase> TAG=<commit sha> docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n     then run the ticketing migration job as in the deploy-dev job of .github/workflows/ci.yml.\n  3. Give values that other systems need (for example a validator token) to their owners through the password\n     manager; Swarm secrets cannot be read back.\n  4. DNS and TLS for the public host name are outside this repository."
+    },
+    {
+      "step": "after second setup: swarm node",
+      "command": "docker exec met145-dind-679c2184 bash -c docker info --format '{{.Swarm.NodeID}}'",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "fsyn5p5qirogd1i09n10smoex"
+    },
+    {
+      "step": "after second setup: secrets",
+      "command": "docker exec met145-dind-679c2184 bash -c for s in $(docker secret ls -q); do docker secret inspect --format '{{.Spec.Name}} {{.ID}} {{.CreatedAt}}' $s; done",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "core_db_password q9zfzo0rsnd55ppad3y59yiel 2026-12-08 19:27:01.268079965 +0000 UTC\ncore_jwt_private_key 6xi71i63guuex448o1y2j0ozn 2026-12-08 19:27:01.383997616 +0000 UTC\ncore_jwt_public_key pebpmwl1dwmida7gfoanopx96 2026-12-08 19:27:01.400925019 +0000 UTC\ncore_secret_key re38y6g3u41mnirpthrb7btf2 2026-12-08 19:27:01.435717277 +0000 UTC\nnotification_db_password j4t0h314fk83fe9d1za2n7oij 2026-12-08 19:27:01.469661402 +0000 UTC\nnotification_secret_key u970dp3zc3oot4swb1zd7ne0m 2026-12-08 19:27:01.504416805 +0000 UTC\npayment_sim_secret_key ncv21rql6s1eiy5r2vkizozis 2026-12-08 19:27:01.537760984 +0000 UTC\npayment_sim_service_token j5q3lmi4tkbnp55ni5sdg6ug4 2026-12-08 19:27:01.571420763 +0000 UTC\nticketing_db_password xxf8svx7y7earhvgybbl325to 2026-12-08 19:27:01.605837268 +0000 UTC\nticketing_secret_key v4ynmmd5vsuo8hzkhg8x1zqo6 2026-12-08 19:27:01.639231847 +0000 UTC"
+    },
+    {
+      "step": "remove dind container",
+      "command": "docker rm -f -v met145-dind-679c2184",
+      "exit_code": 0,
+      "duration_s": 2.0,
+      "output_tail": "met145-dind-679c2184"
+    }
+  ],
+  "finished_at": "2026-12-08T19:27:42.387319+00:00"
+}
