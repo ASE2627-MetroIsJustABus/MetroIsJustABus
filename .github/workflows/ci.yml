@@ -92,6 +92,11 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Check dev/prod separation and self-hosted runner guards (NFR-095)
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with 'pyyaml>=6,<7'
+          python -m pytest tests/system/tests/test_nfr095_environment_separation.py -o pythonpath=tests/system
+          -o 'markers=req: Requirement traceability' -q
       - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
       - name: Preserve redacted evidence
@@ -647,22 +652,63 @@ jobs:
         if: always()
         run: docker logout ghcr.io || true
 
-  # ---------------------------------------------------------------------------
-  # Integration / system tests on the self-hosted runner (dev VM), NFR-095.
-  # NEVER run this on pull requests: a PR could execute arbitrary code on the VM.
-  # It runs only after a merge to main, i.e. after a code-owner-approved review.
-  # Uncomment when integration tests exist.
-  #
-  # integration-dev:
-  #   name: Integration and system tests (dev VM)
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   needs: [lint, secret-scan, test-metro-common, test-payment-sim, test-ticketing]
-  #   runs-on: [self-hosted, dev]
-  #   environment: dev        # protected environment: add required reviewers in repo settings
-  #   timeout-minutes: 30
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         persist-credentials: false
-  #     - run: echo "run integration/system tests here"
-  # ---------------------------------------------------------------------------
+  # Integration and system tests on the self-hosted runner (dev VM), NFR-095 / MET-143.
+  # NEVER run this on pull requests: a PR could execute arbitrary code on the VM. It runs only after a merge to
+  # main. Every dependency is throw-away and task-owned (no `metro` stack data, volume, network or secret is used);
+  # see docs/deploy/environments.md. The first step refuses any host whose Swarm node is not labelled
+  # metro.environment=dev.
+  integration-dev:
+    name: Integration and system tests (dev VM)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-images]
+    runs-on: [self-hosted, dev]
+    environment: dev # protected environment: add required reviewers in repo settings
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that this runner is the development environment
+        id: guard
+        run: bash scripts/ci/check-runner-environment.sh dev
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the payment-sim image of this commit
+        run: docker pull "ghcr.io/${GITHUB_REPOSITORY,,}/payment-sim:${GITHUB_SHA}"
+      - name: Integration tests (PostgreSQL, RabbitMQ, payment-sim; throw-away, no skips allowed)
+        run: |
+          export PAYMENT_SIM_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/payment-sim:${GITHUB_SHA}"
+          OUT_DIR="$RUNNER_TEMP/nfr095/integration" bash scripts/ci/run-dev-integration.sh
+      # Each runner builds, starts, verifies and removes its own Compose project (random name, loopback-only ports).
+      - name: "System test: distributed architecture (NFR-001)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_distributed_architecture.py --evidence "$RUNNER_TEMP/nfr095/system/nfr001.json"
+      - name: "System test: synchronous and asynchronous flows (NFR-010)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_sync_async.py --out "$RUNNER_TEMP/nfr095/system/nfr010"
+      - name: "System test: call timeouts and dependency outages (NFR-012)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_call_timeouts.py --out "$RUNNER_TEMP/nfr095/system/nfr012"
+      - name: "System test: health and metrics (NFR-071)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_health_metrics.py --out "$RUNNER_TEMP/nfr095/system/nfr071"
+      - name: Preserve test reports and redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr095-dev-runner-tests
+          path: ${{ runner.temp }}/nfr095/
+          if-no-files-found: warn
+      - name: Log out from GHCR
+        if: always()
+        run: docker logout ghcr.io || true
