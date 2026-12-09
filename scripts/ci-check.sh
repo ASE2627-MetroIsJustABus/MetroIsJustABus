@@ -6,7 +6,7 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, contracts, deployed-contract unit guards, commit trailers, gitleaks, security (bandit + Trivy),
+# Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, commit trailers, gitleaks, security (bandit + Trivy),
 # makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
 # missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
@@ -87,8 +87,11 @@ changed() { [ "$ALL" -eq 1 ] && return 0; printf '%s\n' "$CHANGED" | grep -qE "$
 SHARED='^(packages/metro_common/|\.github/workflows/|scripts/ci-check\.sh$)'
 
 # ---------- static gates ----------
-gate "lint: ruff check" uvx ruff check .
-gate "lint: ruff format --check" uvx ruff format --check .
+# ruff is pinned as in ci.yml (NFR-084); tests/quality checks that both use the same version.
+gate "lint: ruff check" uvx ruff@0.16.9 check .
+gate "lint: ruff format --check" uvx ruff@0.16.9 format --check .
+gate "static-analysis gate self-test" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
 
 contracts() {
   uv sync -q --locked --project packages/metro_common --group contracts &&
