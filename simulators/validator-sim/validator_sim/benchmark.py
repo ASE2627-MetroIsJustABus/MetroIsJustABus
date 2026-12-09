@@ -16,7 +16,7 @@ from validator_sim.client import ApiRequestError, ValidatorSimClient
 
 SIMULATOR_ROUND_TRIP_BOUNDARY = "simulator_to_service_round_trip"
 DEFAULT_TARGET_P95_SECONDS = 1.0
-PROVISIONAL_TARGET_STATUS = "provisional"
+CONFIRMED_TARGET_STATUS = "confirmed"
 
 
 @dataclass(frozen=True)
@@ -84,7 +84,7 @@ class SimulatorBenchmarkReport:
     max_ms: float
     measurement_boundary: str = SIMULATOR_ROUND_TRIP_BOUNDARY
     target_p95_seconds: float = DEFAULT_TARGET_P95_SECONDS
-    target_status: str = PROVISIONAL_TARGET_STATUS
+    target_status: str = CONFIRMED_TARGET_STATUS
     meets_p95_target: bool = True
 
     def to_dict(self) -> dict[str, Any]:
@@ -293,6 +293,6 @@ def run_validator_round_trip_benchmark(
         max_ms=summary.max_ms,
         measurement_boundary=SIMULATOR_ROUND_TRIP_BOUNDARY,
         target_p95_seconds=profile.target_p95_seconds,
-        target_status=PROVISIONAL_TARGET_STATUS,
+        target_status=CONFIRMED_TARGET_STATUS,
         meets_p95_target=summary.p95_ms < (profile.target_p95_seconds * 1000.0),
     )

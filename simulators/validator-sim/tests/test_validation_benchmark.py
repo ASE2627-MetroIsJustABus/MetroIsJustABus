@@ -143,4 +143,6 @@ def test_run_validator_round_trip_benchmark_reports_p95_and_correctness() -> Non
     assert report.correctness_passed is True
     assert report.p95_ms > 0.0
     assert report.p95_ms < 1000.0
+    assert report.target_p95_seconds == 1.0
+    assert report.target_status == "confirmed"
     assert report.meets_p95_target is True

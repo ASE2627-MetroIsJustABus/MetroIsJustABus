@@ -132,5 +132,5 @@ def test_measure_validation_latency_management_command_outputs_json() -> None:
     assert payload["measurementBoundary"] == API_RESPONSE_TIME_BOUNDARY
     assert payload["correctnessPassed"] is True
     assert payload["targetP95Seconds"] == 1.0
-    assert payload["targetStatus"] == "provisional"
+    assert payload["targetStatus"] == "confirmed"
     assert payload["p95Ms"] < 1000.0

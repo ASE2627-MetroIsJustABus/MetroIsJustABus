@@ -23,7 +23,7 @@ from tickets.models import Ticket, ValidationAttempt, Validator
 VALIDATIONS_URL = "/api/ticketing/v1/validations"
 API_RESPONSE_TIME_BOUNDARY = "api_response_time"
 DEFAULT_TARGET_P95_SECONDS = 1.0
-PROVISIONAL_TARGET_STATUS = "provisional"
+CONFIRMED_TARGET_STATUS = "confirmed"
 
 
 class ValidationOutcomeKind(StrEnum):
@@ -106,7 +106,7 @@ class ValidationBenchmarkResult:
     max_ms: float
     measurement_boundary: str = API_RESPONSE_TIME_BOUNDARY
     target_p95_seconds: float = DEFAULT_TARGET_P95_SECONDS
-    target_status: str = PROVISIONAL_TARGET_STATUS
+    target_status: str = CONFIRMED_TARGET_STATUS
     meets_p95_target: bool = True
     latencies_ms: list[float] = field(default_factory=list)
 
@@ -400,7 +400,9 @@ def verify_database_consistency(
     for ticket in fixtures.accepted_tickets:
         ticket.refresh_from_db()
         if ticket.remaining_journeys != 9:
-            failures.append(f"Accepted ticket {ticket.id} expected remaining_journeys=9, got {ticket.remaining_journeys}.")
+            failures.append(
+                f"Accepted ticket {ticket.id} expected remaining_journeys=9, got {ticket.remaining_journeys}."
+            )
 
     for ticket in fixtures.exhausted_tickets:
         ticket.refresh_from_db()
@@ -478,7 +480,7 @@ def run_validation_latency_benchmark(
         max_ms=latency_summary.max_ms,
         measurement_boundary=API_RESPONSE_TIME_BOUNDARY,
         target_p95_seconds=active_profile.target_p95_seconds,
-        target_status=PROVISIONAL_TARGET_STATUS,
+        target_status=CONFIRMED_TARGET_STATUS,
         meets_p95_target=meets_target,
         latencies_ms=latencies_ms,
     )

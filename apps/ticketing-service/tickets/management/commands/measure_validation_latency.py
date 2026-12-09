@@ -11,7 +11,7 @@ from tickets.benchmarks import ValidationLoadProfile, run_validation_latency_ben
 class Command(BaseCommand):
     """Run the reproducible validation latency benchmark and report p95 and correctness (NFR-041)."""
 
-    help = "Measure validation API p95 latency and correctness against the provisional 1s target (NFR-041)."
+    help = "Measure validation API p95 latency and correctness against the team-confirmed 1s target (NFR-041)."
 
     def add_arguments(self, parser: Any) -> None:
         """Register CLI flags for request count, p95 target, seed, and JSON output."""
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             "--target",
             type=float,
             default=1.0,
-            help="Provisional p95 latency target in seconds (default: 1.0).",
+            help="Team-confirmed p95 latency target in seconds (default: 1.0).",
         )
         parser.add_argument(
             "--seed",
@@ -56,7 +56,7 @@ class Command(BaseCommand):
         if result.meets_p95_target and result.correctness_passed:
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"PASSED: p95 ({result.p95_ms:.2f} ms) < {profile.target_p95_seconds:.2f}s (provisional) "
+                    f"PASSED: p95 ({result.p95_ms:.2f} ms) < {profile.target_p95_seconds:.2f}s ({result.target_status}) "
                     "and correctness checks passed."
                 )
             )
