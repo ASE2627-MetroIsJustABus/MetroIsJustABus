@@ -160,6 +160,32 @@ jobs:
             exit 1
           fi
 
+  containerisation:
+    name: Containerised environment (NFR-096)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Starts every component and supporting service from deploy/compose/compose.yml with throw-away credentials,
+    # checks health, network isolation, the simulators and persistence across down/up, then removes everything.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Check container definitions
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/deployment -o 'markers=req: Requirement traceability' -q
+      - name: Start and verify the whole environment
+        run: uv run tests/system/run_containerised_environment.py --evidence "$RUNNER_TEMP/nfr096/evidence.json"
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr096-containerised-environment
+          path: ${{ runner.temp }}/nfr096/
+          if-no-files-found: warn
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -603,7 +629,7 @@ jobs:
 
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    needs: [lint, contracts, deployed-contracts, secret-scan, containerisation, test-metro-common, test-disruption-sim, test-validator-sim, test-web, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -618,6 +644,9 @@ jobs:
           - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
+          # NFR-096: every component has an image (tests/deployment/test_nfr096_containerisation.py).
+          - { name: validator-sim, dockerfile: simulators/validator-sim/Dockerfile }
+          - { name: disruption-sim, dockerfile: simulators/disruption-sim/Dockerfile }
           - { name: web, dockerfile: apps/web/Dockerfile, target: runner } # passenger web (nginx), MET-147
     steps:
       - uses: actions/checkout@v4

@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for ticketing-service (conventions.md: Containers)
-FROM python:3.13-slim-bookworm AS builder
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS builder
 
 WORKDIR /app
 RUN pip install --no-cache-dir uv
@@ -13,7 +13,7 @@ WORKDIR /app/apps/ticketing-service
 RUN uv sync --locked --no-dev
 
 # Final runtime image
-FROM python:3.13-slim-bookworm AS runner
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS runner
 
 # Non-root user for security (conventions.md: Containers)
 RUN groupadd -g 1000 appgroup && \
