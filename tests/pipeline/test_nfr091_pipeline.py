@@ -15,7 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
 # Jobs that come after the gates; every other job is a gate.
-DOWNSTREAM = {"build-images", "artefact-manifest", "deploy-dev", "integration-dev"}
+DOWNSTREAM = {"build-images", "artefact-manifest", "deploy-dev", "verify-dev", "integration-dev"}
 # Runs on pull requests only: as a `needs` entry it would skip the build on push to main (design.md).
 PR_ONLY_GATES = {"commit-trailers"}
 # Dockerfiles that are not deployable components.

@@ -42,6 +42,9 @@ and none of the 52 merged PRs has a GitHub review. See section 5.
 | `test-metro-common`, `test-disruption-sim`, `test-payment-sim`, `test-ticketing`, `test-core`, `test-notification` | Tests (...) | PR, push |
 | `build-images` | Build image (...) | needs every job above except `commit-trailers` |
 | `deploy-dev` | Deploy to dev | push to `main` only, self-hosted runner, environment `dev` |
+| `verify-dev` | Verify dev deployment (NFR-093) | push to `main` only, after `deploy-dev`, self-hosted runner, environment `dev` |
+| `pipeline-guards` | Pipeline gate and artefact guards (NFR-091) | PR, push (runs `tests/pipeline`: NFR-091 and NFR-093) |
+| `gate`, `deploy-prod` (`promote-prod.yml`) | Promotion gate, Deploy to production | after CI of a push to `main`; prod runner, environment `production` (MET-141) |
 | `integration-dev` | Integration and system tests (dev VM) | push to `main` only, self-hosted runner, environment `dev`; needs `build-images` ([environments.md](../deploy/environments.md)) |
 
 None of these is configured as a *required* status check in GitHub today. `apps/web` has no CI job.
