@@ -146,6 +146,7 @@ def run(token: str) -> dict[str, Any]:
             "caller": "RemoteProtocolError",
             "replay_status": 201,
             "replayed_body_equal": True,
+            "later_device_time_status": 200,
             "conflict_status": 409,
             "new_purchase_status": 201,
             "control_purchase_id": control.json()["id"],
@@ -182,9 +183,13 @@ def run(token: str) -> dict[str, Any]:
             assert statuses == [200]
         vr = client.post(app + VALIDATIONS, json=validation, headers=vh)
         assert vr.status_code == 200 and vr.json() == first_validation and validation_state() == state
-        vc = client.post(
+        # TV-AC-10b (MET-195): a lost-response retry whose device clock moved on returns the first result.
+        vt = client.post(
             app + VALIDATIONS, json={**validation, "usedAt": (AT + timedelta(seconds=1)).isoformat()}, headers=vh
         )
+        assert vt.status_code == 200 and vt.json() == first_validation and validation_state() == state
+        # Reusing the key for another ticket is a conflict and changes nothing.
+        vc = client.post(app + VALIDATIONS, json={**validation, "ticketId": control.json()["ticketId"]}, headers=vh)
         assert vc.status_code == 409 and validation_state() == state
         control_validation = client.post(
             app + VALIDATIONS,
