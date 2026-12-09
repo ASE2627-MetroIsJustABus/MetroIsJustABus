@@ -1,5 +1,7 @@
 # Notification Delay Target & Issuance Benchmark (NFR-042)
 
+> Evidence limitation (MET-163, 2026-12-08): the historical figures below time a direct handler, not producer-commit-to-recipient delivery through the broker. EMAIL currently logs rather than sends SMTP. The [approved A-10 dataset/load](../../.ai/steering/decisions/A-10-network-size-and-performance-load.md) supersedes this document as the academic offered-load baseline; no latency/error threshold or NFR-042 compliance was approved. Historical profiles/results below are retained for provenance, not acceptance evidence.
+
 - **Requirement:** NFR-042 ("Notifications for an event should be issued within 30 s of the event under nominal load.")
 - **Priority:** S — Should (Proposal A)
 - **Linear Issue:** [MET-110](https://linear.app/metroisjustabus-ase/issue/MET-110)
@@ -64,4 +66,4 @@ Benchmark executed across nominal and scaled load scenarios:
 ### Conclusion & Confirmation
 Under nominal load (100 subscribers per event), the notification service processes and issues notifications in **less than 100 milliseconds**, easily exceeding the proposed 30-second target by more than **300x**.
 Even when scaling to hundreds of subscribers with fan-out across multiple channels, maximum issuance latency remains strictly under **1.0 second**.
-The proposed 30-second target is confirmed as fully achievable under nominal load.
+These narrow historical handler results do not confirm the proposed 30-second end-to-end target under the A-10 profile. SMTP coverage and full recipient/transaction timing remain prerequisites.
