@@ -515,6 +515,7 @@ jobs:
           - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
+          - { name: web, dockerfile: apps/web/Dockerfile, target: runner } # passenger web (nginx), MET-147
     steps:
       - uses: actions/checkout@v4
         with:
@@ -534,6 +535,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }} # empty (final stage) except for web
           push: ${{ github.event_name == 'push' }}
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
 
@@ -562,12 +564,18 @@ jobs:
           TAG: ${{ github.sha }}
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
-          for svc in core-backend notification-service ticketing-service payment-sim; do
+          for svc in core-backend notification-service ticketing-service payment-sim occupancy-service web; do
             docker pull "ghcr.io/${REPO}/${svc}:${TAG}"
           done
       # Migrations run as a pipeline step before deployment, never at start-up (conventions.md, NFR-088).
       # A one-off Swarm job, because only Swarm tasks can mount the external Swarm secrets.
       # If it fails, the stack is not deployed and the running services stay as they are.
+      - name: Check dev environment before deploy (secret names, settings, images; no values printed)
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          bash scripts/deploy/check-dev-environment.sh pre
       - name: Run ticketing-service migrations (new image, before the update)
         env:
           TAG: ${{ github.sha }}
@@ -579,12 +587,16 @@ jobs:
             echo "::error::Stack not deployed yet (network metro_default or service metro_ticketing-db is missing); deploy once manually, see the header of deploy/stack/dev.yml."
             exit 1
           fi
+          # MET-147: ticketing-db is only on metro_ticketing-data. Until the first deploy of that stack version the
+          # network does not exist and ticketing-db is still on metro_default.
+          db_network=metro_ticketing-data
+          docker network inspect "$db_network" >/dev/null 2>&1 || db_network=metro_default
           job="ticketing-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           trap 'docker service rm "$job" >/dev/null 2>&1 || true' EXIT
           # Keep these env vars and secrets in sync with ticketing-service in deploy/stack/dev.yml.
           docker service create --detach --quiet --name "$job" \
             --mode replicated-job --restart-condition none --no-resolve-image \
-            --network metro_default \
+            --network "$db_network" \
             --secret ticketing_secret_key --secret ticketing_db_password \
             --secret core_jwt_public_key --secret payment_sim_service_token \
             --env SECRET_KEY_FILE=/run/secrets/ticketing_secret_key \
@@ -623,6 +635,8 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+      - name: Check dev environment after deploy (replicas and health)
+        run: bash scripts/deploy/check-dev-environment.sh post
       - name: Prune old Docker images and cache
         if: always()
         run: |

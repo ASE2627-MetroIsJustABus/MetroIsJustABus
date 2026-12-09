@@ -1,7 +1,95 @@
 # Docker Swarm stack for the dev environment (single node).
 # Deployed by the `deploy-dev` job in .github/workflows/ci.yml:
 #   REPO=<owner>/<repo, lowercase>  TAG=<git sha>  docker stack deploy -c deploy/stack/dev.yml metro
-# Secrets are external: create them once on the dev VM (see the list at the bottom).
+# Secrets are external: create them once on the dev VM (see the list at the bottom and docs/deploy/dev-environment.md).
+# scripts/deploy/check-dev-environment.sh checks secrets and images before the deploy and service health after it.
+#
+# Networks (NFR-099): `default` (metro_default) carries HTTP and AMQP between services. Each database sits only on
+# its own internal network, which only its owning service and that service's workers join.
+# Start order: Swarm has no depends_on. Apps retry their database at start (bounded connect timeout), workers exit
+# non-zero when the broker or database is unavailable and are restarted by `restart_policy`, and readiness
+# (/health/ready) reports dependencies. The images' HEALTHCHECK probes /health/live on port 8000, so it is disabled
+# for worker roles, which serve no HTTP.
+
+x-app-deploy: &app-deploy
+  replicas: 1
+  restart_policy:
+    condition: on-failure
+  update_config:
+    order: start-first
+    failure_action: rollback
+    monitor: 30s
+
+x-worker-deploy: &worker-deploy
+  replicas: 1
+  restart_policy:
+    condition: on-failure
+    delay: 5s
+  update_config:
+    order: stop-first # one worker of each role at a time
+    failure_action: rollback
+    monitor: 30s
+
+# MET-116: explicit non-guest broker credentials for every AMQP client.
+x-broker-env: &broker-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: metro
+  RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+
+x-db-healthcheck: &db-healthcheck
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+x-core-env: &core-env
+  SECRET_KEY_FILE: /run/secrets/core_secret_key
+  ALLOWED_HOSTS: '["core-backend","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  POSTGRES_HOST: core-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: core
+  POSTGRES_USER: core
+  POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password
+  JWT_PRIVATE_KEY_FILE: /run/secrets/core_jwt_private_key
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-dev
+
+# Keep environment and secrets in sync with the migration job in the deploy-dev job (.github/workflows/ci.yml).
+x-ticketing-env: &ticketing-env
+  SECRET_KEY_FILE: /run/secrets/ticketing_secret_key
+  ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  POSTGRES_HOST: ticketing-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ticketing
+  POSTGRES_USER: ticketing
+  POSTGRES_PASSWORD_FILE: /run/secrets/ticketing_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-dev
+  PAYMENT_SIM_URL: http://payment-sim:8000
+  PAYMENT_SIM_TOKEN_FILE: /run/secrets/payment_sim_service_token
+
+x-notification-env: &notification-env
+  SECRET_KEY_FILE: /run/secrets/notification_secret_key
+  ALLOWED_HOSTS: '["notification-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  POSTGRES_HOST: notification-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: notification
+  POSTGRES_USER: notification
+  POSTGRES_PASSWORD_FILE: /run/secrets/notification_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-dev
+
+x-occupancy-env: &occupancy-env
+  SECRET_KEY_FILE: /run/secrets/occupancy_secret_key
+  ALLOWED_HOSTS: '["occupancy-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  POSTGRES_HOST: occupancy-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: occupancy
+  POSTGRES_USER: occupancy
+  POSTGRES_PASSWORD_FILE: /run/secrets/occupancy_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-dev
+  CORE_BACKEND_URL: http://core-backend:8000
 
 services:
   core-db:
@@ -14,11 +102,11 @@ services:
       - core_db_password
     volumes:
       - core-db-data:/var/lib/postgresql/data
+    networks:
+      - core-data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U core -d core"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      <<: *db-healthcheck
     deploy:
       replicas: 1
       restart_policy:
@@ -34,11 +122,11 @@ services:
       - ticketing_db_password
     volumes:
       - ticketing-db-data:/var/lib/postgresql/data
+    networks:
+      - ticketing-data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ticketing -d ticketing"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      <<: *db-healthcheck
     deploy:
       replicas: 1
       restart_policy:
@@ -54,18 +142,79 @@ services:
       - notification_db_password
     volumes:
       - notification-db-data:/var/lib/postgresql/data
+    networks:
+      - notification-data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U notification -d notification"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      <<: *db-healthcheck
     deploy:
       replicas: 1
       restart_policy:
         condition: on-failure
 
+  occupancy-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: occupancy
+      POSTGRES_USER: occupancy
+      POSTGRES_PASSWORD_FILE: /run/secrets/occupancy_db_password
+    secrets:
+      - occupancy_db_password
+    volumes:
+      - occupancy-db-data:/var/lib/postgresql/data
+    networks:
+      - occupancy-data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U occupancy -d occupancy"]
+      <<: *db-healthcheck
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  rabbitmq:
+    # Same pinned image as the local MET-83 stack. No ports are published: AMQP (5672), management (15672) and
+    # Prometheus (15692) are reachable only on the stack network (NFR-071).
+    image: rabbitmq:4.3-management
+    # The node name rabbit@<hostname> must stay the same across tasks, or a new task ignores the data volume.
+    hostname: rabbitmq
+    # RabbitMQ has no *_FILE variable: read the password from the Swarm secret at start, never from git or the
+    # service spec. RABBITMQ_DEFAULT_* only create the user and vhost on first boot (empty volume); because the
+    # default user is not `guest`, no guest user is created (MET-116).
+    entrypoint:
+      - sh
+      - -c
+      - 'RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbitmq_password)" exec docker-entrypoint.sh rabbitmq-server'
+    environment:
+      RABBITMQ_DEFAULT_USER: metro
+      # Default vhost "/": occupancy-service has no RABBITMQ_VHOST setting yet, so all clients share "/" until it
+      # does (decision recorded in docs/deploy/dev-environment.md).
+      RABBITMQ_DEFAULT_VHOST: /
+    secrets:
+      - rabbitmq_password
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      update_config:
+        order: stop-first # one broker node owns the data volume
+
   payment-sim:
     image: ghcr.io/${REPO}/payment-sim:${TAG}
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --config config/gunicorn.py --bind 0.0.0.0:8000 --workers 2 --access-logfile -
     environment:
       SECRET_KEY_FILE: /run/secrets/payment_sim_secret_key
       SERVICE_TOKEN_FILE: /run/secrets/payment_sim_service_token
@@ -76,6 +225,8 @@ services:
       - payment_sim_service_token
     volumes:
       - payment-sim-data:/data
+    networks:
+      - default
     deploy:
       replicas: 1
       restart_policy:
@@ -92,15 +243,7 @@ services:
       - -c
       - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --config config/gunicorn.py --bind 0.0.0.0:8000 --workers 2 --access-logfile -
     environment:
-      SECRET_KEY_FILE: /run/secrets/core_secret_key
-      ALLOWED_HOSTS: '["core-backend","localhost","10.17.0.81","metro.dei.uc.pt"]'
-      POSTGRES_HOST: core-db
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: core
-      POSTGRES_USER: core
-      POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password
-      JWT_PRIVATE_KEY_FILE: /run/secrets/core_jwt_private_key
-      JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+      <<: *core-env
     secrets:
       - core_secret_key
       - core_db_password
@@ -108,78 +251,191 @@ services:
       - core_jwt_public_key
     ports:
       - "8001:8000"
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-      update_config:
-        order: start-first
-        failure_action: rollback
-        monitor: 30s
+    networks:
+      default:
+        aliases: [core-api] # upstream name in apps/web/nginx.conf
+      core-data: {}
+    deploy: *app-deploy
 
-  # Keep environment and secrets in sync with the migration job in the deploy-dev job (.github/workflows/ci.yml).
+  core-relay:
+    image: ghcr.io/${REPO}/core-backend:${TAG}
+    command: [python, manage.py, publish_outbox]
+    environment:
+      <<: [*core-env, *broker-env]
+    secrets:
+      - core_secret_key
+      - core_db_password
+      - core_jwt_private_key
+      - core_jwt_public_key
+      - rabbitmq_password
+    networks:
+      - default
+      - core-data
+    healthcheck:
+      disable: true
+    deploy: *worker-deploy
+
   ticketing-service:
     image: ghcr.io/${REPO}/ticketing-service:${TAG}
     environment:
-      SECRET_KEY_FILE: /run/secrets/ticketing_secret_key
-      ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
-      POSTGRES_HOST: ticketing-db
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: ticketing
-      POSTGRES_USER: ticketing
-      POSTGRES_PASSWORD_FILE: /run/secrets/ticketing_db_password
-      JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
-      PAYMENT_SIM_URL: http://payment-sim:8000
-      PAYMENT_SIM_TOKEN_FILE: /run/secrets/payment_sim_service_token
+      <<: *ticketing-env
+      VALIDATOR_TOKEN_FILE: /run/secrets/validator_token
     secrets:
       - ticketing_secret_key
       - ticketing_db_password
       - core_jwt_public_key
       - payment_sim_service_token
+      - validator_token
     ports:
       - "8000:8000"
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-      update_config:
-        order: start-first
-        failure_action: rollback
-        monitor: 30s
+    networks:
+      default:
+        aliases: [ticketing-api] # upstream name in apps/web/nginx.conf
+      ticketing-data: {}
+    deploy: *app-deploy
+
+  ticketing-relay:
+    image: ghcr.io/${REPO}/ticketing-service:${TAG}
+    command: [python, manage.py, publish_outbox]
+    environment:
+      <<: [*ticketing-env, *broker-env]
+    secrets:
+      - ticketing_secret_key
+      - ticketing_db_password
+      - core_jwt_public_key
+      - payment_sim_service_token
+      - rabbitmq_password
+    networks:
+      - default
+      - ticketing-data
+    healthcheck:
+      disable: true
+    deploy: *worker-deploy
+
+  ticketing-reconciler:
+    image: ghcr.io/${REPO}/ticketing-service:${TAG}
+    command: [python, manage.py, reconcile_purchases]
+    environment:
+      <<: *ticketing-env
+    secrets:
+      - ticketing_secret_key
+      - ticketing_db_password
+      - core_jwt_public_key
+      - payment_sim_service_token
+    networks:
+      - default
+      - ticketing-data
+    healthcheck:
+      disable: true
+    deploy: *worker-deploy
 
   notification-service:
     image: ghcr.io/${REPO}/notification-service:${TAG}
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --config config/gunicorn.py --bind 0.0.0.0:8000 --workers 2 --access-logfile -
     environment:
-      SECRET_KEY_FILE: /run/secrets/notification_secret_key
-      ALLOWED_HOSTS: '["notification-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
-      POSTGRES_HOST: notification-db
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: notification
-      POSTGRES_USER: notification
-      POSTGRES_PASSWORD_FILE: /run/secrets/notification_db_password
-      JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+      <<: *notification-env
     secrets:
       - notification_secret_key
       - notification_db_password
       - core_jwt_public_key
     ports:
       - "8002:8000"
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-      update_config:
-        order: start-first
-        failure_action: rollback
-        monitor: 30s
+    networks:
+      default:
+        aliases: [notification-api] # upstream name in apps/web/nginx.conf
+      notification-data: {}
+    deploy: *app-deploy
+
+  notification-consumer:
+    image: ghcr.io/${REPO}/notification-service:${TAG}
+    command: [python, manage.py, consume_events]
+    environment:
+      <<: [*notification-env, *broker-env]
+    secrets:
+      - notification_secret_key
+      - notification_db_password
+      - core_jwt_public_key
+      - rabbitmq_password
+    networks:
+      - default
+      - notification-data
+    healthcheck:
+      disable: true
+    deploy: *worker-deploy
+
+  occupancy-service:
+    image: ghcr.io/${REPO}/occupancy-service:${TAG}
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --access-logfile -
+    environment:
+      <<: *occupancy-env
+    secrets:
+      - occupancy_secret_key
+      - occupancy_db_password
+      - core_jwt_public_key
+    ports:
+      - "8003:8000"
+    networks:
+      - default
+      - occupancy-data
+    deploy: *app-deploy
+
+  occupancy-consumer:
+    image: ghcr.io/${REPO}/occupancy-service:${TAG}
+    command: [python, manage.py, consume_occupancy_events]
+    environment:
+      <<: [*occupancy-env, *broker-env]
+    secrets:
+      - occupancy_secret_key
+      - occupancy_db_password
+      - core_jwt_public_key
+      - rabbitmq_password
+    networks:
+      - default
+      - occupancy-data
+    healthcheck:
+      disable: true
+    deploy: *worker-deploy
+
+  web:
+    image: ghcr.io/${REPO}/web:${TAG}
+    ports:
+      - "8080:8080"
+    networks:
+      - default
+    deploy: *app-deploy
+
+networks:
+  default:
+    driver: overlay
+  core-data:
+    driver: overlay
+    internal: true
+  ticketing-data:
+    driver: overlay
+    internal: true
+  notification-data:
+    driver: overlay
+    internal: true
+  occupancy-data:
+    driver: overlay
+    internal: true
 
 volumes:
   core-db-data:
   ticketing-db-data:
   notification-db-data:
+  occupancy-db-data:
   payment-sim-data:
+  rabbitmq-data:
 
-# Create once on the dev VM (docker swarm init first):
+# Create once on the dev VM (docker swarm init first). Exact commands, with placeholders only:
+# docs/deploy/dev-environment.md. Generic form:
 #   printf '%s' "<value>" | docker secret create <name> -
 # core_jwt_private_key: docker secret create core_jwt_private_key ./private.pem
 # core_jwt_public_key: docker secret create core_jwt_public_key ./public.pem
@@ -203,4 +459,12 @@ secrets:
   payment_sim_service_token:
     external: true
   core_jwt_public_key:
+    external: true
+  occupancy_secret_key:
+    external: true
+  occupancy_db_password:
+    external: true
+  rabbitmq_password:
+    external: true
+  validator_token:
     external: true
