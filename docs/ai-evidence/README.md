@@ -5,6 +5,7 @@
 When human intervention is required, and the interventions recorded so far: [human-intervention.md](human-intervention.md).
 
 AI use per lifecycle phase (requirements to deployment), its validation and how delegation changed: [lifecycle.md](lifecycle.md).
+Per-member contributions snapshot and the recording, review and redaction practice: [contributions.md](contributions.md), [recording-practice.md](recording-practice.md).
 
 ## Format
 
