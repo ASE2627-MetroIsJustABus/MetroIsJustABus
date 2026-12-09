@@ -102,6 +102,24 @@ jobs:
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
 
+  pipeline-guards:
+    name: Pipeline gate and artefact guards (NFR-091)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Fails when a gate job is not wired into build-images, an image is not versioned by revision,
+      # or deployment no longer waits for the artefact manifest. Spec: .ai/sdd/specs/pipeline-artefacts/.
+      - name: Check pipeline guards
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/pipeline -q
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -498,9 +516,27 @@ jobs:
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
         run: uv run --locked --group dev pytest --no-migrations -m "not system"
 
+  # NFR-091: no deployable artefact is created before every quality gate passed. `needs` lists every gate job
+  # except commit-trailers, which runs on pull requests only (a skipped need would skip the build on push);
+  # it still blocks the PR. tests/pipeline fails when a new gate job is not listed here.
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts
+      - pipeline-guards
+      - secret-scan
+      - security
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -515,6 +551,7 @@ jobs:
           - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
+          - { name: web, dockerfile: apps/web/Dockerfile, target: runner }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -530,17 +567,86 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build (and push on main)
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           push: ${{ github.event_name == 'push' }}
+          # Image tag = git SHA (conventions.md); the labels tie the image to its source revision (NFR-091).
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+      - name: Record artefact (reference and digest)
+        id: record
+        env:
+          COMPONENT: ${{ matrix.name }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          REVISION: ${{ github.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PUBLISHED: ${{ github.event_name == 'push' }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py record --component "$COMPONENT" --image "ghcr.io/${REPO}/${COMPONENT}"
+          --revision "$REVISION" --dockerfile "$DOCKERFILE" --digest "$DIGEST" --published "$PUBLISHED"
+          --out "$RUNNER_TEMP/artefacts/artefact-${COMPONENT}.json"
+      - name: Keep artefact record
+        id: upload-record
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-${{ matrix.name }}
+          path: ${{ runner.temp }}/artefacts/artefact-${{ matrix.name }}.json
+          if-no-files-found: error
+          retention-days: 90
+
+  # NFR-091: one manifest per run, marked `created`. Promotion to an environment is a separate record (deploy-*).
+  # Runs only when every image of the matrix was built; it fails on a missing component or digest.
+  artefact-manifest:
+    name: Artefact manifest (NFR-091)
+    needs: [build-images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      COMPONENTS: core-backend notification-service occupancy-service ticketing-service payment-sim web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download artefact records
+        uses: actions/download-artifact@v4
+        with:
+          pattern: artefact-*
+          path: ${{ runner.temp }}/records
+          merge-multiple: true
+      - name: Combine, validate and summarise
+        id: combine
+        env:
+          REVISION: ${{ github.sha }}
+          HEAD_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py combine --records "$RUNNER_TEMP/records" --expect "$COMPONENTS"
+          --revision "$REVISION" --head-revision "$HEAD_REVISION" --ref "$REF" --event "$EVENT"
+          --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/manifest/artefacts.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep artefact manifest
+        id: upload-manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest/artefacts.json
+          if-no-files-found: error
+          retention-days: 90
 
   deploy-dev:
     name: Deploy to dev
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-images]
+    needs: [build-images, artefact-manifest]
     runs-on: [self-hosted, dev]
     environment: dev # protected environment: add required reviewers in repo settings
     timeout-minutes: 15
@@ -623,6 +729,28 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+      # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
+      - name: Download artefact manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest
+      - name: Record promotion to dev
+        id: promote
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py promote --manifest "$RUNNER_TEMP/manifest/artefacts.json"
+          --environment dev --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/promotion/promotion-dev.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep promotion record
+        id: upload-promotion
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-dev
+          path: ${{ runner.temp }}/promotion/promotion-dev.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Prune old Docker images and cache
         if: always()
         run: |

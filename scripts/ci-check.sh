@@ -6,7 +6,7 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, contracts, deployed-contract unit guards, commit trailers, gitleaks, security (bandit + Trivy),
+# Gates: ruff, contracts, deployed-contract unit guards, pipeline guards (NFR-091), commit trailers, gitleaks, security (bandit + Trivy),
 # makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
 # missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
@@ -116,6 +116,9 @@ if changed "^contracts/|^tests/system/|$SHARED"; then
     --with cryptography --with 'jsonschema[format]>=4.23,<5' python -m pytest tests/system/tests/test_data01_safety.py \
     -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
+
+gate "pipeline guards (NFR-091)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/pipeline -q
 
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
