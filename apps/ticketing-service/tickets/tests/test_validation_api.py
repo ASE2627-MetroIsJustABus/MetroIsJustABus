@@ -1010,6 +1010,38 @@ def test_reused_idempotency_key_with_different_payload_returns_409(
     assert conflict.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
 
 
+@pytest.mark.req("NFR-013")
+@pytest.mark.req("FR-045")
+def test_retry_with_the_same_key_and_a_later_device_time_replays_the_first_result(
+    validator_client: APIClient,
+    active_validator: Validator,
+    passenger_id: uuid.UUID,
+    ticket_type: TicketType,
+) -> None:
+    """Retry with same Idempotency-Key and ticketId but later usedAt replays the first result (TV-AC-10b)."""
+    ticket = _create_issued_ticket(passenger_id, ticket_type)
+    key = str(uuid.uuid4())
+    first_time = datetime(2026, 12, 4, 18, 0, 0, tzinfo=UTC)
+    payload = {
+        "ticketId": str(ticket.id),
+        "validatorId": str(active_validator.id),
+        "usedAt": first_time.isoformat(),
+    }
+
+    first = validator_client.post(VALIDATIONS_URL, data=payload, format="json", HTTP_IDEMPOTENCY_KEY=key)
+    retry_payload = {**payload, "usedAt": (first_time + timedelta(seconds=5)).isoformat()}
+    retry = validator_client.post(VALIDATIONS_URL, data=retry_payload, format="json", HTTP_IDEMPOTENCY_KEY=key)
+
+    assert first.status_code == 200
+    assert retry.status_code == 200, retry.content
+    assert retry.json() == first.json()
+    assert ValidationAttempt.objects.filter(ticket=ticket).count() == 1
+    assert TicketStateChange.objects.filter(ticket=ticket).count() == 1
+    ticket.refresh_from_db()
+    assert ticket.status == Ticket.Status.ACTIVE
+    assert ticket.remaining_journeys == 9
+
+
 @pytest.mark.req("FR-045")
 def test_invalid_idempotency_key_header_returns_400(
     validator_client: APIClient,
