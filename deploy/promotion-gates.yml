@@ -20,6 +20,7 @@ required_jobs:
   - deployed-contracts-architecture
   - deployed-contracts-data01
   - deployed-contracts-duplicates
+  - deployed-contracts-isolation
   - deployed-contracts
   # Unit and integration tests per component (NFR-080, NFR-081)
   - test-metro-common

@@ -171,9 +171,34 @@ jobs:
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
 
+  deployed-contracts-isolation:
+    name: Deployed interface contracts — isolation (NFR-020)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify consultation and purchase during a notification outage (NFR-020)
+        run: uv run tests/system/run_component_isolation.py --evidence "$RUNNER_TEMP/nfr083/nfr020.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-isolation
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
   deployed-contracts:
     name: Deployed interface contracts (NFR-083)
-    needs: [deployed-contracts-architecture, deployed-contracts-data01, deployed-contracts-duplicates]
+    needs:
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts-isolation
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -183,9 +208,10 @@ jobs:
           ARCH_RESULT: ${{ needs.deployed-contracts-architecture.result }}
           DATA01_RESULT: ${{ needs.deployed-contracts-data01.result }}
           DUPLICATES_RESULT: ${{ needs.deployed-contracts-duplicates.result }}
+          ISOLATION_RESULT: ${{ needs.deployed-contracts-isolation.result }}
         run: |
-          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ]; then
-            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT"
+          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ] || [ "$ISOLATION_RESULT" != "success" ]; then
+            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT isolation=$ISOLATION_RESULT"
             exit 1
           fi
 
@@ -236,7 +262,7 @@ jobs:
           python -m pytest tests/pipeline -q
 
   architecture:
-    name: Architecture and pipeline guards (NFR-004, NFR-032, NFR-090)
+    name: Architecture and pipeline guards (NFR-004, NFR-020, NFR-032, NFR-090)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -747,6 +773,7 @@ jobs:
       - deployed-contracts-architecture
       - deployed-contracts-data01
       - deployed-contracts-duplicates
+      - deployed-contracts-isolation
       - deployed-contracts
       - containerisation
       - pipeline-guards
@@ -883,6 +910,7 @@ jobs:
       - deployed-contracts-architecture
       - deployed-contracts-data01
       - deployed-contracts-duplicates
+      - deployed-contracts-isolation
       - deployed-contracts
       - containerisation
       - pipeline-guards

@@ -28,7 +28,7 @@ CI completed ─► Promote to production (.github/workflows/promote-prod.yml)
 | # | Gate | Where | Blocks when |
 |---|---|---|---|
 | 1 | Lint, secret scan, security scan, self-test, container guards, pipeline tests | `lint`, `secret-scan`, `security`, `quality-gate-selftest`, `containerisation`, `pipeline-guards` | any finding above the job's threshold or failing guard/self-test |
-| 2 | Contracts and disposable full-stack checks | `contracts`, `deployed-contracts-architecture`, `deployed-contracts-data01`, `deployed-contracts-duplicates`, `deployed-contracts` | contract drift, incompatible interface, failed DATA-01 / duplicate-effect checks |
+| 2 | Contracts and disposable full-stack checks | `contracts`, `deployed-contracts-architecture`, `deployed-contracts-data01`, `deployed-contracts-duplicates`, `deployed-contracts-isolation`, `deployed-contracts` | contract drift, incompatible interface, failed DATA-01 / duplicate-effect / isolation checks |
 | 3 | Unit and integration tests of every component | `test-*` (9 jobs) | a failing test |
 | 4 | Versioned images and artefact manifest | `build-images` (8 checks), `artefact-manifest` | an image fails to build or push, or manifest is incomplete |
 | 5 | Dev deployment and dev VM tests | `deploy-dev`, `integration-dev` | missing secret or image, failed migration, a service not healthy and ready within 300 s, a rolled-back update, or failing dev-VM integration/system tests |

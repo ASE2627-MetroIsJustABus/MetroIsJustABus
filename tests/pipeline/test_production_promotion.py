@@ -121,6 +121,7 @@ def test_dev_deployment_and_its_verification_are_gates() -> None:
         "deployed-contracts-architecture",
         "deployed-contracts-data01",
         "deployed-contracts-duplicates",
+        "deployed-contracts-isolation",
     ):
         assert job_id in required
 

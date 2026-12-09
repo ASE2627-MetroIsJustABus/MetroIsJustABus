@@ -7,7 +7,7 @@
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
 # Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, containerisation guards,
-# pipeline guards (NFR-091, NFR-093), architecture guards (NFR-004, NFR-032, NFR-090), commit trailers, gitleaks,
+# pipeline guards (NFR-091, NFR-093), architecture guards (NFR-004, NFR-020, NFR-032, NFR-090), commit trailers, gitleaks,
 # security (bandit + Trivy), makemigrations --check (ticketing, occupancy) and the pytest command of each changed
 # component. A gate whose tool is missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is
 # given: it is not a full CI result.
@@ -137,8 +137,8 @@ fi
 gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
   python -m pytest tests/pipeline -q
 
-# Fast (plain pytest over repository files), so it always runs: boundaries, ownership and pipeline coverage.
-gate "architecture: NFR-004, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
+# Fast (plain pytest over repository files), so it always runs: boundaries, isolation, ownership and pipeline coverage.
+gate "architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
   --with pyyaml python -m pytest tests/architecture -q
 
 trailers() {
