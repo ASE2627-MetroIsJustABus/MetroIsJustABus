@@ -1,6 +1,6 @@
-# Tasks — Containerised components and supporting services (NFR-096)
+# Tasks — Containerised components and supporting services (NFR-096, MET-144)
 
-**Status:** Implemented on branch `claude/confident-tesla-r1vdqa` at the issue owner's request of 2026-12-09
+**Status:** Implemented for MET-144 on branch `MET-144-containerisation` at the issue owner's request of 2026-12-09
 ("do all changes necessary for this issue to be marked as solved"). The spec still needs team review before merge.
 
 | ID | Task | Where | Covers | Done when |
