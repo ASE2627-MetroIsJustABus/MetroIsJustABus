@@ -31,10 +31,34 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      # NFR-084: ruff is pinned so a new release cannot change the gate without a commit. Keep the version in sync
+      # with scripts/ci-check.sh; tests/quality checks both. Violations appear as annotations on the PR diff.
       - name: Ruff lint
-        run: uvx ruff check .
+        run: uvx ruff@0.16.9 check . --output-format=github
       - name: Ruff format check
-        run: uvx ruff format --check .
+        run: uvx ruff@0.16.9 format --check .
+      - name: Record ruff results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx ruff@0.16.9 check . --exit-zero --output-format=json --output-file "$out/ruff-check.json"
+          uvx ruff@0.16.9 format --check . > "$out/ruff-format.txt" 2>&1 || true
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg ruff "$(uvx ruff@0.16.9 --version)" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $ruff}' \
+            > "$out/revision.json"
+          echo "ruff findings: $(jq length "$out/ruff-check.json") (revision $GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload ruff results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-lint-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
 
   contracts:
     name: Versioned interface contracts (NFR-006)
@@ -314,6 +338,32 @@ jobs:
         run: >-
           uvx bandit==1.9.4 -r apps simulators packages -lll -ii
           -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+      # NFR-084: keep the full report (all severities and confidences) for this revision; the gate above
+      # still fails only on HIGH. tests/quality checks the gate's threshold and exclusions.
+      - name: Record bandit results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx bandit==1.9.4 -q -r apps simulators packages --exit-zero -f json -o "$out/bandit.json" \
+            -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg tool "bandit 1.9.4" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $tool}' \
+            > "$out/revision.json"
+          jq -r '"bandit findings by severity: " + ([.results[].issue_severity] | group_by(.)
+            | map("\(.[0])=\(length)") | join(", ")) + " (revision '"$GITHUB_SHA"')"' "$out/bandit.json" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload bandit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-security-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
       - name: Install Trivy CLI
         env:
           TRIVY_VERSION: "0.77.0"
@@ -333,6 +383,24 @@ jobs:
         run: |
           trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .
           trivy version
+
+  quality-gate-selftest:
+    name: Static-analysis gate self-test (NFR-084)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Runs the ruff and bandit commands of this file on seeded violations and checks that each one fails its gate,
+    # so a change that weakens a gate fails here. See docs/testing/nfr-084-static-analysis.md.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Seeded violations fail ruff, ruff format and bandit
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
 
   test-metro-common:
     name: Tests (metro_common)
@@ -662,6 +730,7 @@ jobs:
       - pipeline-guards
       - secret-scan
       - security
+      - quality-gate-selftest
       - test-metro-common
       - test-disruption-sim
       - test-validator-sim
