@@ -70,10 +70,10 @@ jobs:
         # AsyncAPI validation downloads a pinned official meta-schema over HTTPS.
         # These checks need no broker, database, credentials or self-hosted runner.
 
-  deployed-contracts:
-    name: Deployed interface contracts (NFR-083)
+  deployed-contracts-architecture:
+    name: Deployed interface contracts — architecture (NFR-083)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,24 +85,80 @@ jobs:
         run: >-
           uv run --no-project --python 3.13 --with pytest --with 'jsonschema[format]>=4.23,<5'
           python -m pytest contracts/deployed/tests -o pythonpath=. -o 'markers=req: Requirement traceability' -q
-      - name: Verify real interfaces and incompatible candidates
-        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
       - name: Check disposable DATA-01 reset guards
         run: >-
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Verify real interfaces and incompatible candidates
+        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-architecture
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts-data01:
+    name: Deployed interface contracts — DATA-01
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-data01
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts-duplicates:
+    name: Deployed interface contracts — duplicates (NFR-022)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Verify post-effect duplicate prevention (NFR-022)
         run: uv run tests/system/run_duplicate_effects.py --evidence "$RUNNER_TEMP/nfr083/met98.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nfr083-deployed-contracts
+          name: nfr083-duplicates
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
+
+  deployed-contracts:
+    name: Deployed interface contracts (NFR-083)
+    needs: [deployed-contracts-architecture, deployed-contracts-data01, deployed-contracts-duplicates]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all deployed contract checks succeeded
+        env:
+          ARCH_RESULT: ${{ needs.deployed-contracts-architecture.result }}
+          DATA01_RESULT: ${{ needs.deployed-contracts-data01.result }}
+          DUPLICATES_RESULT: ${{ needs.deployed-contracts-duplicates.result }}
+        run: |
+          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ]; then
+            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT"
+            exit 1
+          fi
 
   secret-scan:
     name: Secret scan (gitleaks)

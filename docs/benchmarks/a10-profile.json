@@ -1,0 +1,216 @@
+{
+  "id": "a10-v1",
+  "decision": ".ai/steering/decisions/A-10-network-size-and-performance-load.md",
+  "approval": {
+    "status": "approved_dataset_and_offered_load_only",
+    "date": "2026-12-08",
+    "approver": "human requester acting for the team; personal identity unknown",
+    "evidence": "Explicit approval in this task chat; excludes latency/error thresholds, real-world demand and performance compliance"
+  },
+  "acceptance": {
+    "status": "unresolved",
+    "latency_thresholds": null,
+    "error_budget": null,
+    "notification_statistic": null,
+    "peak_validation_latency_scope": null,
+    "recovery_deadline": null
+  },
+  "dataset": {
+    "lines": 20,
+    "patterns_per_line": 1,
+    "exclusive_stops": 100,
+    "shared_stops": 100,
+    "lines_per_shared_stop": 3,
+    "exclusive_stops_per_line": 5,
+    "shared_groups": 5,
+    "shared_bases": 20,
+    "service_weeks": 13,
+    "weeks_before_run_week": 4,
+    "weeks_after_run_week": 8,
+    "weekdays_per_week": 5,
+    "weekend_days_per_week": 2,
+    "schedules_per_line": 1,
+    "variants_per_line": 2,
+    "weekday_trips_per_line": 60,
+    "weekend_trips_per_line": 40,
+    "first_departure": "06:00:00",
+    "weekday_headway_minutes": 18,
+    "weekend_headway_minutes": 27,
+    "stop_offset_minutes": 1,
+    "passengers": 10000,
+    "staff": 20,
+    "validators": 200,
+    "ticket_types": [
+      "single",
+      "ten-journey",
+      "hour"
+    ],
+    "fresh_single_tickets": 90000,
+    "exhausted_ten_journey_tickets": 10000,
+    "journeys_per_exhausted_ticket": 10,
+    "historical_rejected_validations": 100000,
+    "line_subscriptions": 2000,
+    "email_followers_per_line": 20,
+    "closed_disruptions": 100,
+    "events_per_historical_disruption": 2,
+    "history_days": 30,
+    "seed": 163,
+    "uuid_name_prefix": "a10-v1",
+    "uuid_namespace": "record before generating",
+    "service_dates": "record concrete dates before run",
+    "t0": "record real UTC run time"
+  },
+  "operations": [
+    {
+      "id": "lines",
+      "method": "GET",
+      "path": "/api/core/v1/lines",
+      "normal_rps": 4,
+      "kind": "read"
+    },
+    {
+      "id": "stops",
+      "method": "GET",
+      "path": "/api/core/v1/stops",
+      "normal_rps": 4,
+      "kind": "read"
+    },
+    {
+      "id": "schedule",
+      "method": "GET",
+      "path": "/api/core/v1/lines/{id}/schedule",
+      "normal_rps": 6,
+      "kind": "read"
+    },
+    {
+      "id": "departures",
+      "method": "GET",
+      "path": "/api/core/v1/stops/{id}/departures",
+      "normal_rps": 6,
+      "kind": "read"
+    },
+    {
+      "id": "validation",
+      "method": "POST",
+      "path": "/api/ticketing/v1/validations",
+      "normal_rps": 10,
+      "kind": "validation"
+    },
+    {
+      "id": "purchase",
+      "method": "POST",
+      "path": "/api/ticketing/v1/purchases",
+      "normal_rps": 1,
+      "kind": "purchase"
+    },
+    {
+      "id": "change",
+      "method": "POST",
+      "path": "/api/core/v1/staff/disruptions",
+      "normal_rps": 0.05,
+      "kind": "change"
+    }
+  ],
+  "validation_mix": {
+    "accepted": 0.8,
+    "UNKNOWN_TICKET": 0.1,
+    "NO_JOURNEYS_LEFT": 0.1
+  },
+  "workload": {
+    "peak_multiplier": 3,
+    "normal_validator_actors": 10,
+    "peak_validator_actors": 30,
+    "observer_reads_per_notification_event": 1,
+    "reading_think_time_seconds": 5,
+    "arrival_model": "open; rates independent of response time; fractional arrivals accumulated"
+  },
+  "profiles": {
+    "baseline": [
+      {
+        "phase": "warmup",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 0.5
+      },
+      {
+        "phase": "ramp",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 1
+      },
+      {
+        "phase": "steady",
+        "seconds": 600,
+        "from": 1,
+        "to": 1
+      },
+      {
+        "phase": "drain",
+        "seconds": 120,
+        "from": 0,
+        "to": 0
+      }
+    ],
+    "peak": [
+      {
+        "phase": "warmup",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 0.5
+      },
+      {
+        "phase": "ramp",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 1
+      },
+      {
+        "phase": "nominal",
+        "seconds": 300,
+        "from": 1,
+        "to": 1
+      },
+      {
+        "phase": "ramp_to_peak",
+        "seconds": 60,
+        "from": 1,
+        "to": 3
+      },
+      {
+        "phase": "peak",
+        "seconds": 300,
+        "from": 3,
+        "to": 3
+      },
+      {
+        "phase": "recovery",
+        "seconds": 300,
+        "from": 1,
+        "to": 1
+      },
+      {
+        "phase": "drain",
+        "seconds": 120,
+        "from": 0,
+        "to": 0
+      }
+    ]
+  },
+  "infrastructure": {
+    "status": "must be recorded before benchmarking",
+    "vm_cpu": "unknown",
+    "vm_ram": "unknown",
+    "resource_limits": "unknown",
+    "smtp_sender": "not implemented by current logging dispatcher",
+    "generator_capacity": "unmeasured; allocation and limits must be recorded",
+    "required_metadata": [
+      "CPU model/vCPU; RAM; OS; storage; network",
+      "generator location and co-location",
+      "image/source/dependency revisions",
+      "replicas; workers; effective CPU/RAM limits",
+      "database/broker configuration and initial cardinalities",
+      "ingress/TLS; cache preparation; clock offsets; background jobs"
+    ],
+    "overnight_trip_representation": "unresolved: last weekday trip reaches its twentieth stop at 00:01 next day; confirm A-01 representation before generation"
+  }
+}
