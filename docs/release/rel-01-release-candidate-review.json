@@ -1,0 +1,133 @@
+{
+  "candidateSha": "fa325ee",
+  "verdict": "BLOCKED",
+  "summary": {
+    "totalReqTests": 90,
+    "totalEvidenceDocs": 69,
+    "recordedDecisions": 10,
+    "totalDecisions": 14,
+    "mustPendingCount": null
+  },
+  "decisions": [
+    {
+      "id": "A-01",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-01-schedule-variants.md"
+      ]
+    },
+    {
+      "id": "A-02",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-02-disruption-sources.md"
+      ]
+    },
+    {
+      "id": "A-03",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-03-boarding-attribution.md"
+      ]
+    },
+    {
+      "id": "A-04",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-04-simulated-payment-scope.md"
+      ]
+    },
+    {
+      "id": "A-05",
+      "recorded": true,
+      "files": [
+        "docs/decisions/a05-a13-validation-input-context.md"
+      ]
+    },
+    {
+      "id": "A-06",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-06-notification-channels.md"
+      ]
+    },
+    {
+      "id": "A-07",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-07-staff-roles.md"
+      ]
+    },
+    {
+      "id": "A-08",
+      "recorded": false,
+      "files": []
+    },
+    {
+      "id": "A-09",
+      "recorded": false,
+      "files": []
+    },
+    {
+      "id": "A-10",
+      "recorded": false,
+      "files": []
+    },
+    {
+      "id": "A-11",
+      "recorded": false,
+      "files": []
+    },
+    {
+      "id": "A-12",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-12-ticket-transfers-and-refunds.md"
+      ]
+    },
+    {
+      "id": "A-13",
+      "recorded": true,
+      "files": [
+        "docs/decisions/a05-a13-validation-input-context.md"
+      ]
+    },
+    {
+      "id": "A-14",
+      "recorded": true,
+      "files": [
+        ".ai/steering/decisions/A-14-identity-edit-limits.md"
+      ]
+    }
+  ],
+  "blockerReasons": [
+    "Traceability matrix (`docs/traceability/matrix.csv`, MET-173 / NFR-087) is not yet merged on this branch.",
+    "Unrecorded assumption decisions in repo: A-08, A-09, A-10, A-11."
+  ],
+  "journeyEvidence": [
+    "docs/testing/a12-ticket-scope-review.md",
+    "docs/testing/data01-deterministic-fixtures.md",
+    "docs/testing/e2e-05-subscriptions-disruptions-notifications.md",
+    "docs/testing/e2e-06-notification-outage-recovery.md",
+    "docs/testing/e2e-07-staff-auth-and-passenger-isolation.md",
+    "docs/testing/fr-004-published-schedules.md",
+    "docs/testing/fr-093-disruption-propagation.md",
+    "docs/testing/nfr-001-distributed-architecture.md",
+    "docs/testing/nfr-002-component-boundaries.md",
+    "docs/testing/nfr-003-independent-components.md",
+    "docs/testing/nfr-004-private-interfaces.md",
+    "docs/testing/nfr-010-sync-async.md",
+    "docs/testing/nfr-012-timeouts.md",
+    "docs/testing/nfr-013-retry-safety.md",
+    "docs/testing/nfr-022-duplicate-effects.md",
+    "docs/testing/nfr-032-entity-ownership.md",
+    "docs/testing/nfr-050-authz-matrix.md",
+    "docs/testing/nfr-053-service-authentication.md",
+    "docs/testing/nfr-055-security.md",
+    "docs/testing/nfr-063-errors.md",
+    "docs/testing/nfr-070-correlated-logs.md",
+    "docs/testing/nfr-071-health-metrics.md",
+    "docs/testing/nfr-080-unit-tests.md",
+    "docs/testing/nfr-083-interface-contracts.md"
+  ]
+}
