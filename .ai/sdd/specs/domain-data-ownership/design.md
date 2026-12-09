@@ -286,7 +286,7 @@ the exact allowed transition guards are feature-level decisions.
 | FR-001–009, FR-070–075 | Network/schedule entities, ordered occurrences and revisions | Variant/calendar semantics A-01; no endpoint implementation |
 | FR-010–014, FR-090–095 | Operational state, scopes and append-only disruption changes | Source A-02; overlap precedence unresolved |
 | FR-020–024, FR-100–102 | Identity, profile and role ownership, UUID privacy boundaries | A-07/A-14, deletion retention A-09 |
-| FR-030–048, FR-080–084 | Ticket terms, purchase/payment references, attempts, lifecycle history | A-04/A-05/A-08/A-12/A-13 and validation design reconciliation |
+| FR-030–048, FR-080–084 | Ticket terms, purchase/payment references, attempts, lifecycle history | A-04/A-05/A-08/A-13 and validation design reconciliation; [ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md) is a human-approved academic exclusion, preserving owner isolation, immutable terms and payment consistency |
 | FR-050–056 | Observations versus attribution/capacity/estimates | A-03/A-11; no measured occupancy claim |
 | FR-060–069 | Subscription/preference revisions, deduplicated notifications and attempts | A-06, A-09; event-time matching and uncertain SMTP |
 | FR-103, FR-105 | Stable/operational separation and preservation rules | A-09 remains unapproved; no retention duration invented |
