@@ -61,8 +61,13 @@ def demonstrate(
     verify_service_auth: bool = False,
     fixture_hook: Callable[[dict[str, Any]], None] | None = None,
     verify_independence: bool = False,
+    on_stack: Callable[[str, Callable[..., str]], None] | None = None,
 ) -> None:
-    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
+    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP).
+
+    `on_stack(compose_project, dc)` also runs there and gets this runner's `docker compose` command, so a caller can
+    rebuild or recreate one service with the generated inputs (MET-85).
+    """
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
@@ -725,6 +730,8 @@ def demonstrate(
             )
             if after is not None:
                 after(run_id)
+            if on_stack is not None:
+                on_stack(run_id, dc)
         except Exception as exc:
             evidence["result"] = "failed"
             evidence["error"] = redact(str(exc))

@@ -1,0 +1,612 @@
+{
+  "requirement": "NFR-003",
+  "environment": "disposable local Docker Compose (MET-83 stack); NOT shared dev",
+  "project": "met83-7d0988926c69",
+  "target": "ticketing-api",
+  "started_at": "2026-12-08T15:59:28.775546+00:00",
+  "baseline": {
+    "containers": {
+      "core-api": {
+        "container_id": "f7f59e08b984",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.477521629Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-db": {
+        "container_id": "d8ccd5f15770",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.414187536Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-relay": {
+        "container_id": "68c2d834add1",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.500303123Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-api": {
+        "container_id": "e713279b6a8e",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.849773572Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-consumer": {
+        "container_id": "97e8338dbb26",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.254519413Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-db": {
+        "container_id": "9ca81abcfef3",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.795979212Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "payment-sim": {
+        "container_id": "73c381602510",
+        "image_id": "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9",
+        "image": "met83/payment:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.682837546Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "rabbitmq": {
+        "container_id": "38b59eeec3a9",
+        "image_id": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+        "image": "rabbitmq:4.3-management",
+        "started_at": "2026-12-08T15:57:52.608548928Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "relay": {
+        "container_id": "29f91efa9dd6",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.3315213Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-api": {
+        "container_id": "cd280b980aa9",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:21.063216274Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-db": {
+        "container_id": "6e77f7f732d0",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.199695301Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "web": {
+        "container_id": "2c5f5d68b587",
+        "image_id": "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285",
+        "image": "met83/web:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.071096557Z",
+        "restart_count": 0,
+        "running": true
+      }
+    },
+    "health": {
+      "core-api": 200,
+      "ticketing-api": 200,
+      "notification-api": 200,
+      "payment-sim": 200,
+      "web /health/ready": 200,
+      "web -> ticketing /api/ticketing/v1/ticket-types": 200
+    }
+  },
+  "1_build": {
+    "command": "docker build --label org.metroisjustabus.nfr003-build=<uuid> --file apps/ticketing-service/Dockerfile --tag met83/ticketing:03f38497b82c-met83-7d0988926c69 <snapshot context>",
+    "duration_s": 2.5,
+    "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+    "image_id_before": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+    "image_id_after": "sha256:8d1893c3e848fe6c7d80502487bda7fe80cf725690844276ffd19047b7ebbe94",
+    "target_container_unchanged": true,
+    "others_unchanged": {
+      "core-api": true,
+      "core-db": true,
+      "core-relay": true,
+      "notification-api": true,
+      "notification-consumer": true,
+      "notification-db": true,
+      "payment-sim": true,
+      "rabbitmq": true,
+      "relay": true,
+      "ticketing-db": true,
+      "web": true
+    },
+    "health": {
+      "core-api": 200,
+      "ticketing-api": 200,
+      "notification-api": 200,
+      "payment-sim": 200,
+      "web /health/ready": 200,
+      "web -> ticketing /api/ticketing/v1/ticket-types": 200
+    },
+    "containers": {
+      "core-api": {
+        "container_id": "f7f59e08b984",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.477521629Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-db": {
+        "container_id": "d8ccd5f15770",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.414187536Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-relay": {
+        "container_id": "68c2d834add1",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.500303123Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-api": {
+        "container_id": "e713279b6a8e",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.849773572Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-consumer": {
+        "container_id": "97e8338dbb26",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.254519413Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-db": {
+        "container_id": "9ca81abcfef3",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.795979212Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "payment-sim": {
+        "container_id": "73c381602510",
+        "image_id": "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9",
+        "image": "met83/payment:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.682837546Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "rabbitmq": {
+        "container_id": "38b59eeec3a9",
+        "image_id": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+        "image": "rabbitmq:4.3-management",
+        "started_at": "2026-12-08T15:57:52.608548928Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "relay": {
+        "container_id": "29f91efa9dd6",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.3315213Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-api": {
+        "container_id": "cd280b980aa9",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:21.063216274Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-db": {
+        "container_id": "6e77f7f732d0",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.199695301Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "web": {
+        "container_id": "2c5f5d68b587",
+        "image_id": "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285",
+        "image": "met83/web:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.071096557Z",
+        "restart_count": 0,
+        "running": true
+      }
+    }
+  },
+  "2_deploy": {
+    "command": "docker compose up -d --no-deps ticketing-api",
+    "ready_after_s": 5.6,
+    "others_unchanged": {
+      "core-api": true,
+      "core-db": true,
+      "core-relay": true,
+      "notification-api": true,
+      "notification-consumer": true,
+      "notification-db": true,
+      "payment-sim": true,
+      "rabbitmq": true,
+      "relay": true,
+      "ticketing-db": true,
+      "web": true
+    },
+    "health": {
+      "core-api": 200,
+      "ticketing-api": 200,
+      "notification-api": 200,
+      "payment-sim": 200,
+      "web /health/ready": 200,
+      "web -> ticketing /api/ticketing/v1/ticket-types": 200
+    },
+    "containers": {
+      "core-api": {
+        "container_id": "f7f59e08b984",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.477521629Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-db": {
+        "container_id": "d8ccd5f15770",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.414187536Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-relay": {
+        "container_id": "68c2d834add1",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.500303123Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-api": {
+        "container_id": "e713279b6a8e",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.849773572Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-consumer": {
+        "container_id": "97e8338dbb26",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.254519413Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-db": {
+        "container_id": "9ca81abcfef3",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.795979212Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "payment-sim": {
+        "container_id": "73c381602510",
+        "image_id": "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9",
+        "image": "met83/payment:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.682837546Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "rabbitmq": {
+        "container_id": "38b59eeec3a9",
+        "image_id": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+        "image": "rabbitmq:4.3-management",
+        "started_at": "2026-12-08T15:57:52.608548928Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "relay": {
+        "container_id": "29f91efa9dd6",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.3315213Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-api": {
+        "container_id": "5b3e797ee0be",
+        "image_id": "sha256:8d1893c3e848fe6c7d80502487bda7fe80cf725690844276ffd19047b7ebbe94",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:59:44.032599005Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-db": {
+        "container_id": "6e77f7f732d0",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.199695301Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "web": {
+        "container_id": "2c5f5d68b587",
+        "image_id": "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285",
+        "image": "met83/web:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.071096557Z",
+        "restart_count": 0,
+        "running": true
+      }
+    }
+  },
+  "3_restart": {
+    "command": "docker compose restart ticketing-api",
+    "ready_after_s": 5.0,
+    "others_unchanged": {
+      "core-api": true,
+      "core-db": true,
+      "core-relay": true,
+      "notification-api": true,
+      "notification-consumer": true,
+      "notification-db": true,
+      "payment-sim": true,
+      "rabbitmq": true,
+      "relay": true,
+      "ticketing-db": true,
+      "web": true
+    },
+    "health": {
+      "core-api": 200,
+      "ticketing-api": 200,
+      "notification-api": 200,
+      "payment-sim": 200,
+      "web /health/ready": 200,
+      "web -> ticketing /api/ticketing/v1/ticket-types": 200
+    },
+    "containers": {
+      "core-api": {
+        "container_id": "f7f59e08b984",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.477521629Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-db": {
+        "container_id": "d8ccd5f15770",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.414187536Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "core-relay": {
+        "container_id": "68c2d834add1",
+        "image_id": "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "image": "met83/core:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.500303123Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-api": {
+        "container_id": "e713279b6a8e",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.849773572Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-consumer": {
+        "container_id": "97e8338dbb26",
+        "image_id": "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "image": "met83/notification:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.254519413Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "notification-db": {
+        "container_id": "9ca81abcfef3",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.795979212Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "payment-sim": {
+        "container_id": "73c381602510",
+        "image_id": "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9",
+        "image": "met83/payment:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.682837546Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "rabbitmq": {
+        "container_id": "38b59eeec3a9",
+        "image_id": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+        "image": "rabbitmq:4.3-management",
+        "started_at": "2026-12-08T15:57:52.608548928Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "relay": {
+        "container_id": "29f91efa9dd6",
+        "image_id": "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:43.3315213Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-api": {
+        "container_id": "5b3e797ee0be",
+        "image_id": "sha256:8d1893c3e848fe6c7d80502487bda7fe80cf725690844276ffd19047b7ebbe94",
+        "image": "met83/ticketing:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:59:54.111132082Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "ticketing-db": {
+        "container_id": "6e77f7f732d0",
+        "image_id": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "image": "postgres:17",
+        "started_at": "2026-12-08T15:57:52.199695301Z",
+        "restart_count": 0,
+        "running": true
+      },
+      "web": {
+        "container_id": "2c5f5d68b587",
+        "image_id": "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285",
+        "image": "met83/web:03f38497b82c-met83-7d0988926c69",
+        "started_at": "2026-12-08T15:58:20.071096557Z",
+        "restart_count": 0,
+        "running": true
+      }
+    }
+  },
+  "summary": {
+    "core-api": {
+      "image_id": [
+        "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:20.477521629Z",
+        "2026-12-08T15:58:20.477521629Z"
+      ]
+    },
+    "core-db": {
+      "image_id": [
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      ],
+      "started_at": [
+        "2026-12-08T15:57:52.414187536Z",
+        "2026-12-08T15:57:52.414187536Z"
+      ]
+    },
+    "core-relay": {
+      "image_id": [
+        "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb",
+        "sha256:775f4957d4662851ffea18d498c2ea004842db14e3a4bbe8c721dc2ddcd5eebb"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:43.500303123Z",
+        "2026-12-08T15:58:43.500303123Z"
+      ]
+    },
+    "notification-api": {
+      "image_id": [
+        "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:20.849773572Z",
+        "2026-12-08T15:58:20.849773572Z"
+      ]
+    },
+    "notification-consumer": {
+      "image_id": [
+        "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216",
+        "sha256:ebd7d0d77d023e9ae0a9392546218543921174fd5c76e2f88b13a5b11538f216"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:20.254519413Z",
+        "2026-12-08T15:58:20.254519413Z"
+      ]
+    },
+    "notification-db": {
+      "image_id": [
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      ],
+      "started_at": [
+        "2026-12-08T15:57:52.795979212Z",
+        "2026-12-08T15:57:52.795979212Z"
+      ]
+    },
+    "payment-sim": {
+      "image_id": [
+        "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9",
+        "sha256:74def4ae45ae11407ed01d005b8d679eb142b1c1e707b9abbd0754cebcfda5f9"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:20.682837546Z",
+        "2026-12-08T15:58:20.682837546Z"
+      ]
+    },
+    "rabbitmq": {
+      "image_id": [
+        "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc",
+        "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
+      ],
+      "started_at": [
+        "2026-12-08T15:57:52.608548928Z",
+        "2026-12-08T15:57:52.608548928Z"
+      ]
+    },
+    "relay": {
+      "image_id": [
+        "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:43.3315213Z",
+        "2026-12-08T15:58:43.3315213Z"
+      ]
+    },
+    "ticketing-api": {
+      "image_id": [
+        "sha256:c8a5205451faaf51bcb8dcddc6a0f653be8ab3c258b7a913fec17cd8ba0f9437",
+        "sha256:8d1893c3e848fe6c7d80502487bda7fe80cf725690844276ffd19047b7ebbe94"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:21.063216274Z",
+        "2026-12-08T15:59:54.111132082Z"
+      ]
+    },
+    "ticketing-db": {
+      "image_id": [
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+        "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      ],
+      "started_at": [
+        "2026-12-08T15:57:52.199695301Z",
+        "2026-12-08T15:57:52.199695301Z"
+      ]
+    },
+    "web": {
+      "image_id": [
+        "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285",
+        "sha256:f50ffc8b13232626fddaa6948b674f45837863cd18cfe1907679fb9e3daa9285"
+      ],
+      "started_at": [
+        "2026-12-08T15:58:20.071096557Z",
+        "2026-12-08T15:58:20.071096557Z"
+      ]
+    }
+  },
+  "result": "passed",
+  "finished_at": "2026-12-08T16:00:02.960630+00:00"
+}
