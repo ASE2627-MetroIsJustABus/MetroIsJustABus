@@ -182,10 +182,16 @@ def run(token: str) -> dict[str, Any]:
             assert statuses == [200]
         vr = client.post(app + VALIDATIONS, json=validation, headers=vh)
         assert vr.status_code == 200 and vr.json() == first_validation and validation_state() == state
-        vc = client.post(
+        vr_later = client.post(
             app + VALIDATIONS, json={**validation, "usedAt": (AT + timedelta(seconds=1)).isoformat()}, headers=vh
         )
-        assert vc.status_code == 409 and validation_state() == state
+        assert vr_later.status_code == 200 and vr_later.json() == first_validation and validation_state() == state
+        vc = client.post(app + VALIDATIONS, json={**validation, "ticketId": control.json()["ticketId"]}, headers=vh)
+        assert (
+            vc.status_code == 409
+            and vc.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+            and validation_state() == state
+        )
         control_validation = client.post(
             app + VALIDATIONS,
             json={**validation, "ticketId": control.json()["ticketId"]},
