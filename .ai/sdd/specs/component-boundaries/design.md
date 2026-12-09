@@ -100,6 +100,8 @@ updating every service in the monorepo together is not proof of independence.
 
 ## 4. Behaviour and transaction boundaries
 
+See also: [behaviour models](../../../../docs/architecture/behaviour-models.md) (DES-02, MET-170): sequence, state and failure-behaviour models of the implemented code.
+
 These summaries connect the ownership model to existing feature designs.
 Detailed state/interaction/failure models belong to MET-170 and each feature.
 They describe intended behaviour, not executed tests.
