@@ -1,0 +1,155 @@
+{
+  "headSha": "2ac2715",
+  "logMetrics": {
+    "totalRows": 69,
+    "minDate": "2026-12-06",
+    "maxDate": "2026-12-09",
+    "autonomyCounts": {
+      "L3": 55,
+      "unknown": 14
+    },
+    "interventionCounts": {
+      "edited": 9,
+      "none": 55,
+      "unknown": 5
+    },
+    "validationResultCounts": {
+      "partial": 39,
+      "pass": 22,
+      "unknown": 8
+    },
+    "toolCounts": {
+      "Codex": 1,
+      "antigravity": 37,
+      "claude-code": 20,
+      "codex": 10,
+      "copilot": 1
+    },
+    "knownDefectsRows": 47,
+    "unknownDefectsRows": 22,
+    "totalDefectsFound": 61,
+    "knownReworkRows": 44,
+    "unknownReworkRows": 25,
+    "totalReworkIterations": 23,
+    "knownHumanMinutesRows": 0,
+    "unknownHumanMinutesRows": 69
+  },
+  "gitMetrics": {
+    "totalCommits": 184,
+    "agentTraileredCommits": 86,
+    "noTrailerCommits": 98,
+    "firstDate": "2026-10-13",
+    "lastDate": "2026-12-09",
+    "interventionCounts": {
+      "checked and edited": 1,
+      "edited": 28,
+      "none": 57
+    }
+  },
+  "representativeCases": [
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-42",
+      "reqIds": "FR-051;NFR-006;NFR-014;NFR-015;NFR-016;NFR-022;NFR-056",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 11,
+      "reworkIterations": 3,
+      "prOrCommit": "PR #59"
+    },
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-46",
+      "reqIds": "FR-055;NFR-013;NFR-014;NFR-016;NFR-022",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 8,
+      "reworkIterations": 2,
+      "prOrCommit": "PR #60"
+    },
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-45",
+      "reqIds": "FR-054;FR-101;FR-103;NFR-057",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 5,
+      "reworkIterations": 1,
+      "prOrCommit": "PR #58"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "MET-195",
+      "reqIds": "FR-045;NFR-013",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "unknown",
+      "humanIntervention": "none",
+      "validation": "review",
+      "validationResult": "partial",
+      "defectsFound": 2,
+      "reworkIterations": 1,
+      "prOrCommit": "d782f095f17de439c5b4ffc1652267b0a6f83fb3"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "ci-local-check",
+      "reqIds": "NFR-080;NFR-081;NFR-083;NFR-084;NFR-054;NFR-055",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": 1,
+      "prOrCommit": "PR #69"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "MET-92",
+      "reqIds": "NFR-013",
+      "toolModel": "claude-code/claude-opus-5-5",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+ci-check",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": null,
+      "prOrCommit": "unknown"
+    },
+    {
+      "date": "2026-12-09",
+      "taskId": "MET-145",
+      "reqIds": "NFR-097",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": 1,
+      "prOrCommit": "PR #87"
+    },
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-41",
+      "reqIds": "FR-050;NFR-004;NFR-024;NFR-032;NFR-088",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+ci+review",
+      "validationResult": "pass",
+      "defectsFound": 6,
+      "reworkIterations": 2,
+      "prOrCommit": "PR #57"
+    }
+  ]
+}
