@@ -62,6 +62,7 @@ None of these is configured as a *required* status check in GitHub today. `apps/
 | Interface contracts (OpenAPI, events, AsyncAPI) | [contracts/](../../contracts/) |
 | Test and verification evidence | [docs/testing/](../testing/), [docs/benchmarks/](../benchmarks/) |
 | Deployment (dev Swarm stack) | [deploy/stack/dev.yml](../../deploy/stack/dev.yml), `deploy-dev` job in ci.yml |
+| Local container environment (every component and supporting service, NFR-096) | [deploy/compose/](../../deploy/compose/README.md), `containerisation` job in ci.yml |
 | AI evidence | [docs/ai-evidence/](../ai-evidence/) |
 
 ## 2. Component ownership

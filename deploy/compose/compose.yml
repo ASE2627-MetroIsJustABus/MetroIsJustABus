@@ -1,0 +1,446 @@
+# Local, reproducible container environment for the whole system (NFR-096).
+# Every application component and every supporting service (PostgreSQL per owning service, RabbitMQ, Mailpit)
+# runs from a container definition in this file. How to start it, what each part does and the evidence:
+#   deploy/compose/README.md and docs/testing/nfr-096-containerisation.md
+#
+#   bash deploy/compose/init-local-secrets.sh                 # once: throw-away credentials, never committed
+#   docker compose -f deploy/compose/compose.yml up -d --build --wait
+#
+# Images: built from the repository by default (METRO_REGISTRY=metro-local, METRO_TAG=local). To run the exact
+# images CI built for a commit instead: METRO_REGISTRY=ghcr.io/<owner>/<repo> METRO_TAG=<git sha> ... pull, then
+# up --no-build. The dev/prod Swarm definition is deploy/stack/dev.yml; this file is for local and CI-style runs.
+name: metro-local
+
+# One image per component; every role of a component runs the same image (tech-stack.md: Images).
+x-core-image: &core-image
+  image: ${METRO_REGISTRY:-metro-local}/core-backend:${METRO_TAG:-local}
+  build: { context: ../.., dockerfile: apps/core-backend/Dockerfile }
+x-ticketing-image: &ticketing-image
+  image: ${METRO_REGISTRY:-metro-local}/ticketing-service:${METRO_TAG:-local}
+  build: { context: ../.., dockerfile: apps/ticketing-service/Dockerfile }
+x-notification-image: &notification-image
+  image: ${METRO_REGISTRY:-metro-local}/notification-service:${METRO_TAG:-local}
+  build: { context: ../.., dockerfile: apps/notification-service/Dockerfile }
+x-occupancy-image: &occupancy-image
+  image: ${METRO_REGISTRY:-metro-local}/occupancy-service:${METRO_TAG:-local}
+  build: { context: ../.., dockerfile: apps/occupancy-service/Dockerfile }
+x-payment-sim-image: &payment-sim-image
+  image: ${METRO_REGISTRY:-metro-local}/payment-sim:${METRO_TAG:-local}
+  build: { context: ../.., dockerfile: simulators/payment-sim/Dockerfile }
+
+# Shared settings, merged into each service below (YAML anchors; only environment, never values of secrets).
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  init: true
+x-worker-defaults: &worker-defaults
+  restart: unless-stopped
+  init: true
+  # Relay, consumer and reconciler roles share the API image but serve no HTTP: disable the image's
+  # /health/live probe so a healthy worker is not reported unhealthy. Docker restarts a worker that exits
+  # (relays and consumers exit non-zero when the broker is lost, NFR-012).
+  healthcheck:
+    disable: true
+x-job-defaults: &job-defaults
+  restart: "no"
+  healthcheck:
+    disable: true
+
+x-rabbitmq-env: &rabbitmq-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: metro
+  RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+
+x-core-env: &core-env
+  <<: *rabbitmq-env
+  SECRET_KEY_FILE: /run/secrets/core_secret_key
+  ALLOWED_HOSTS: '["core-api","localhost","127.0.0.1"]'
+  POSTGRES_HOST: core-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: core
+  POSTGRES_USER: core
+  POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password
+  JWT_PRIVATE_KEY_FILE: /run/secrets/core_jwt_private_key
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-local
+x-core-secrets: &core-secrets
+  [core_secret_key, core_db_password, core_jwt_private_key, core_jwt_public_key, rabbitmq_password]
+
+x-ticketing-env: &ticketing-env
+  <<: *rabbitmq-env
+  SECRET_KEY_FILE: /run/secrets/ticketing_secret_key
+  ALLOWED_HOSTS: '["ticketing-api","localhost","127.0.0.1"]'
+  POSTGRES_HOST: ticketing-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ticketing
+  POSTGRES_USER: ticketing
+  POSTGRES_PASSWORD_FILE: /run/secrets/ticketing_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-local
+  PAYMENT_SIM_URL: http://payment-sim:8000
+  PAYMENT_SIM_TOKEN_FILE: /run/secrets/payment_sim_service_token
+  VALIDATOR_TOKEN_FILE: /run/secrets/validator_device_token
+x-ticketing-secrets: &ticketing-secrets
+  [ticketing_secret_key, ticketing_db_password, core_jwt_public_key, payment_sim_service_token,
+   validator_device_token, rabbitmq_password]
+
+x-notification-env: &notification-env
+  <<: *rabbitmq-env
+  SECRET_KEY_FILE: /run/secrets/notification_secret_key
+  ALLOWED_HOSTS: '["notification-api","localhost","127.0.0.1"]'
+  POSTGRES_HOST: notification-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: notification
+  POSTGRES_USER: notification
+  POSTGRES_PASSWORD_FILE: /run/secrets/notification_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-local
+  EMAIL_HOST: mailpit # sandboxed SMTP, never real recipients (A-06)
+  EMAIL_PORT: "1025"
+x-notification-secrets: &notification-secrets
+  [notification_secret_key, notification_db_password, core_jwt_public_key, rabbitmq_password]
+
+x-occupancy-env: &occupancy-env
+  <<: *rabbitmq-env
+  SECRET_KEY_FILE: /run/secrets/occupancy_secret_key
+  ALLOWED_HOSTS: '["occupancy-api","localhost","127.0.0.1"]'
+  POSTGRES_HOST: occupancy-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: occupancy
+  POSTGRES_USER: occupancy
+  POSTGRES_PASSWORD_FILE: /run/secrets/occupancy_db_password
+  JWT_PUBLIC_KEY_FILE: /run/secrets/core_jwt_public_key
+  JWT_ISSUER: metro-local
+  CORE_BACKEND_URL: http://core-api:8000
+x-occupancy-secrets: &occupancy-secrets
+  [occupancy_secret_key, occupancy_db_password, core_jwt_public_key, rabbitmq_password]
+
+x-postgres: &postgres
+  image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+  restart: unless-stopped
+  shm_size: 128mb
+
+services:
+  # ---------------------------------------------------------------------------------------------------------------
+  # Supporting services: one PostgreSQL per owning service (NFR-004, NFR-032), the broker and the SMTP sandbox.
+  # ---------------------------------------------------------------------------------------------------------------
+  core-db:
+    <<: *postgres
+    environment: { POSTGRES_DB: core, POSTGRES_USER: core, POSTGRES_PASSWORD_FILE: /run/secrets/core_db_password }
+    secrets: [core_db_password]
+    volumes: ["core-db-data:/var/lib/postgresql/data"]
+    networks: [core-data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U core -d core"], interval: 5s, timeout: 5s, retries: 20 }
+
+  ticketing-db:
+    <<: *postgres
+    environment:
+      { POSTGRES_DB: ticketing, POSTGRES_USER: ticketing, POSTGRES_PASSWORD_FILE: /run/secrets/ticketing_db_password }
+    secrets: [ticketing_db_password]
+    volumes: ["ticketing-db-data:/var/lib/postgresql/data"]
+    networks: [ticketing-data]
+    healthcheck:
+      { test: ["CMD-SHELL", "pg_isready -U ticketing -d ticketing"], interval: 5s, timeout: 5s, retries: 20 }
+
+  notification-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD_FILE: /run/secrets/notification_db_password
+    secrets: [notification_db_password]
+    volumes: ["notification-db-data:/var/lib/postgresql/data"]
+    networks: [notification-data]
+    healthcheck:
+      { test: ["CMD-SHELL", "pg_isready -U notification -d notification"], interval: 5s, timeout: 5s, retries: 20 }
+
+  occupancy-db:
+    <<: *postgres
+    environment:
+      { POSTGRES_DB: occupancy, POSTGRES_USER: occupancy, POSTGRES_PASSWORD_FILE: /run/secrets/occupancy_db_password }
+    secrets: [occupancy_db_password]
+    volumes: ["occupancy-db-data:/var/lib/postgresql/data"]
+    networks: [occupancy-data]
+    healthcheck:
+      { test: ["CMD-SHELL", "pg_isready -U occupancy -d occupancy"], interval: 5s, timeout: 5s, retries: 20 }
+
+  rabbitmq:
+    # The management image also serves rabbitmq_prometheus on 15692 (NFR-071); it is not published.
+    image: rabbitmq:4.3-management@sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc
+    hostname: rabbitmq # the node name, and so the data directory in the volume, must not change between runs
+    restart: unless-stopped
+    secrets:
+      # default_user/default_pass come from a config file: the image has no *_FILE variables.
+      - source: rabbitmq_conf
+        target: /etc/rabbitmq/conf.d/90-metro-local.conf
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    networks: [broker, rabbitmq-ui]
+    ports: ["127.0.0.1:15672:15672"] # management UI, this machine only
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  mailpit:
+    image: axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    volumes: ["mailpit-data:/data"]
+    networks: [mail, mailpit-ui]
+    ports: ["127.0.0.1:8025:8025"] # web inbox, this machine only
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Schema migrations: one-shot jobs with the new image, before the roles start (conventions.md, NFR-088).
+  # ---------------------------------------------------------------------------------------------------------------
+  core-migrate:
+    <<: [*job-defaults, *core-image]
+    command: [python, manage.py, migrate, --noinput]
+    environment: *core-env
+    secrets: *core-secrets
+    networks: [core-data]
+    depends_on: { core-db: { condition: service_healthy } }
+
+  ticketing-migrate:
+    <<: [*job-defaults, *ticketing-image]
+    command: [python, manage.py, migrate, --noinput]
+    environment: *ticketing-env
+    secrets: *ticketing-secrets
+    networks: [ticketing-data]
+    depends_on: { ticketing-db: { condition: service_healthy } }
+
+  notification-migrate:
+    <<: [*job-defaults, *notification-image]
+    command: [python, manage.py, migrate, --noinput]
+    environment: *notification-env
+    secrets: *notification-secrets
+    networks: [notification-data]
+    depends_on: { notification-db: { condition: service_healthy } }
+
+  occupancy-migrate:
+    <<: [*job-defaults, *occupancy-image]
+    command: [python, manage.py, migrate, --noinput]
+    environment: *occupancy-env
+    secrets: *occupancy-secrets
+    networks: [occupancy-data]
+    depends_on: { occupancy-db: { condition: service_healthy } }
+
+  payment-sim-migrate:
+    <<: [*job-defaults, *payment-sim-image]
+    command: [python, manage.py, migrate, --noinput]
+    environment: &payment-sim-env
+      SECRET_KEY_FILE: /run/secrets/payment_sim_secret_key
+      SERVICE_TOKEN_FILE: /run/secrets/payment_sim_service_token
+      SIM_DB_PATH: /data/payment_sim.sqlite3
+      ALLOWED_HOSTS: '["payment-sim","localhost","127.0.0.1"]'
+    secrets: &payment-sim-secrets [payment_sim_secret_key, payment_sim_service_token]
+    volumes: ["payment-sim-data:/data"]
+    network_mode: none
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Application components and their roles (tech-stack.md: API, outbox relay, event consumer, reconciler).
+  # ---------------------------------------------------------------------------------------------------------------
+  payment-sim:
+    <<: [*app-defaults, *payment-sim-image]
+    environment: *payment-sim-env
+    secrets: *payment-sim-secrets
+    volumes: ["payment-sim-data:/data"] # SQLite file: a single task, never two writers
+    networks: [services]
+    depends_on: { payment-sim-migrate: { condition: service_completed_successfully } }
+
+  core-api:
+    <<: [*app-defaults, *core-image]
+    environment: *core-env
+    secrets: *core-secrets
+    networks: [edge, services, core-data]
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on: { core-migrate: { condition: service_completed_successfully } }
+
+  core-relay:
+    <<: [*worker-defaults, *core-image]
+    command: [python, manage.py, publish_outbox]
+    environment: *core-env
+    secrets: *core-secrets
+    networks: [core-data, broker]
+    depends_on:
+      core-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  ticketing-api:
+    <<: [*app-defaults, *ticketing-image]
+    environment: *ticketing-env
+    secrets: *ticketing-secrets
+    networks: [edge, services, ticketing-data]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      ticketing-migrate: { condition: service_completed_successfully }
+      payment-sim: { condition: service_started }
+
+  ticketing-relay:
+    <<: [*worker-defaults, *ticketing-image]
+    command: [python, manage.py, publish_outbox]
+    environment: *ticketing-env
+    secrets: *ticketing-secrets
+    networks: [ticketing-data, broker]
+    depends_on:
+      ticketing-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  ticketing-reconciler:
+    <<: [*worker-defaults, *ticketing-image]
+    command: [python, manage.py, reconcile_purchases]
+    environment: *ticketing-env
+    secrets: *ticketing-secrets
+    networks: [ticketing-data, services]
+    depends_on:
+      ticketing-migrate: { condition: service_completed_successfully }
+      payment-sim: { condition: service_started }
+
+  notification-api:
+    <<: [*app-defaults, *notification-image]
+    environment: *notification-env
+    secrets: *notification-secrets
+    networks: [edge, services, notification-data]
+    ports: ["127.0.0.1:8002:8000"]
+    depends_on: { notification-migrate: { condition: service_completed_successfully } }
+
+  notification-consumer:
+    <<: [*worker-defaults, *notification-image]
+    command: [python, manage.py, consume_events]
+    environment: *notification-env
+    secrets: *notification-secrets
+    networks: [notification-data, broker, mail]
+    depends_on:
+      notification-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      mailpit: { condition: service_started }
+
+  occupancy-api:
+    <<: [*app-defaults, *occupancy-image]
+    environment: *occupancy-env
+    secrets: *occupancy-secrets
+    networks: [edge, services, occupancy-data]
+    ports: ["127.0.0.1:8003:8000"]
+    depends_on: { occupancy-migrate: { condition: service_completed_successfully } }
+
+  occupancy-consumer:
+    <<: [*worker-defaults, *occupancy-image]
+    command: [python, manage.py, consume_occupancy_events]
+    environment: *occupancy-env
+    secrets: *occupancy-secrets
+    networks: [occupancy-data, broker]
+    depends_on:
+      occupancy-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  occupancy-sync:
+    <<: [*worker-defaults, *occupancy-image]
+    command: [python, manage.py, sync_trip_projections]
+    environment: *occupancy-env
+    secrets: *occupancy-secrets
+    networks: [occupancy-data, services]
+    depends_on:
+      occupancy-migrate: { condition: service_completed_successfully }
+      core-api: { condition: service_healthy }
+
+  web:
+    <<: *app-defaults
+    image: ${METRO_REGISTRY:-metro-local}/web:${METRO_TAG:-local}
+    build: { context: ../.., dockerfile: apps/web/Dockerfile, target: runner }
+    # nginx proxies /api/core, /api/ticketing and /api/notifications to core-api, ticketing-api and
+    # notification-api (apps/web/nginx.conf); it resolves them per request, so it starts on its own.
+    networks: [edge, services]
+    ports: ["127.0.0.1:8080:8080"]
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Command-line simulators: not started by `up`. Run one command each, for example
+  #   docker compose -f deploy/compose/compose.yml run --rm validator-sim run-scenario --ticket-id .. --validator-id ..
+  # ---------------------------------------------------------------------------------------------------------------
+  validator-sim:
+    image: ${METRO_REGISTRY:-metro-local}/validator-sim:${METRO_TAG:-local}
+    build: { context: ../.., dockerfile: simulators/validator-sim/Dockerfile }
+    profiles: [simulators]
+    restart: "no"
+    environment:
+      TICKETING_SERVICE_URL: http://ticketing-api:8000
+      VALIDATOR_SIM_TOKEN_FILE: /run/secrets/validator_device_token
+    secrets: [validator_device_token]
+    networks: [services]
+
+  disruption-sim:
+    image: ${METRO_REGISTRY:-metro-local}/disruption-sim:${METRO_TAG:-local}
+    build: { context: ../.., dockerfile: simulators/disruption-sim/Dockerfile }
+    profiles: [simulators]
+    restart: "no"
+    environment:
+      CORE_BACKEND_URL: http://core-api:8000
+      DISRUPTION_SIM_STAFF_EMAIL: ${DISRUPTION_SIM_STAFF_EMAIL:-disruption-sim@metro.local}
+      DISRUPTION_SIM_STAFF_PASSWORD_FILE: /run/secrets/disruption_sim_staff_password
+    secrets: [disruption_sim_staff_password]
+    networks: [services]
+
+# Each database is reachable only from its owning service's roles (NFR-004, NFR-032); the broker only from
+# relays and consumers. `internal` networks have no route outside Docker, so a container that publishes a port
+# also joins a non-internal one: `edge` for web and the APIs, and a single-member network each for the RabbitMQ
+# and Mailpit web UIs, so publishing them does not connect them to anything else. Every published port is bound
+# to 127.0.0.1.
+networks:
+  edge: {}
+  rabbitmq-ui: {}
+  mailpit-ui: {}
+  services: { internal: true }
+  broker: { internal: true }
+  mail: { internal: true }
+  core-data: { internal: true }
+  ticketing-data: { internal: true }
+  notification-data: { internal: true }
+  occupancy-data: { internal: true }
+
+# Named volumes keep state across `down` / `up` (`down -v` deletes them).
+volumes:
+  core-db-data:
+  ticketing-db-data:
+  notification-db-data:
+  occupancy-db-data:
+  rabbitmq-data:
+  payment-sim-data:
+  mailpit-data:
+
+# Throw-away local values written by init-local-secrets.sh; the folder is git- and docker-ignored.
+secrets:
+  core_secret_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/core_secret_key
+  core_db_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/core_db_password
+  core_jwt_private_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/core_jwt_private_key
+  core_jwt_public_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/core_jwt_public_key
+  ticketing_secret_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/ticketing_secret_key
+  ticketing_db_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/ticketing_db_password
+  notification_secret_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/notification_secret_key
+  notification_db_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/notification_db_password
+  occupancy_secret_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/occupancy_secret_key
+  occupancy_db_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/occupancy_db_password
+  payment_sim_secret_key:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/payment_sim_secret_key
+  payment_sim_service_token:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/payment_sim_service_token
+  validator_device_token:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/validator_device_token
+  disruption_sim_staff_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/disruption_sim_staff_password
+  rabbitmq_password:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/rabbitmq_password
+  rabbitmq_conf:
+    file: ${METRO_LOCAL_SECRET_DIR:-./.generated}/rabbitmq_conf

@@ -31,10 +31,34 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      # NFR-084: ruff is pinned so a new release cannot change the gate without a commit. Keep the version in sync
+      # with scripts/ci-check.sh; tests/quality checks both. Violations appear as annotations on the PR diff.
       - name: Ruff lint
-        run: uvx ruff check .
+        run: uvx ruff@0.16.9 check . --output-format=github
       - name: Ruff format check
-        run: uvx ruff format --check .
+        run: uvx ruff@0.16.9 format --check .
+      - name: Record ruff results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx ruff@0.16.9 check . --exit-zero --output-format=json --output-file "$out/ruff-check.json"
+          uvx ruff@0.16.9 format --check . > "$out/ruff-format.txt" 2>&1 || true
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg ruff "$(uvx ruff@0.16.9 --version)" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $ruff}' \
+            > "$out/revision.json"
+          echo "ruff findings: $(jq length "$out/ruff-check.json") (revision $GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload ruff results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-lint-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
 
   contracts:
     name: Versioned interface contracts (NFR-006)
@@ -70,10 +94,10 @@ jobs:
         # AsyncAPI validation downloads a pinned official meta-schema over HTTPS.
         # These checks need no broker, database, credentials or self-hosted runner.
 
-  deployed-contracts:
-    name: Deployed interface contracts (NFR-083)
+  deployed-contracts-architecture:
+    name: Deployed interface contracts — architecture (NFR-083)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,8 +109,6 @@ jobs:
         run: >-
           uv run --no-project --python 3.13 --with pytest --with 'jsonschema[format]>=4.23,<5'
           python -m pytest contracts/deployed/tests -o pythonpath=. -o 'markers=req: Requirement traceability' -q
-      - name: Verify real interfaces and incompatible candidates
-        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
       - name: Check disposable DATA-01 reset guards
         run: >-
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
@@ -97,15 +119,120 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with 'pyyaml>=6,<7'
           python -m pytest tests/system/tests/test_nfr095_environment_separation.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Verify real interfaces and incompatible candidates
+        run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-architecture
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts-data01:
+    name: Deployed interface contracts — DATA-01
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Verify deterministic fixtures and concurrent isolation (DATA-01)
         run: uv run tests/system/run_data01.py --confirm-disposable-reset --evidence "$RUNNER_TEMP/nfr083/data01.json"
       - name: Preserve redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nfr083-deployed-contracts
+          name: nfr083-data01
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
+
+  deployed-contracts-duplicates:
+    name: Deployed interface contracts — duplicates (NFR-022)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify post-effect duplicate prevention (NFR-022)
+        run: uv run tests/system/run_duplicate_effects.py --evidence "$RUNNER_TEMP/nfr083/met98.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-duplicates
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
+  deployed-contracts:
+    name: Deployed interface contracts (NFR-083)
+    needs: [deployed-contracts-architecture, deployed-contracts-data01, deployed-contracts-duplicates]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all deployed contract checks succeeded
+        env:
+          ARCH_RESULT: ${{ needs.deployed-contracts-architecture.result }}
+          DATA01_RESULT: ${{ needs.deployed-contracts-data01.result }}
+          DUPLICATES_RESULT: ${{ needs.deployed-contracts-duplicates.result }}
+        run: |
+          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ]; then
+            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT"
+            exit 1
+          fi
+
+  containerisation:
+    name: Containerised environment (NFR-096)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Starts every component and supporting service from deploy/compose/compose.yml with throw-away credentials,
+    # checks health, network isolation, the simulators and persistence across down/up, then removes everything.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Check container definitions
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/deployment -o 'markers=req: Requirement traceability' -q
+      - name: Start and verify the whole environment
+        run: uv run tests/system/run_containerised_environment.py --evidence "$RUNNER_TEMP/nfr096/evidence.json"
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr096-containerised-environment
+          path: ${{ runner.temp }}/nfr096/
+          if-no-files-found: warn
+
+  pipeline-guards:
+    name: Pipeline gate and artefact guards (NFR-091)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Fails when a gate job is not wired into build-images, an image is not versioned by revision,
+      # or deployment no longer waits for the artefact manifest. Spec: .ai/sdd/specs/pipeline-artefacts/.
+      - name: Check pipeline guards
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/pipeline -q
 
   secret-scan:
     name: Secret scan (gitleaks)
@@ -216,6 +343,32 @@ jobs:
         run: >-
           uvx bandit==1.9.4 -r apps simulators packages -lll -ii
           -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+      # NFR-084: keep the full report (all severities and confidences) for this revision; the gate above
+      # still fails only on HIGH. tests/quality checks the gate's threshold and exclusions.
+      - name: Record bandit results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx bandit==1.9.4 -q -r apps simulators packages --exit-zero -f json -o "$out/bandit.json" \
+            -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg tool "bandit 1.9.4" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $tool}' \
+            > "$out/revision.json"
+          jq -r '"bandit findings by severity: " + ([.results[].issue_severity] | group_by(.)
+            | map("\(.[0])=\(length)") | join(", ")) + " (revision '"$GITHUB_SHA"')"' "$out/bandit.json" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload bandit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-security-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
       - name: Install Trivy CLI
         env:
           TRIVY_VERSION: "0.77.0"
@@ -235,6 +388,24 @@ jobs:
         run: |
           trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .
           trivy version
+
+  quality-gate-selftest:
+    name: Static-analysis gate self-test (NFR-084)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Runs the ruff and bandit commands of this file on seeded violations and checks that each one fails its gate,
+    # so a change that weakens a gate fails here. See docs/testing/nfr-084-static-analysis.md.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Seeded violations fail ruff, ruff format and bandit
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
 
   test-metro-common:
     name: Tests (metro_common)
@@ -416,6 +587,32 @@ jobs:
     name: Tests (notification-service)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U notifications"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: notification_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports:
+          - 127.0.0.1:5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -426,6 +623,25 @@ jobs:
       - name: Run pytest
         working-directory: apps/notification-service
         run: uv run --group dev pytest -m "not integration and not system"
+
+      - name: Create task-only message test configuration
+        run: |
+          printf '%s' 'ci-only-password' > "$RUNNER_TEMP/met93-password"
+      - name: Verify message ordering on PostgreSQL and RabbitMQ (NFR-014)
+        working-directory: apps/notification-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: '5432'
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USER: notification_ci
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py
 
   test-occupancy:
     name: Tests (occupancy-service)
@@ -450,7 +666,7 @@ jobs:
         ports:
           - 5672:5672
         options: >-
-          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -503,9 +719,32 @@ jobs:
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
         run: uv run --locked --group dev pytest --no-migrations -m "not system"
 
+  # NFR-091: no deployable artefact is created before every quality gate passed. `needs` lists every gate job
+  # except commit-trailers, which runs on pull requests only (a skipped need would skip the build on push);
+  # it still blocks the PR. tests/pipeline fails when a new gate job is not listed here.
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts
+      - containerisation
+      - pipeline-guards
+      - secret-scan
+      - security
+      - quality-gate-selftest
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -520,6 +759,9 @@ jobs:
           - { name: occupancy-service, dockerfile: apps/occupancy-service/Dockerfile }
           - { name: ticketing-service, dockerfile: apps/ticketing-service/Dockerfile }
           - { name: payment-sim, dockerfile: simulators/payment-sim/Dockerfile }
+          # NFR-096: every component has an image (tests/deployment/test_nfr096_containerisation.py).
+          - { name: validator-sim, dockerfile: simulators/validator-sim/Dockerfile }
+          - { name: disruption-sim, dockerfile: simulators/disruption-sim/Dockerfile }
           - { name: web, dockerfile: apps/web/Dockerfile, target: runner } # passenger web (nginx), MET-147
     steps:
       - uses: actions/checkout@v4
@@ -536,18 +778,86 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build (and push on main)
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }} # empty (final stage) except for web
           push: ${{ github.event_name == 'push' }}
+          # Image tag = git SHA (conventions.md); the labels tie the image to its source revision (NFR-091).
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+      - name: Record artefact (reference and digest)
+        id: record
+        env:
+          COMPONENT: ${{ matrix.name }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          REVISION: ${{ github.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PUBLISHED: ${{ github.event_name == 'push' }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py record --component "$COMPONENT" --image "ghcr.io/${REPO}/${COMPONENT}"
+          --revision "$REVISION" --dockerfile "$DOCKERFILE" --digest "$DIGEST" --published "$PUBLISHED"
+          --out "$RUNNER_TEMP/artefacts/artefact-${COMPONENT}.json"
+      - name: Keep artefact record
+        id: upload-record
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-${{ matrix.name }}
+          path: ${{ runner.temp }}/artefacts/artefact-${{ matrix.name }}.json
+          if-no-files-found: error
+          retention-days: 90
+
+  # NFR-091: one manifest per run, marked `created`. Promotion to an environment is a separate record (deploy-*).
+  # Runs only when every image of the matrix was built; it fails on a missing component or digest.
+  artefact-manifest:
+    name: Artefact manifest (NFR-091)
+    needs: [build-images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      COMPONENTS: core-backend notification-service occupancy-service ticketing-service payment-sim validator-sim disruption-sim web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download artefact records
+        uses: actions/download-artifact@v4
+        with:
+          pattern: artefact-*
+          path: ${{ runner.temp }}/records
+          merge-multiple: true
+      - name: Combine, validate and summarise
+        id: combine
+        env:
+          REVISION: ${{ github.sha }}
+          HEAD_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py combine --records "$RUNNER_TEMP/records" --expect "$COMPONENTS"
+          --revision "$REVISION" --head-revision "$HEAD_REVISION" --ref "$REF" --event "$EVENT"
+          --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/manifest/artefacts.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep artefact manifest
+        id: upload-manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest/artefacts.json
+          if-no-files-found: error
+          retention-days: 90
 
   deploy-dev:
     name: Deploy to dev
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-images]
+    needs: [build-images, artefact-manifest]
     runs-on: [self-hosted, dev]
     environment: dev # protected environment: add required reviewers in repo settings
     timeout-minutes: 15
@@ -642,6 +952,28 @@ jobs:
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
       - name: Check dev environment after deploy (replicas and health)
         run: bash scripts/deploy/check-dev-environment.sh post
+      # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
+      - name: Download artefact manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest
+      - name: Record promotion to dev
+        id: promote
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py promote --manifest "$RUNNER_TEMP/manifest/artefacts.json"
+          --environment dev --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/promotion/promotion-dev.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep promotion record
+        id: upload-promotion
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-dev
+          path: ${{ runner.temp }}/promotion/promotion-dev.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Prune old Docker images and cache
         if: always()
         run: |
