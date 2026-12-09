@@ -245,7 +245,8 @@ start_rabbitmq() {
   docker run -d --rm --name "$RMQ_CONTAINER" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
-    docker exec "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
+    # As the rabbitmq user: a root exec during boot creates a root-owned .erlang.cookie and the node exits (eacces).
+    docker exec -u rabbitmq "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
     sleep 1
   done
   RMQ_PORT="$(docker port "$RMQ_CONTAINER" 5672/tcp | head -1 | sed 's/.*://')"
