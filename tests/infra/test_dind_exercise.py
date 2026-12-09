@@ -1,6 +1,7 @@
 """NFR-097: guardrails keeping scripts/infra/dind_exercise.py aligned with ci.yml and dev.yml."""
 
 import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
@@ -50,6 +51,25 @@ def test_dev_host_setup_matches_stack_service_and_secret_counts() -> None:
     assert f"replicas ({service_count} services)" in doc
     assert "15-service" not in doc
     assert "15 services" not in doc
+
+
+def test_head_exercise_evidence_covers_stack() -> None:
+    stack = yaml.safe_load((ROOT / "deploy/stack/dev.yml").read_text(encoding="utf-8"))
+    evidence = json.loads((ROOT / "docs/deploy/dev-host-setup/exercise-head.json").read_text(encoding="utf-8"))
+
+    assert evidence["result"] == "converged"
+    assert evidence["converged"] is True
+    assert evidence["working_tree"] == []
+    assert set(evidence["replicas"]) == {f"metro_{name}" for name in stack["services"]}
+    assert all(value == "1/1" for value in evidence["replicas"].values())
+    assert set(evidence["health_ready"]) == {*dind_exercise.HTTP_SERVICES, dind_exercise.WEB_SERVICE}
+    assert all(code == "200" for code in evidence["health_ready"].values())
+    assert set(evidence["unapplied_migrations"]) == set(dind_exercise.DJANGO_DB_SERVICES)
+    assert all(count == 0 for count in evidence["unapplied_migrations"].values())
+    assert set(evidence["idempotency"]["secret_names"]) == set(stack["secrets"])
+    assert evidence["idempotency"]["swarm_node_unchanged"] is True
+    assert evidence["idempotency"]["second_run_reports_no_change"] is True
+    assert all(evidence["idempotency"]["secrets_unchanged"].values())
 
 
 def test_build_image_command_includes_target_only_when_set() -> None:

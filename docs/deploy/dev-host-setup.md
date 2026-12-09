@@ -123,28 +123,28 @@ privileged `docker:dind` container, with no VM and no Swarm on the machine that 
 uv run scripts/infra/dind_exercise.py --out docs/deploy/dev-host-setup/exercise-head.json
 ```
 
-> **Pending re-run on HEAD (post-MET-147):** [`scripts/infra/dind_exercise.py`](../../scripts/infra/dind_exercise.py)
-> has been updated for the merged 16-service / 14-secret stack, but the exercise has not yet been re-run on a host
-> with Docker Engine. The recorded results below in [`exercise.json`](dev-host-setup/exercise.json) are from the
-> earlier pre-MET-147 run (`b958ae1`, 7 services / 10 secrets). Re-run the command above on a Docker host and update
-> the table below with the observed output.
-
-Pre-MET-147 baseline results ([`exercise.json`](dev-host-setup/exercise.json), revision `b958ae1`, dind Docker 29.10.1,
-2026-12-08):
+Observed results ([`exercise-head.json`](dev-host-setup/exercise-head.json), revision `d14ed9f0816e`, clean working tree,
+dind Docker 29.10.1, 2026-12-09):
 
 | Check | Result |
 |---|---|
 | Swarm before | `inactive` |
-| Image builds (4) | 6.7 – 17.4 s each |
-| `setup-dev-host.sh`, first run | Swarm initialised; 10 secrets created (8 random, 1 generated JWT pair); 1.4 s |
-| Deploy stack (deploy-dev step) | 7 services created |
-| Ticketing migration job (deploy-dev step), after `ticketing-db` accepted connections (14.8 s) | Complete; 0 ticketing migrations left |
-| Replicas | 7 of 7 services at `1/1` |
-| `/health/ready` | core-backend, ticketing-service, notification-service, payment-sim: 200 |
-| Unapplied migrations | core-backend 0, ticketing-service 0, **notification-service 20, payment-sim 15** (gap above) |
-| `setup-dev-host.sh`, second run | `Done: 0 change(s) made.`; same Swarm node; all 10 secrets unchanged (id and creation time) |
+| Image builds (6, including `web --target runner`) | 6.5 – 15.9 s each |
+| `setup-dev-host.sh`, first run | Swarm initialised; 14 secrets created (12 random, 1 generated JWT pair); 1.2 s |
+| Pre-deploy check (`check-dev-environment.sh pre`) | Passed (all 14 secrets and 6 tagged images present); 0.3 s |
+| Deploy stack (`deploy-dev` step) | 5 networks and 16 services created; 0.2 s |
+| Ticketing migration job (`deploy-dev` step), after `ticketing-db` accepted connections (10.3 s) | Complete; 0 ticketing migrations left; 6.3 s |
+| Post-deploy check (`check-dev-environment.sh post`) | Passed (`Every service of metro is running, healthy and ready.`); 11.5 s |
+| Replicas | 16 of 16 services at `1/1` |
+| `/health/ready` | `core-backend`, `ticketing-service`, `notification-service`, `occupancy-service`, `payment-sim`, `web`: 200 |
+| Unapplied migrations | `core-backend` 0, `ticketing-service` 0, `notification-service` 0, `occupancy-service` 0, `payment-sim` 0 |
+| `setup-dev-host.sh`, second run | `Done: 0 change(s) made.` (0.3 s); same Swarm node; all 14 secrets unchanged (id and creation time) |
 
-Earlier attempts, kept as evidence:
+Earlier baseline and attempts, kept as evidence:
+- [`exercise.json`](dev-host-setup/exercise.json): pre-MET-147 baseline (`b958ae14c712`, 7 services / 10 secrets / 4 images,
+  before `occupancy-service`, `web`, `check-dev-environment.sh`, and startup migrations for `notification-service` and
+  `payment-sim`, which showed 20 and 15 unapplied migrations before MET-147 fixed them). Superseded by
+  [`exercise-head.json`](dev-host-setup/exercise-head.json) above.
 - [`exercise-attempt-1.json`](dev-host-setup/exercise-attempt-1.json): the script failed on its first run. Secret
   names parsed from a checkout with CRLF line endings ended in `\r`, and Swarm rejected them as names. Fixed in the
   parser (`sub(/\r$/, "")`).
