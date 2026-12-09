@@ -11,8 +11,12 @@
 # (/health/ready) reports dependencies. The images' HEALTHCHECK probes /health/live on port 8000, so it is disabled
 # for worker roles, which serve no HTTP.
 
+# Stateless HTTP roles (the four APIs and web) keep no authoritative state in the process, so they can run several
+# replicas behind Swarm's service VIP (NFR-044, .ai/sdd/specs/horizontal-scaling/). API_REPLICAS sets how many; the
+# deploy-dev job does not set it, so dev runs one. A count is not a capacity target (no NFR-044 number is approved).
+# Workers, databases, RabbitMQ and payment-sim (SQLite) stay at one replica.
 x-app-deploy: &app-deploy
-  replicas: 1
+  replicas: ${API_REPLICAS:-1}
   restart_policy:
     condition: on-failure
   update_config:
