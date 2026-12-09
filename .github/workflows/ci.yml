@@ -104,6 +104,22 @@ jobs:
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
 
+  architecture:
+    name: Architecture and pipeline guards (NFR-004, NFR-032, NFR-090)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Plain pytest over the repository files: component boundaries, data ownership, and that this workflow
+      # tests every component, builds every deployed image and blocks deployment on any failure.
+      - name: Run pytest
+        run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -502,7 +518,24 @@ jobs:
 
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, test-metro-common, test-disruption-sim, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    # NFR-090: no image is built or pushed unless every quality and test job passed. commit-trailers runs on pull
+    # requests only, so it is checked by pipeline-gate instead. tests/architecture fails if a job is missing here.
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts
+      - architecture
+      - secret-scan
+      - security
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -541,10 +574,46 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
 
+  # NFR-090: one check for the whole pipeline. It reports every job's result and fails if any job failed, was
+  # cancelled or was skipped (except commit-trailers outside pull requests). Make this the required status check.
+  pipeline-gate:
+    name: Full-system pipeline gate (NFR-090)
+    if: always()
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts
+      - architecture
+      - secret-scan
+      - commit-trailers
+      - security
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
+      - build-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/ci/pipeline_gate.py
+
   deploy-dev:
     name: Deploy to dev
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-images]
+    # Explicit result check: the implicit success() would also skip deploy because commit-trailers is skipped on push.
+    if: ${{ !cancelled() && needs.pipeline-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [pipeline-gate]
     runs-on: [self-hosted, dev]
     environment: dev # protected environment: add required reviewers in repo settings
     timeout-minutes: 15
