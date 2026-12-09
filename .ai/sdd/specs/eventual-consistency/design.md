@@ -14,6 +14,10 @@ publisher confirms. The consumer applies each event in its own transaction, dedu
 acknowledges only after commit. Delivery is at least once, the effect happens once, and the derived data lags the
 source by a bounded delay while every component is running (EC-02).
 
+The mechanisms themselves, and what happens when each step is interrupted, are documented and verified for NFR-015
+in [nfr-015-consistency.md](../../../docs/testing/nfr-015-consistency.md) (MET-94). This spec adds how long the
+derived data may lag, and measures it.
+
 ## 2. Flows in scope (EC-01)
 
 | Flow | Source owner → transaction | Event (routing key) | Relay | Consumer → derived data | Duplicates / order | What a reader sees while it lags |
@@ -63,7 +67,7 @@ container restart policy brings it back (call-timeouts CT-05). This counts as an
 
 | ID | Gap | Effect on NFR-031 | Proposed follow-up |
 |---|---|---|---|
-| G-1 | `notification-service` has no retry queues. Any handler exception sends the event to the DLQ at once. | A transient database error during F2 leaves the notification outside every bound until manual replay. | Add the same TTL retry ladder as occupancy (conventions.md, Events: "retried with backoff, then sent to the DLQ"). |
+| G-1 | `notification-service` has no retry queues. Any handler exception sends the event to the DLQ at once (also recorded by MET-94 in nfr-015-consistency.md). | A transient database error during F2 leaves the notification outside every bound until manual replay. | Add the same TTL retry ladder as occupancy (conventions.md, Events: "retried with backoff, then sent to the DLQ"). |
 | G-2 | Occupancy `STALE` only reflects the trip projection sync from core (`OCCUPANCY_PROJECTION_STALE_AFTER_MINUTES` = 60). It does not reflect consumer lag. | During an occupancy consumer outage, estimates can lag without a label (principle 9, NFR-024). | Mark estimates stale when the consumer's last processed event or queue age passes a threshold. Needs its own requirement. |
 | G-3 | `QueueBacklog` (queue not drained for 30 s) and `OutboxBacklog` (pending > 120 s) detect outages, but `QueueBacklog` excludes `*.dlq` on purpose and no other rule watches DLQ depth ([alerts.yml](../../../observability/prometheus/alerts.yml)). | A dead-lettered event, which has no bound, is not detected automatically. | Add a DLQ-depth alert and a runbook entry for replay (NFR-072). |
 | G-4 | No harness runs ticketing and occupancy together: the disposable MET-83 compose stack has no occupancy-service, and `run_propagation_delay.py` does not start it. | F1 is not measured end to end in one run; its two legs are measured separately and added (§3). | Add the occupancy roles to `run_propagation_delay.py` (needs projections synced from core, A-03), or measure on the dev Swarm stack. |
