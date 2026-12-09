@@ -1,6 +1,6 @@
 # Behaviour models: interactions, states and failure behaviour (DES-02)
 
-Interaction, state and failure-behaviour models of the implemented system (MET-170, base revision `b958ae1`).
+Interaction, state and failure-behaviour models of the implemented system (MET-170, base revision `115b9ae`).
 
 Every diagram is drawn from the code on this branch:
 - calls come from the URL routes and contracts;
@@ -43,7 +43,7 @@ sequenceDiagram
   [`schedules/api/urls.py`](../../apps/core-backend/schedules/api/urls.py); the departures board applies active
   disruptions (FR-010).
 - **Contract:** no committed core OpenAPI file. The schema is served at `/api/core/v1/schema`
-  ([NFR-011 record](../decisions/nfr-011-communication-protocols.md), on its branch until merged).
+  ([NFR-011 record](../decisions/nfr-011-communication-protocols.md)).
 - **Evidence:** [nfr-001](../testing/nfr-001-distributed-architecture.md) (browser flow),
   [nfr-012](../testing/nfr-012-timeouts.md) (nginx timeouts).
 
@@ -101,7 +101,7 @@ sequenceDiagram
   [TicketPurchased schema](../../contracts/events/ticket-purchased.v1.schema.json),
   [AsyncAPI](../../contracts/events/ticketing.asyncapi.v1.json).
 - **Spec:** [ticket-purchase design §6](../../.ai/sdd/specs/ticket-purchase/design.md).
-- **Evidence:** [nfr-012](../testing/nfr-012-timeouts.md); nfr-015-consistency (MET-94 branch, live run).
+- **Evidence:** [nfr-012](../testing/nfr-012-timeouts.md); [nfr-015-consistency](../testing/nfr-015-consistency.md) (live run).
 
 ### 1.3 Validation (validator → ticketing, row lock, TicketValidated)
 
@@ -342,12 +342,15 @@ sequenceDiagram
     charged once (`test_as07_approved_but_response_lost_is_replayed_with_the_same_key_and_charged_once`).
 - **Validation:**
   - Key scope is per validator; the key is **optional** in code.
-  - The payload hash covers `ticketId`, `usedAt` and `validatorId`. **Defect MET-195 (TV-AC-10b):** the spec says
-    `ticketId` only, so a retry whose device time moved gets `409` instead of the first result. See §6.
+  - `compute_validation_payload_hash` hashes `ticketId` only (excluding `usedAt` and `validatorId`, fixed in MET-195 /
+    TV-AC-10b), so a retry with the same key and `ticketId` replays the first result even if `usedAt` advances, while
+    a different `ticketId` returns `409 IDEMPOTENCY_KEY_REUSED`.
 - **Evidence:**
   - `test_retry_after_simulated_timeout_replays_single_record_and_distinguishes_new_use`;
+  - `test_retry_with_the_same_key_and_a_later_device_time_replays_the_first_result` and
+    `test_validation_idempotency_hash.py`;
   - `test_client_retry_with_the_same_key_replays_pending_without_calling_payment_sim_again`;
-  - NFR-013 matrix (MET-92 branch).
+  - [NFR-013 retry safety](../testing/nfr-013-retry-safety.md).
 
 ### 3.2 Two distinct concurrent uses of a ticket's last journey
 
@@ -408,9 +411,9 @@ sequenceDiagram
 - **Evidence:**
   - [e2e-06 outage and recovery](../testing/e2e-06-notification-outage-recovery.md);
   - [nfr-010 live run](../testing/nfr-010-sync-async.md): consumer stopped, then delivered once after restart;
-  - nfr-015 live run (b) (MET-94 branch).
+  - [nfr-015-consistency](../testing/nfr-015-consistency.md) live run (b).
 
-### 3.4 Failed deployment recovery (what exists today)
+### 3.4 Failed deployment recovery
 
 ```mermaid
 sequenceDiagram
@@ -419,36 +422,47 @@ sequenceDiagram
     participant SW as Docker Swarm (stack metro)
     participant J as ticketing migrate job
     GH->>SW: docker pull ghcr images for the new sha
-    GH->>SW: check metro_default network and metro_ticketing-db exist, else fail (first deploy is manual)
-    GH->>J: docker service create --mode replicated-job ... migrate --noinput (new image)
-    alt migration fails or times out (300 s)
-        J-->>GH: Failed / timeout
-        GH-->>GH: job fails, stack deploy is skipped, the old version keeps running
-    else migration completes
-        GH->>SW: docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
-        alt a service update fails within monitor 30 s
-            SW->>SW: update_config failure_action rollback (that service returns to its previous task spec)
+    GH->>SW: check-dev-environment.sh pre (Swarm manager, external secrets, images)
+    alt pre-check fails
+        GH-->>GH: job fails before migrations or stack deploy
+    else pre-check passes
+        GH->>SW: check metro_default network and metro_ticketing-db exist, else fail (first deploy is manual)
+        GH->>J: docker service create --mode replicated-job ... migrate --noinput (new image)
+        alt migration fails or times out (300 s)
+            J-->>GH: Failed / timeout
+            GH-->>GH: job fails, stack deploy is skipped, the old version keeps running
+        else migration completes
+            GH->>SW: docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
+            alt a service update fails within monitor 30 s
+                SW->>SW: update_config failure_action rollback (that service returns to its previous task spec)
+            end
+            GH->>SW: check-dev-environment.sh post (replicas, no rollback/updating, /health/ready 200 within 300 s)
         end
     end
     GH->>SW: prune images, containers, build cache older than 24 h (always)
 ```
 
 - **Exists:**
-  - The migration job runs before the update; on failure the stack is not deployed.
+  - Pre-deploy check (`scripts/deploy/check-dev-environment.sh pre`) fails before touching the stack if the Swarm
+    manager, external secrets or images for the target SHA are missing.
+  - The `ticketing-service` migration job runs before the update; on failure or timeout, the stack is not deployed.
   - There is a per-service automatic rollback (`failure_action: rollback`, `monitor: 30s`), with `start-first`
-    ordering for the APIs and `stop-first` for payment-sim.
-  - core migrates in its own start command. A failing migration there makes that task fail, and Swarm rolls the
+    ordering for the APIs and `web`, and `stop-first` for `payment-sim`, `rabbitmq` and worker roles.
+  - `core-backend`, `notification-service`, `occupancy-service` and `payment-sim` run `migrate --noinput` before
+    gunicorn in their start command. A failing migration or startup there makes that task fail, and Swarm rolls the
     service back.
-  - Source: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) `deploy-dev`, and
-    [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml).
-- **Pending:**
-  - No post-deploy health or readiness check fails the job. An unhealthy but running service is not detected by the
-    pipeline.
-  - No migration step exists for notification-service or payment-sim.
-  - There is no automatic stack-wide rollback, and migrations are never reversed (expand/contract).
-  - Worker roles, RabbitMQ and web are not in `dev.yml`.
-  - MET-147 (open PR) adds pre- and post-deploy checks, migrations and workers. MET-145 documents the first manual
-    deploy.
+  - Post-deploy check (`scripts/deploy/check-dev-environment.sh post`, MET-147) waits up to 300 s for desired replicas,
+    no in-progress or rolled-back update, no unhealthy/starting tasks, and `200` on `/health/ready` for all HTTP
+    services and `web`, failing the job otherwise.
+  - Source: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) `deploy-dev`,
+    [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml),
+    [`scripts/deploy/check-dev-environment.sh`](../../scripts/deploy/check-dev-environment.sh) and
+    [dev-environment](../deploy/dev-environment.md).
+- **Gaps / open:**
+  - Only `ticketing-service` runs migrations in a pre-deploy job; the other four Django DB services migrate at
+    container start-up rather than in a separate pipeline step.
+  - There is no automatic stack-wide rollback (only per-service rollback on update failure), and migrations are never
+    reversed (expand/contract).
 
 ## 4. Identities
 
@@ -469,28 +483,28 @@ sequenceDiagram
 | Staff change | disruption, scope, history and outbox | Disruption\*/Trip\* → notification and occupancy (inbox) |
 | Notification | inbox event + inbox notification + records | none |
 
-The reasons for this choice over a distributed transaction or a saga are in nfr-015-consistency (MET-94 branch) and
+The reasons for this choice over a distributed transaction or a saga are in
+[nfr-015-consistency](../testing/nfr-015-consistency.md) and
 [tech-stack.md](../../.ai/steering/tech-stack.md), "Why a transactional outbox and an inbox table?".
 
 ## 6. Code versus spec differences
 
 | # | Topic | Spec says | Code does | Where |
 |---|---|---|---|---|
-| 1 | Validation retry with a later device time (TV-AC-10b, MET-195) | Same key and ticket, later `usedAt`: replay the first result; hash `ticketId` only ([design §4](../../.ai/sdd/specs/ticket-validation/design.md), review F-03) | `compute_validation_payload_hash` hashes `ticketId`, `usedAt` and `validatorId`, so the retry gets `409` | `tickets/services.py` |
-| 2 | Validation idempotency key | TV-REQ-01: a request is sent "with an idempotency key" | The key is optional; without it there is no deduplication | `tickets/api/views.py` (`extract_optional_idempotency_key`) |
-| 3 | Ticket expiry and cancellation | FR-035 lifecycle includes EXPIRED and CANCELLED | Transitions exist (`expire_ticket`, `cancel_ticket`) but nothing calls them; expiry only rejects at validation | `tickets/lifecycle.py`, `tickets/validity.py` |
-| 4 | Disruption status over time | FR-094: status follows the operating period | The stored status changes only on writes; the effective status is computed on read; no event when a period starts or ends | `disruptions/selectors.py` |
-| 5 | Notification consumption failures | tech-stack.md: retries and a dead-letter queue (NFR-016) | Any exception is nacked straight to the DLQ: no retry, no replay command (occupancy has retry queues) | `notifications/events/consumer.py` |
-| 6 | Errors while a dependency is down | conventions.md: 503 for an unavailable dependency | `GET /ticket-types` with the database down answered `500 INTERNAL_ERROR` (MET-127 live run) | ticketing error handling |
-| 7 | Append-only ticket history | FR-035: append-only `TicketStateChange` | Database-level UPDATE/DELETE blocking is "task T-04, not done yet" (model docstring) | `tickets/models.py` |
+| 1 | Validation idempotency key | TV-REQ-01: a request is sent "with an idempotency key" | The key is optional; without it there is no deduplication | `tickets/api/views.py` (`extract_optional_idempotency_key`) |
+| 2 | Ticket expiry and cancellation | FR-035 lifecycle includes EXPIRED and CANCELLED | Transitions exist (`expire_ticket`, `cancel_ticket`) but nothing calls them; expiry only rejects at validation | `tickets/lifecycle.py`, `tickets/validity.py` |
+| 3 | Disruption status over time | FR-094: status follows the operating period | The stored status changes only on writes; the effective status is computed on read; no event when a period starts or ends | `disruptions/selectors.py` |
+| 4 | Notification consumption failures | tech-stack.md: retries and a dead-letter queue (NFR-016) | Any exception is nacked straight to the DLQ: no retry, no replay command (occupancy has retry queues) | `notifications/events/consumer.py` |
+| 5 | Errors while a dependency is down | conventions.md: 503 for an unavailable dependency | `GET /ticket-types` with the database down answered `500 INTERNAL_ERROR` (MET-127 live run) | ticketing error handling |
+| 6 | Append-only ticket history | FR-035: append-only `TicketStateChange` | Database-level UPDATE/DELETE blocking is "task T-04, not done yet" (model docstring) | `tickets/models.py` |
 
 ## 7. Open issues
 
 - **Alternatives:** recorded in the [NFR-011 decision record](../decisions/nfr-011-communication-protocols.md)
-  (communication) and nfr-015-consistency (consistency); this page chooses nothing new.
+  (communication) and [nfr-015-consistency](../testing/nfr-015-consistency.md) (consistency); this page chooses nothing
+  new.
 - **Not implemented:** ticket expiry and cancellation flows; an event when a disruption period starts or ends;
-  notification retry and DLQ replay; post-deploy verification and stack rollback in deploy-dev (MET-147).
-- **Defects to fix in code:** MET-195 (TV-AC-10b), the 500 instead of 503 during a database outage (MET-127 finding),
-  and payment-sim not logging `correlationId`.
-- **Links to unmerged branches:** nfr-015-consistency (MET-94), the NFR-011 record (MET-90) and the runbook (MET-127)
-  live on their branches until merged.
+  notification retry and DLQ replay; pre-deploy migration jobs for services other than `ticketing-service` and
+  automatic stack-wide rollback in `deploy-dev`.
+- **Defects to fix in code:** the 500 instead of 503 during a database outage ([MET-127 finding](../testing/nfr-072-failure-detection.md))
+  and `payment-sim` not logging `correlationId`.
