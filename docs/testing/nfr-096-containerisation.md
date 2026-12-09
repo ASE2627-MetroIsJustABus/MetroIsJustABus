@@ -54,6 +54,16 @@ Result: **pass, 85 checks passed, 0 failed.** Time to start everything with imag
 | Persistence across `down` + `up` (volumes kept, 0 containers left after `down`) | marker row in each of the 4 PostgreSQL databases read back; RabbitMQ durable queue with 1 persistent message kept; payment-sim volume file kept; Mailpit message kept |
 | Teardown | `down -v`: no containers or volumes of the run left |
 
+### Local CI gates — `scripts/ci-check.sh`
+
+At the evidence commit, every gate passed: ruff, contracts, deployed-contract guards, containerisation guards,
+commit trailers, gitleaks 8.30.1, bandit, Trivy 0.77.0, and the tests of all components (metro_common 11, disruption-sim 3,
+payment-sim 42, core-backend 254, notification-service 177, ticketing-service 302 and
+occupancy-service 42 passed, `makemigrations --check` clean). Sandbox notes: the script ran from a scratch copy
+that also kept the sandbox CA variables in its clean environment. The occupancy gate was run by hand with the
+script's command and environment, because the script's RabbitMQ readiness probe can crash the broker before it has
+written its Erlang cookie (a pre-existing race, reported separately).
+
 The first local run found a real defect: RabbitMQ was attached to the shared `edge` network only to publish its
 management port, which made the broker reachable from the APIs. It now has its own single-member `rabbitmq-ui`
 network (same for Mailpit), and the guard asserts it.
