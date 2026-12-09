@@ -14,3 +14,6 @@
 ## 2026-12-08 — PR #58 Review & Composite Key Alignment (`MET-45`)
 - Aligned `TripCapacity` override operations (`PUT /api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate=YYYY-MM-DD`) and `set_vehicle_type_capacity` refreshes with `(trip_id, service_date)` composite uniqueness merged from `MET-41`.
 - Enforced strict integer parsing (`StrictIntegerField`) rejecting coerced strings (`"5"`) and floats (`5.0`) with `400 VALIDATION_ERROR`, returned `404 TRIP_OCCUPANCY_NOT_FOUND` when overriding an unknown `(trip_id, service_date)` without a `TripScheduleProjection`, and removed unreachable `422` responses from the capacity OpenAPI annotations.
+
+## 2026-12-08 — Stop-by-Hour Boarding Indicator (`MET-68` / `FR-083`, `OCC-09`)
+- Added `GET /api/occupancy/v1/staff/usage/stop-hours` (`IsStaff`) grouping accepted entrance boardings in SQL by `(stop_id, ExtractHour(validated_at, tzinfo=ZoneInfo(OPERATING_TIMEZONE)))` (`Europe/Lisbon`, `NFR-033`) with explicit `grouping: ["stopId", "hour"]`, `period` (`basis`, `from`, `to`), `totals`, and `FR-056` estimation metadata. Paired with `GET /api/ticketing/v1/staff/usage/sales` in `.ai/sdd/specs/staff-usage-indicators/`.

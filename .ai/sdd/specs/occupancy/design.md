@@ -46,7 +46,7 @@ All models extend `common.models.BaseModel` (`UUIDField` PK, UTC `created_at`, `
   - `GET /api/occupancy/v1/staff/trips` & `GET /api/occupancy/v1/staff/trips/{trip_id}?serviceDate=YYYY-MM-DD`
   - `GET /api/occupancy/v1/staff/vehicle-types` & `PUT /api/occupancy/v1/staff/vehicle-types/{vehicle_type_code}`
   - `PUT /api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate=YYYY-MM-DD`
-  - `GET /api/occupancy/v1/staff/usage/stops`, `GET /api/occupancy/v1/staff/usage/trips`, `GET /api/occupancy/v1/staff/usage/peaks`
+  - `GET /api/occupancy/v1/staff/usage/stops`, `GET /api/occupancy/v1/staff/usage/stop-hours`, `GET /api/occupancy/v1/staff/usage/trips`, `GET /api/occupancy/v1/staff/usage/peaks`
   - `GET /health/live`, `GET /health/ready`, `GET /api/occupancy/v1/schema`
 
 ## 4. Deployment & Operational Limitations

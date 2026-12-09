@@ -235,6 +235,51 @@
         ],
         "type": "object"
       },
+      "StaffStopHourlyUsageResponse": {
+        "properties": {
+          "alightingTracked": {
+            "type": "boolean"
+          },
+          "estimationNote": {
+            "type": "string"
+          },
+          "grouping": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "isEstimated": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StopHourlyBoardingItem"
+            },
+            "type": "array"
+          },
+          "operatingTimezone": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/UsagePeriodDescriptor"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/StopHourlyBoardingTotals"
+          }
+        },
+        "required": [
+          "alightingTracked",
+          "estimationNote",
+          "grouping",
+          "isEstimated",
+          "items",
+          "operatingTimezone",
+          "period",
+          "totals"
+        ],
+        "type": "object"
+      },
       "StaffStopUsageResponse": {
         "properties": {
           "alightingTracked": {
@@ -323,6 +368,61 @@
           "attributedBoardings",
           "boardings",
           "stopId",
+          "unattributedBoardings"
+        ],
+        "type": "object"
+      },
+      "StopHourlyBoardingItem": {
+        "properties": {
+          "attributedBoardings": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "boardings": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hour": {
+            "maximum": 23,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unattributedBoardings": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attributedBoardings",
+          "boardings",
+          "hour",
+          "stopId",
+          "unattributedBoardings"
+        ],
+        "type": "object"
+      },
+      "StopHourlyBoardingTotals": {
+        "properties": {
+          "attributedBoardings": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalBoardings": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unattributedBoardings": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attributedBoardings",
+          "totalBoardings",
           "unattributedBoardings"
         ],
         "type": "object"
@@ -475,6 +575,29 @@
           "tripId",
           "vehicleTypeCode",
           "version"
+        ],
+        "type": "object"
+      },
+      "UsagePeriodDescriptor": {
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/BasisEnum"
+          },
+          "from": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "basis",
+          "from",
+          "to"
         ],
         "type": "object"
       },
@@ -932,6 +1055,88 @@
           }
         ],
         "summary": "View peak local operating hours derived from historical boarding observations (FR-052, NFR-033)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/occupancy/v1/staff/usage/stop-hours": {
+      "get": {
+        "operationId": "staff_usage_stop_hours_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stopId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffStopHourlyUsageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "View entrance boardings aggregated by stop and local operating hour (FR-083, FR-101, NFR-033)",
         "tags": [
           "staff"
         ]
