@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for core-backend (conventions.md: Containers)
-FROM python:3.13-slim-bookworm AS builder
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS builder
 
 WORKDIR /build
 
@@ -12,7 +12,7 @@ WORKDIR /build/apps/core-backend
 RUN uv pip install --system --no-cache -r pyproject.toml
 
 # Final runtime image
-FROM python:3.13-slim-bookworm AS runner
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS runner
 
 WORKDIR /app
 

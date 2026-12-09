@@ -26,7 +26,15 @@ COMPONENT_PARENTS = ("apps", "simulators", "packages")
 GATE_JOB = "pipeline-gate"
 DEPLOY_JOB = "deploy-dev"
 BUILD_JOB = "build-images"
+MANIFEST_JOB = "artefact-manifest"
+VERIFY_JOB = "verify-dev"
+INTEGRATION_DEV_JOB = "integration-dev"
 PR_ONLY_JOBS = {"commit-trailers"}
+# Jobs that run at or after image creation (NFR-091, NFR-093, NFR-095) rather than before build-images.
+POST_BUILD_JOBS = {BUILD_JOB, MANIFEST_JOB, GATE_JOB, DEPLOY_JOB, VERIFY_JOB, INTEGRATION_DEV_JOB}
+# Post-gate / push-only jobs that never precede pipeline-gate (verify-dev follows deploy-dev;
+# integration-dev is push-only so requiring it in pipeline-gate would fail on pull requests).
+POST_GATE_JOBS = {DEPLOY_JOB, VERIFY_JOB, INTEGRATION_DEV_JOB}
 
 pytestmark = pytest.mark.req("NFR-090")
 
@@ -126,14 +134,18 @@ def check_images_built(wf: dict[str, Any], files: list[str], images: set[str]) -
 def check_blocking(wf: dict[str, Any]) -> list[str]:
     jobs = wf["jobs"]
     problems = []
-    quality = set(jobs) - {BUILD_JOB, GATE_JOB, DEPLOY_JOB} - PR_ONLY_JOBS
+    quality = set(jobs) - POST_BUILD_JOBS - PR_ONLY_JOBS
     missing = quality - _needs(jobs.get(BUILD_JOB, {}))
     problems += [f"{BUILD_JOB} does not wait for {j}" for j in sorted(missing)]
+
+    manifest = jobs.get(MANIFEST_JOB)
+    if manifest is not None and BUILD_JOB not in _needs(manifest):
+        problems.append(f"{MANIFEST_JOB} does not wait for {BUILD_JOB}")
 
     gate = jobs.get(GATE_JOB)
     if gate is None:
         return [*problems, f"no {GATE_JOB} job"]
-    missing = set(jobs) - {GATE_JOB, DEPLOY_JOB} - _needs(gate)
+    missing = set(jobs) - {GATE_JOB, *POST_GATE_JOBS} - _needs(gate)
     problems += [f"{GATE_JOB} does not wait for {j}" for j in sorted(missing)]
     if str(gate.get("if", "")).replace(" ", "") != "always()":
         problems.append(f"{GATE_JOB} must run with if: always() so failures are reported")
@@ -144,10 +156,11 @@ def check_blocking(wf: dict[str, Any]) -> list[str]:
 
     deploy = jobs.get(DEPLOY_JOB, {})
     cond = str(deploy.get("if", "")).replace(" ", "")
-    if _needs(deploy) != {GATE_JOB}:
-        problems.append(f"{DEPLOY_JOB} must need exactly {GATE_JOB}")
-    if f"needs.{GATE_JOB}.result=='success'" not in cond:
-        problems.append(f"{DEPLOY_JOB} does not require {GATE_JOB} success")
+    required_deploy_needs = {BUILD_JOB, MANIFEST_JOB, GATE_JOB}
+    if not (required_deploy_needs <= _needs(deploy)):
+        problems.append(f"{DEPLOY_JOB} must need {', '.join(sorted(required_deploy_needs))}")
+    if "always()" in cond or "failure()" in cond or "cancelled()" in cond:
+        problems.append(f"{DEPLOY_JOB} must not bypass failed or cancelled gates")
     if "github.event_name=='push'" not in cond or "github.ref=='refs/heads/main'" not in cond:
         problems.append(f"{DEPLOY_JOB} is not limited to push on main")
     return problems
@@ -232,11 +245,20 @@ def test_control_new_stack_image_not_pulled() -> None:
     assert "deploy-dev does not pull stack image route-planner" in problems
 
 
-@pytest.mark.parametrize("job", ["test-web", "security", "architecture"])
+@pytest.mark.parametrize("job", ["test-web", "security", "architecture", "pipeline-guards", "quality-gate-selftest"])
 def test_control_build_does_not_wait(job: str) -> None:
     wf = load_workflow()
     wf["jobs"][BUILD_JOB]["needs"] = sorted(_needs(wf["jobs"][BUILD_JOB]) - {job})
     assert f"build-images does not wait for {job}" in check_blocking(wf)
+
+
+def test_control_manifest_and_gate_wait_for_post_build_dependencies() -> None:
+    wf = load_workflow()
+    wf["jobs"][MANIFEST_JOB]["needs"] = []
+    wf["jobs"][GATE_JOB]["needs"] = sorted(_needs(wf["jobs"][GATE_JOB]) - {MANIFEST_JOB})
+    problems = check_blocking(wf)
+    assert "artefact-manifest does not wait for build-images" in problems
+    assert "pipeline-gate does not wait for artefact-manifest" in problems
 
 
 def test_control_new_job_not_in_gate() -> None:
@@ -255,11 +277,11 @@ def test_control_gate_without_always() -> None:
 
 def test_control_deploy_not_behind_gate() -> None:
     wf = load_workflow()
-    wf["jobs"][DEPLOY_JOB]["needs"] = [BUILD_JOB]
-    wf["jobs"][DEPLOY_JOB]["if"] = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    wf["jobs"][DEPLOY_JOB]["needs"] = [BUILD_JOB, MANIFEST_JOB]
+    wf["jobs"][DEPLOY_JOB]["if"] = "always() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
     problems = check_blocking(wf)
-    assert "deploy-dev must need exactly pipeline-gate" in problems
-    assert "deploy-dev does not require pipeline-gate success" in problems
+    assert "deploy-dev must need artefact-manifest, build-images, pipeline-gate" in problems
+    assert "deploy-dev must not bypass failed or cancelled gates" in problems
 
 
 def test_control_self_hosted_on_pull_request() -> None:

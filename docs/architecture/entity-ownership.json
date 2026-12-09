@@ -61,6 +61,6 @@
     "core-backend": ["outbox.OutboxEvent"],
     "ticketing-service": ["outbox.OutboxEvent"],
     "notification-service": ["inbox.InboxEvent"],
-    "occupancy-service": ["occupancy.InboxEvent"]
+    "occupancy-service": ["occupancy.InboxEvent", "occupancy.LineProjectionLock"]
   }
 }

@@ -10,17 +10,24 @@ automatically build and test the complete system from the repository. Spec:
 [.github/workflows/ci.yml](../../.github/workflows/ci.yml) runs on every pull request to `main` and every push to `main`.
 
 ```
-lint, contracts, deployed-contracts, architecture, secret-scan, security,
+lint, contracts, deployed-contracts{-architecture,-data01,-duplicates,} (NFR-083), containerisation (NFR-096),
+pipeline-guards (NFR-091/093), quality-gate-selftest (NFR-084), architecture (NFR-004/032/090), secret-scan, security,
 test-{metro-common, disruption-sim, validator-sim, web, payment-sim, ticketing, core, notification, occupancy}
         │ all must succeed
         ▼
-build-images  (6 images; pushed as ghcr.io/<repo>/<component>:<git sha> on push only)
+build-images  (8 images; pushed as ghcr.io/<repo>/<component>:<git sha> on push only)
+        ├───(push to main)───▶ integration-dev (self-hosted dev VM integration + system tests)
+        ▼
+artefact-manifest (NFR-091)
         │
         ▼
 pipeline-gate (always runs; also needs commit-trailers) ── fails on any failed / cancelled / unexpected skipped job
         │ success, push to main only
         ▼
 deploy-dev    (self-hosted dev VM: pre-checks, migrations, docker stack deploy of that sha, post health checks)
+        │
+        ▼
+verify-dev    (self-hosted dev VM: digest check + smoke checks for production promotion)
 ```
 
 | Acceptance criterion | Where it is met | Verified by |

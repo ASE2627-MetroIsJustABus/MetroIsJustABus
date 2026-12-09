@@ -127,13 +127,16 @@ def handle_event_message(
 
     with transaction.atomic():
         # 1. Record event in inbox_event table
-        record_inbox_event(
+        _, created = record_inbox_event(
             event_id=event_id,
             event_type=event_type,
             producer=producer,
             correlation_id=correlation_id,
             payload=payload,
         )
+
+        if not created:
+            return True, "already_processed", []
 
         # 2. Match subscribers, expand hierarchy, deduplicate, and dispatch notifications
         records = process_relevant_change(
