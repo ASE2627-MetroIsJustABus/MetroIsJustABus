@@ -1,0 +1,45 @@
+{
+  "versionId": "2ac2715",
+  "totalFiles": 798,
+  "groupCounts": {
+    "AGENTS.md": 1,
+    "README.md": 0,
+    "apps/": 475,
+    "packages/": 14,
+    "simulators/": 53,
+    "scripts/": 5,
+    "contracts/": 25,
+    "deploy/": 1,
+    ".github/workflows/": 1,
+    ".ai/": 61,
+    "docs/": 128
+  },
+  "missingGroups": [
+    "README.md"
+  ],
+  "forbiddenPaths": [],
+  "externalDeliverables": [
+    {
+      "item": "DEL-03 Final Report",
+      "status": "Pending",
+      "reference": "Pending"
+    },
+    {
+      "item": "DEL-04 10-Minute Demo Video",
+      "status": "Pending",
+      "reference": "Pending"
+    },
+    {
+      "item": "DEL-02 Production Deployed Version",
+      "status": "Pending",
+      "reference": "Pending"
+    },
+    {
+      "item": "DEL-01 Course Submission Receipt",
+      "status": "Pending",
+      "reference": "Pending"
+    }
+  ],
+  "archivePath": null,
+  "archiveSha256": null
+}
