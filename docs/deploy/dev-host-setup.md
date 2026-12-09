@@ -8,7 +8,7 @@ first deploy, and the manual prerequisites that cannot be in git.
 
 The dev environment itself is defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml) and the `deploy-dev`
 job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), and documented in
-[`docs/deploy/dev-environment.md`](dev-environment.md). Together they define the 15-service / 14-secret stack
+[`docs/deploy/dev-environment.md`](dev-environment.md). Together they define the 16-service / 14-secret stack
 (databases, RabbitMQ, APIs, workers, `occupancy-service`, `web`, migrations, per-database internal networks, and the
 pre/post checks in [`scripts/deploy/check-dev-environment.sh`](../../scripts/deploy/check-dev-environment.sh)). The setup
 script below reads secret and network names directly from `dev.yml`.
@@ -115,7 +115,7 @@ privileged `docker:dind` container, with no VM and no Swarm on the machine that 
 5. it runs the `deploy-dev` steps "Check dev environment before deploy", "Deploy stack", "Run ticketing-service
    migrations" (after `ticketing-db` accepts connections), and "Check dev environment after deploy", taken from
    `ci.yml` unchanged;
-6. it records replicas (15 services), `/health/ready` (`core-backend`, `ticketing-service`, `notification-service`,
+6. it records replicas (16 services), `/health/ready` (`core-backend`, `ticketing-service`, `notification-service`,
    `occupancy-service`, `payment-sim`, and `web`), and unapplied migrations for all five Django DB services;
 7. it runs the setup script a second time and compares the Swarm node and every secret by id and creation time.
 
@@ -124,7 +124,7 @@ uv run scripts/infra/dind_exercise.py --out docs/deploy/dev-host-setup/exercise-
 ```
 
 > **Pending re-run on HEAD (post-MET-147):** [`scripts/infra/dind_exercise.py`](../../scripts/infra/dind_exercise.py)
-> has been updated for the merged 15-service / 14-secret stack, but the exercise has not yet been re-run on a host
+> has been updated for the merged 16-service / 14-secret stack, but the exercise has not yet been re-run on a host
 > with Docker Engine. The recorded results below in [`exercise.json`](dev-host-setup/exercise.json) are from the
 > earlier pre-MET-147 run (`b958ae1`, 7 services / 10 secrets). Re-run the command above on a Docker host and update
 > the table below with the observed output.

@@ -38,6 +38,20 @@ def test_http_web_and_db_services_cover_stack() -> None:
     assert dind_exercise.WEB_SERVICE == "web"
 
 
+def test_dev_host_setup_matches_stack_service_and_secret_counts() -> None:
+    stack = yaml.safe_load((ROOT / "deploy/stack/dev.yml").read_text(encoding="utf-8"))
+    service_count = len(stack["services"])
+    secret_count = len(stack["secrets"])
+    doc = (ROOT / "docs/deploy/dev-host-setup.md").read_text(encoding="utf-8")
+
+    assert service_count == 16
+    assert secret_count == 14
+    assert f"{service_count}-service / {secret_count}-secret stack" in doc
+    assert f"replicas ({service_count} services)" in doc
+    assert "15-service" not in doc
+    assert "15 services" not in doc
+
+
 def test_build_image_command_includes_target_only_when_set() -> None:
     web_cmd = dind_exercise.build_image_command("web", "apps/web/Dockerfile", "runner", "example/metro", "abc123")
     assert "--target runner" in web_cmd
