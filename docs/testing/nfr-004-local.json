@@ -1,0 +1,72 @@
+{
+  "task": "MET-86",
+  "requirement": "NFR-004",
+  "result": "passed",
+  "project": "data01-d8757ef4c613",
+  "owners": {
+    "core-api": {
+      "database": "core",
+      "user": "core",
+      "host": "core-db",
+      "aliases": [
+        "default"
+      ]
+    },
+    "ticketing-api": {
+      "database": "ticketing",
+      "user": "ticketing",
+      "host": "ticketing-db",
+      "aliases": [
+        "default"
+      ]
+    },
+    "notification-api": {
+      "database": "notification",
+      "user": "notification",
+      "host": "notification-db",
+      "aliases": [
+        "default"
+      ]
+    }
+  },
+  "cross_owner_attempts": [
+    {
+      "caller": "ticketing-api",
+      "tcp_reachable": true,
+      "target_host": "notification-db",
+      "target_database": "notification",
+      "credential_owner": "ticketing",
+      "denial": "password authentication failed for user \"ticketing\"",
+      "sqlstate": "unknown"
+    },
+    {
+      "caller": "notification-api",
+      "tcp_reachable": true,
+      "target_host": "ticketing-db",
+      "target_database": "ticketing",
+      "credential_owner": "notification",
+      "denial": "password authentication failed for user \"notification\"",
+      "sqlstate": "unknown"
+    }
+  ],
+  "business": {
+    "purchase_http": 201,
+    "purchase_id": "5218ae35-b24c-4ef8-bbc2-26042de7589e",
+    "ticket_id": "456f8228-a26c-4868-9f0a-e28dc3375bb4",
+    "notification_http": 200,
+    "inbox_count": 1,
+    "event": {
+      "event_id": "189ff29d-383a-5779-a2dc-37b4dd865e96",
+      "routing_key": "ticketing.ticket.purchased",
+      "type": "TicketPurchased",
+      "producer": "ticketing-service",
+      "version": 1
+    },
+    "payment": {
+      "approved": true,
+      "charge_count": 1,
+      "database_owner": "payment-sim"
+    }
+  },
+  "cleanup_exit_code": 0
+}

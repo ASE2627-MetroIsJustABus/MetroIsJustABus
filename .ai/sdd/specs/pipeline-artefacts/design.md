@@ -3,7 +3,7 @@
 ## Pipeline order (`.github/workflows/ci.yml`)
 
 ```
-gates (lint, contracts, deployed-contracts, secret-scan, security, pipeline-guards, test-*)
+gates (lint, contracts, deployed-contracts-*, deployed-contracts, containerisation, secret-scan, security, pipeline-guards, test-*)
   -> build-images (matrix, one image per deployable component)
        -> artefact-manifest (combine, validate, summarise, retain)    status: created
             -> deploy-dev (push to main only, protected environment)  status: promoted (dev)
@@ -12,8 +12,8 @@ gates (lint, contracts, deployed-contracts, secret-scan, security, pipeline-guar
 - `build-images.needs` lists **every** gate job. The only exception is `commit-trailers`: it runs on pull requests
   only, and a skipped `needs` entry would skip the build on push to `main`. It still blocks merge on the PR.
   `tests/pipeline` fails when a new job is added to `ci.yml` without being wired into `build-images.needs`.
-- Matrix: core-backend, notification-service, occupancy-service, ticketing-service, payment-sim, web (target
-  `runner`). `contracts/deployed/Dockerfile` is a test harness, not a deployable component.
+- Matrix: core-backend, notification-service, occupancy-service, ticketing-service, payment-sim, validator-sim,
+  disruption-sim, web (target `runner`). `contracts/deployed/Dockerfile` is a test harness, not a deployable component.
 - Tag: `ghcr.io/<repo>/<component>:<github.sha>` only (conventions.md: image tag = git SHA). Labels:
   `org.opencontainers.image.revision`, `.version` (both the SHA), `.source`, `.title`.
 - Push only on `push` events. On a PR, `github.sha` is the PR merge commit; the PR head is recorded as

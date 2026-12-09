@@ -8,8 +8,8 @@ Spec: [.ai/sdd/specs/pipeline-artefacts/](../../.ai/sdd/specs/pipeline-artefacts
 
 | Stage | Jobs | Result |
 |---|---|---|
-| Quality gates | `lint`, `contracts`, `deployed-contracts`, `pipeline-guards`, `secret-scan`, `security`, `test-metro-common`, `test-disruption-sim`, `test-validator-sim`, `test-web`, `test-payment-sim`, `test-ticketing`, `test-core`, `test-notification`, `test-occupancy` (+ `commit-trailers` on PRs) | all must pass |
-| Create | `build-images` (core-backend, notification-service, occupancy-service, ticketing-service, payment-sim, web) | image `ghcr.io/<repo>/<component>:<git SHA>` with OCI `revision`/`version`/`source` labels; pushed on push to `main` only |
+| Quality gates | `lint`, `contracts`, `deployed-contracts-architecture`, `deployed-contracts-data01`, `deployed-contracts-duplicates`, `deployed-contracts`, `containerisation`, `pipeline-guards`, `secret-scan`, `security`, `test-metro-common`, `test-disruption-sim`, `test-validator-sim`, `test-web`, `test-payment-sim`, `test-ticketing`, `test-core`, `test-notification`, `test-occupancy` (+ `commit-trailers` on PRs) | all must pass |
+| Create | `build-images` (core-backend, notification-service, occupancy-service, ticketing-service, payment-sim, validator-sim, disruption-sim, web) | image `ghcr.io/<repo>/<component>:<git SHA>` with OCI `revision`/`version`/`source` labels; pushed on push to `main` only |
 | Record | `artefact-manifest` | run artefact `artefact-manifest` (`artefacts.json`, `status: created`, reference and digest per image), job summary table; 90-day retention |
 | Promote | `deploy-dev` (push to `main`, protected environment `dev`) | after a successful `docker stack deploy`: run artefact `promotion-dev` (`status: promoted`) and job summary |
 
@@ -41,8 +41,9 @@ was not built, images carried no revision label and no digest was kept. `commit-
 - `deploy-dev` needs `python3` on the self-hosted dev runner (standard library only, Python >= 3.9).
 - PR builds are not pushed, so their manifest has no digest (`null`), and `github.sha` on a PR is the merge
   commit; the PR head is kept as `headRevision`.
-- `deploy-dev` still pulls only core-backend, notification-service, ticketing-service and payment-sim; occupancy and
-  web are built and recorded but not deployed (MET-147).
+- `deploy-dev` pulls the six dev-stack service images (`core-backend`, `notification-service`, `ticketing-service`,
+  `payment-sim`, `occupancy-service`, `web`); `validator-sim` and `disruption-sim` are built and recorded as run
+  artefacts (`NFR-096`), not deployed to the dev Swarm stack.
 - Not covered here: verifying that deployed containers run the manifest digests and end-to-end tracing (MET-142,
   NFR-094); production deployment and its approval gate (MET-141, NFR-093); release versions beyond the git SHA.
 - Branch protection with required status checks is still off ([working agreement](../process/working-agreement.md),
