@@ -1,0 +1,15 @@
+{
+  "versionSha": "548fb1b",
+  "prodVersion": "Pending",
+  "decisionCount": 11,
+  "specCount": 15,
+  "contractCount": 25,
+  "aiMetrics": {
+    "totalRows": 71,
+    "l3Rows": 57,
+    "editedRows": 9,
+    "minDate": "2026-12-06",
+    "maxDate": "2026-12-09"
+  },
+  "missingSections": []
+}
