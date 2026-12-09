@@ -2,19 +2,28 @@
 
 Walks the URL resolver and lists every DRF view and HTTP method. An endpoint needs either a role permission class
 from PROTECTING, or an entry in PUBLIC with a reason. A new endpoint without that decision fails this test.
-Every protected endpoint must answer an anonymous visitor with 401. Role and cross-account behaviour is proved
-by the tests listed in docs/testing/nfr-050-authz-matrix.md.
+Every protected endpoint must answer an anonymous visitor with 401 and enforce passenger, staff, validator, and
+cross-account boundaries (FR-100, FR-101, FR-102).
 """
 
 import re
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from django.conf import LazySettings
 from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
+
+from purchases.models import Purchase
+from ticket_types.models import TicketType
+from tickets.models import Ticket
 
 pytestmark = [pytest.mark.req("NFR-050")]
 
@@ -97,3 +106,128 @@ def test_visitor_gets_401_on_every_protected_endpoint() -> None:
             wrong.append(f"{method} /{route} -> {response.status_code}")
     assert protected, "no protected endpoints found; the inventory is not walking the URLconf"
     assert not wrong, "visitor not rejected with 401:\n" + "\n".join(wrong)
+
+
+_TEST_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+_TEST_PUBLIC_PEM = _TEST_KEY.public_key().public_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PublicFormat.SubjectPublicKeyInfo,
+)
+
+
+def _jwt_client(settings: LazySettings, *, user_id: uuid.UUID, role: str) -> APIClient:
+    settings.JWT_PUBLIC_KEY = _TEST_PUBLIC_PEM
+    settings.JWT_ISSUER = "ticketing-nfr050-test"
+    token = jwt.encode(
+        {
+            "sub": str(user_id),
+            "role": role,
+            "iss": settings.JWT_ISSUER,
+            "exp": datetime.now(UTC) + timedelta(minutes=5),
+        },
+        _TEST_KEY,
+        algorithm="RS256",
+    )
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return client
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_passenger_and_staff_role_boundaries_on_every_protected_endpoint(settings: LazySettings) -> None:
+    settings.VALIDATOR_TOKEN = "nfr050-validator-token"
+    passenger = _jwt_client(settings, user_id=uuid.uuid4(), role="passenger")
+    staff = _jwt_client(settings, user_id=uuid.uuid4(), role="staff")
+    _, protected = _decisions()
+    wrong: list[str] = []
+    seen_buckets: set[str] = set()
+
+    for route, method, view in protected:
+        names = {cls.__name__ for cls in getattr(view, "permission_classes", [])}
+        if names <= {"IsStaff", "DenyAll"}:
+            seen_buckets.add("staff")
+            resp = getattr(passenger, method.lower())(_concrete(route), {}, format="json")
+            if resp.status_code != 403:
+                wrong.append(f"passenger {method} /{route} -> {resp.status_code}")
+        elif names <= {"IsPassenger", "DenyAll"}:
+            seen_buckets.add("passenger")
+            resp = getattr(staff, method.lower())(_concrete(route), {}, format="json")
+            if resp.status_code != 403:
+                wrong.append(f"staff {method} /{route} -> {resp.status_code}")
+        elif names == {"IsValidatorDevice"}:
+            seen_buckets.add("validator")
+            for role, client in (("passenger", passenger), ("staff", staff)):
+                resp = getattr(client, method.lower())(_concrete(route), {}, format="json")
+                if resp.status_code != 401:
+                    wrong.append(f"{role} {method} /{route} -> {resp.status_code}")
+
+    assert seen_buckets == {"staff", "passenger", "validator"}
+    assert not wrong, "unexpected role boundary responses:\n" + "\n".join(wrong)
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+@pytest.mark.req("FR-102")
+def test_representative_role_access_and_cross_account_isolation(settings: LazySettings) -> None:
+    passenger_a_id = uuid.uuid4()
+    passenger_b_id = uuid.uuid4()
+    visitor = APIClient()
+    passenger_a = _jwt_client(settings, user_id=passenger_a_id, role="passenger")
+    passenger_b = _jwt_client(settings, user_id=passenger_b_id, role="passenger")
+    staff = _jwt_client(settings, user_id=uuid.uuid4(), role="staff")
+
+    now = datetime.now(UTC)
+    ticket_type = TicketType.objects.create(
+        code=f"NFR050-{uuid.uuid4().hex[:6]}",
+        name="Single",
+        description="Single journey",
+        price_cents=150,
+        currency="EUR",
+        terms={"journeys": 1},
+    )
+    purchase = Purchase.objects.create(
+        passenger_id=passenger_a_id,
+        idempotency_key=uuid.uuid4(),
+        request_fingerprint="nfr050-fp",
+        ticket_type=ticket_type,
+        terms_snapshot=ticket_type.terms,
+        price_cents=ticket_type.price_cents,
+        currency=ticket_type.currency,
+        payment_method_token="tok_nfr050",
+        status=Purchase.Status.COMPLETED,
+        payment_id=f"pay_{uuid.uuid4()}",
+        next_attempt_at=now,
+        completed_at=now,
+        response_status=201,
+        response_body={},
+        correlation_id="nfr050-corr",
+    )
+    ticket = Ticket.objects.create(
+        purchase=purchase,
+        passenger_id=passenger_a_id,
+        ticket_type=ticket_type,
+        terms_snapshot=purchase.terms_snapshot,
+        price_cents=purchase.price_cents,
+        currency=purchase.currency,
+        status=Ticket.Status.ISSUED,
+        issued_at=now,
+    )
+
+    # Representative allowed operations per role.
+    assert visitor.get("/api/ticketing/v1/ticket-types").status_code == 200
+    assert passenger_a.get("/api/ticketing/v1/tickets").status_code == 200
+    assert passenger_a.get(f"/api/ticketing/v1/tickets/{ticket.id}").status_code == 200
+    assert passenger_a.get(f"/api/ticketing/v1/purchases/{purchase.id}").status_code == 200
+    assert staff.get("/api/ticketing/v1/staff/ticket-types").status_code == 200
+
+    # Cross-account isolation: passenger B cannot see or access passenger A's resources.
+    spoofed_list = passenger_b.get(f"/api/ticketing/v1/tickets?passengerId={passenger_a_id}")
+    assert spoofed_list.status_code == 200
+    assert spoofed_list.json()["results"] == []
+    assert passenger_b.get(f"/api/ticketing/v1/tickets/{ticket.id}").status_code == 404
+    assert passenger_b.get(f"/api/ticketing/v1/purchases/{purchase.id}").status_code == 404
