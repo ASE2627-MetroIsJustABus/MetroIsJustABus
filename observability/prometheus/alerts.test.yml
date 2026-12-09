@@ -1,0 +1,145 @@
+# promtool unit tests for alerts.yml: each alert fires on the failure and resolves after recovery.
+#   promtool test rules alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 5s
+
+tests:
+  # ServiceDown: ticketing-service unscrapable for 1 minute, then back.
+  - interval: 5s
+    input_series:
+      - series: 'up{job="ticketing-service",instance="metrics-gateway:8080"}'
+        values: "1x5 0x12 1x12"
+      - series: 'up{job="core-backend",instance="metrics-gateway:8080"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 65s
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: ticketing-service, instance: "metrics-gateway:8080"}
+            exp_annotations:
+              summary: "ticketing-service is down"
+              description: >-
+                Prometheus could not scrape ticketing-service (metrics-gateway:8080) for 30 s: the component is not
+                running or not answering. Runbook: docs/operations/runbook.md#servicedown
+      - eval_time: 140s
+        alertname: ServiceDown
+        exp_alerts: []
+
+  # HighErrorRate: 10% of ticketing responses become 5xx, then stop.
+  - interval: 15s
+    input_series:
+      - series: 'django_http_responses_total_by_status_view_method_total{job="ticketing-service",status="200",view="v",method="GET"}'
+        values: "0+90x40"
+      - series: 'django_http_responses_total_by_status_view_method_total{job="ticketing-service",status="503",view="v",method="GET"}'
+        values: "0x8 0+10x16 160x16"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HighErrorRate
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: warning, job: ticketing-service}
+            exp_annotations:
+              summary: "ticketing-service answers more than 5% of requests with 5xx"
+              description: "ticketing-service: 10% of responses in the last 2 minutes were 5xx. Runbook: docs/operations/runbook.md#higherrorrate"
+      - eval_time: 9m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # OutboxBacklog: the oldest pending event ages past 2 minutes, then the relay publishes it.
+  - interval: 15s
+    input_series:
+      - series: 'outbox_oldest_pending_age_seconds{job="ticketing-service"}'
+        values: "0x4 15+15x16 0x12"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: OutboxBacklog
+        exp_alerts: []
+      - eval_time: 4m30s
+        alertname: OutboxBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning, job: ticketing-service}
+            exp_annotations:
+              summary: "ticketing-service outbox has events pending for more than 2 minutes"
+              description: >-
+                The oldest PENDING outbox event of ticketing-service is 3m 30s old: its relay is not publishing (relay
+                down or RabbitMQ unavailable). Runbook: docs/operations/runbook.md#outboxbacklog
+      - eval_time: 7m
+        alertname: OutboxBacklog
+        exp_alerts: []
+
+  # OutboxMetricsUnavailable: ticketing's database stops for 1 minute; notification stays healthy.
+  - interval: 5s
+    input_series:
+      - series: 'outbox_metrics_available{job="ticketing-service"}'
+        values: "1x5 0x12 1x12"
+      - series: 'notification_metrics_available{job="notification-service"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 65s
+        alertname: OutboxMetricsUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: ticketing-service
+            exp_annotations:
+              summary: "ticketing-service cannot read its database"
+              description: >-
+                ticketing-service is running but its metrics query failed for 30 s (outbox_metrics_available = 0): its
+                database is unavailable. Runbook: docs/operations/runbook.md#outboxmetricsunavailable
+      - eval_time: 140s
+        alertname: OutboxMetricsUnavailable
+        exp_alerts: []
+
+  # NotificationFailures: FAILED email records rise from 0 to 2, later stay flat for over 10 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'notification_records{job="notification-service",status="FAILED",channel="EMAIL"}'
+        values: "0x3 1 2x20"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NotificationFailures
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: NotificationFailures
+        exp_alerts:
+          - exp_labels: {severity: warning, job: notification-service, status: FAILED, channel: EMAIL}
+            exp_annotations:
+              summary: "notification-service has new FAILED deliveries (EMAIL)"
+              description: >-
+                FAILED notification records (EMAIL) rose by 2 in the last 10 minutes.
+                Runbook: docs/operations/runbook.md#notificationfailures
+      - eval_time: 18m
+        alertname: NotificationFailures
+        exp_alerts: []
+
+  # QueueBacklog: the notification queue holds messages while its consumer is stopped; the DLQ is ignored.
+  - interval: 5s
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages{job="rabbitmq-queues",vhost="/",queue="notification-service.events"}'
+        values: "0x5 1x12 0x12"
+      - series: 'rabbitmq_detailed_queue_messages{job="rabbitmq-queues",vhost="/",queue="notification-service.events.dlq"}'
+        values: "3x30"
+    alert_rule_test:
+      - eval_time: 65s
+        alertname: QueueBacklog
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: rabbitmq-queues
+              vhost: /
+              queue: notification-service.events
+            exp_annotations:
+              summary: "RabbitMQ queue notification-service.events is not being drained"
+              description: >-
+                Queue notification-service.events has held 1 message(s) for 30 s: its consumer is stopped or failing.
+                Runbook: docs/operations/runbook.md#queuebacklog
+      - eval_time: 140s
+        alertname: QueueBacklog
+        exp_alerts: []

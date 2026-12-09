@@ -1,0 +1,71 @@
+# Prometheus for the local MET-83 stack (NFR-072, MET-127). Validate: promtool check config prometheus.yml
+#
+# Retention is a command-line flag, not a config key; run Prometheus with
+#   --storage.tsdb.retention.time=7d   (docs/operations/runbook.md, tests/system/run_failure_detection.py)
+#
+# Django services reject Host headers that are not in ALLOWED_HOSTS; the local stack allows only localhost, so the
+# APIs are scraped through metrics-gateway (observability/prometheus/metrics-gateway.conf), which forwards
+# /<service>/metrics with `Host: localhost`. A component that is down makes the gateway answer 502, so `up` is 0 for
+# that job only. In dev Swarm the service names are in ALLOWED_HOSTS and can be scraped directly (follow-up after
+# MET-147, which adds RabbitMQ and web to deploy/stack/dev.yml).
+global:
+  # The timeout must exceed a service's database connect timeout (5 s, POSTGRES_CONNECT_TIMEOUT_SECONDS): with a
+  # 4 s timeout, scrapes of a service whose database was down timed out intermittently, `up` flapped and the
+  # 30 s `for` of the alerts kept restarting (attempt 1 in docs/testing/nfr-072-failure-detection.md).
+  scrape_interval: 10s
+  scrape_timeout: 8s
+  evaluation_interval: 5s
+  external_labels:
+    environment: local-met83
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: core-backend
+    metrics_path: /core-api/metrics
+    static_configs:
+      - targets: ["metrics-gateway:8080"]
+        labels: {component: core-backend}
+
+  - job_name: ticketing-service
+    metrics_path: /ticketing-api/metrics
+    static_configs:
+      - targets: ["metrics-gateway:8080"]
+        labels: {component: ticketing-service}
+
+  - job_name: notification-service
+    metrics_path: /notification-api/metrics
+    static_configs:
+      - targets: ["metrics-gateway:8080"]
+        labels: {component: notification-service}
+
+  - job_name: payment-sim
+    metrics_path: /payment-sim/metrics
+    static_configs:
+      - targets: ["metrics-gateway:8080"]
+        labels: {component: payment-sim}
+
+  # RabbitMQ built-in Prometheus plugin: aggregated broker metrics, and per-queue depth.
+  - job_name: rabbitmq
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+        labels: {component: rabbitmq}
+
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics]
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+        labels: {component: rabbitmq}
+
+  # Passenger web (nginx): stub_status at web:8080/metrics/nginx, converted by nginx-prometheus-exporter.
+  - job_name: web-nginx
+    static_configs:
+      - targets: ["nginx-exporter:9113"]
+        labels: {component: web}
