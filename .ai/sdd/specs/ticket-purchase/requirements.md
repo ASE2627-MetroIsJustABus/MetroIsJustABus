@@ -50,7 +50,7 @@ It is bounded (one write path, one simulator, one event) and it concentrates the
 | Delivering the confirmation by notification (in-app/e-mail) | notification feature; this feature only publishes the event |
 | Occupancy | not needed to complete a purchase |
 | Web UI screens (API-first slice; deferred task T-30) | — |
-| Refunds, transfers | v0.2 A-12 |
+| Issued-ticket transfer/gifting; voluntary/unused/disruption refunds; purchase for a beneficiary; new interchange functionality | Human-approved academic release exclusion, [ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md); existing terms/validation/recovery preserved |
 | Quantity > 1 | N-02 |
 | Real payment processing | v0.2 A-04 |
 | Account deletion vs. retained purchases | accounts feature (v0.2 FR-023); see AMB-12 |
@@ -58,6 +58,8 @@ It is bounded (one write path, one simulator, one event) and it concentrates the
 ## 2. Sources
 
 ### 2.1 Project statement passages [S]
+
+**Source update (2026-12-09):** A-12 now uses original brief **v1.1**; its pp7–9 text is unchanged from the v1.0 passages below. Page 7 requires acquisition/account-associated views/type conditions/validation; page 8 failure consistency remains mandatory. The human-approved A-12 exclusions are release choices, not assignment prohibitions. See [ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md) for comparison evidence.
 | # | Passage (short quotation) | Location | Used for |
 |---|---|---|---|
 | S-1 | "Ticket types may differ in their price, period of validity, conditions of use, or number of permitted journeys." | Technical Description, tickets paragraph | A ticket carries the type's price and terms |
@@ -237,7 +239,7 @@ Format: Given / When / Then with observable outcomes. "Counts" refer to rows in 
 
 | ID | Covers | Scenario |
 |---|---|---|
-| AS-01 | FR-02, 08, 09, 15 | **Happy path.** Given an active type (price 150 c, EUR) and a passenger, when they POST a purchase with a new key, `expectedPriceCents=150`, token `sim_approve`, then 201 `COMPLETED` with a `ticketId`; counts: purchases 1, tickets 1 (terms equal the snapshot), state changes 1 (`ISSUED`), outbox 1 `TicketPurchased` (pending), sim payments 1. |
+| AS-01 | FR-02, 08, 09, 15 | **Happy path.** Given an active type (price 150 c, EUR) and a passenger, when they POST a purchase using `expectedPriceCents=150` and simulator scenario `sim_approve`, with a fresh idempotency key, then 201 `COMPLETED` with a `ticketId`; counts: purchases 1, tickets 1 (terms equal the snapshot), state changes 1 (`ISSUED`), outbox 1 `TicketPurchased` (pending), sim payments 1. |
 | AS-02 | FR-04 | **Replay.** Given AS-01 completed, when the identical request is sent again, then the identical status and body are returned and all counts are unchanged. |
 | AS-03 | FR-05 | **Key reuse.** Given AS-01 completed, when the same key is sent with a different `ticketTypeId`, then 409 `IDEMPOTENCY_KEY_REUSED` and counts are unchanged. |
 | AS-04 | NFR-01, FR-04 | **Concurrency.** When 10 identical requests (same key) are sent simultaneously, then purchases 1, tickets 1, sim payments 1; every response is 201 or 202 carrying the same purchase id; no 5xx. |

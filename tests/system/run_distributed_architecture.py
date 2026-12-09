@@ -61,8 +61,13 @@ def demonstrate(
     verify_service_auth: bool = False,
     fixture_hook: Callable[[dict[str, Any]], None] | None = None,
     verify_independence: bool = False,
+    on_stack: Callable[[str, Callable[..., str]], None] | None = None,
 ) -> None:
-    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP)."""
+    """Run the demonstration. `after(compose_project)` runs on the healthy stack before teardown (MET-118 ZAP).
+
+    `on_stack(compose_project, dc)` also runs there and gets this runner's `docker compose` command, so a caller can
+    rebuild or recreate one service with the generated inputs (MET-85).
+    """
     require(not evidence_path.exists(), "Choose a new evidence path; existing evidence is never overwritten")
     screenshot_path = evidence_path.with_suffix(".png")
     require(not screenshot_path.exists(), "Choose a new evidence/screenshot path")
@@ -104,8 +109,10 @@ def demonstrate(
         empty_env = scratch_path / "compose-empty"
         empty_env.write_bytes(b"")
 
-        def command(*args: str, check: bool = True, timeout: int = 120) -> str:
-            result = subprocess.run(args, cwd=scratch, env=env, capture_output=True, text=True, timeout=timeout)
+        def command(*args: str, check: bool = True, timeout: int = 120, input_text: str | None = None) -> str:
+            result = subprocess.run(
+                args, cwd=scratch, env=env, input=input_text, capture_output=True, text=True, timeout=timeout
+            )
             evidence["commands"].append({"argv": list(args), "exit_code": result.returncode})
             if check and result.returncode:
                 raise RuntimeError(
@@ -725,6 +732,8 @@ def demonstrate(
             )
             if after is not None:
                 after(run_id)
+            if on_stack is not None:
+                on_stack(run_id, dc)
         except Exception as exc:
             evidence["result"] = "failed"
             evidence["error"] = redact(str(exc))

@@ -124,3 +124,7 @@ Common setup: validator `V1` is active and registered at stop `S1`; the clock is
 | OQ-04 | Who registers validators and binds them to stops (staff UI, seed data, admin command)? | D-03 needs the registry to be filled | No: seed data for PL7 |
 | OQ-05 | Can a ticket be bought for a future start date (not valid yet)? | Would add a `NOT_YET_VALID` reason | No: not supported now |
 | OQ-06 | Is the 1 s target (NFR-041) confirmed? | Workload approved in [A-10 decision](../../../steering/decisions/A-10-network-size-and-performance-load.md); latency threshold and peak applicability remain unresolved | No; dataset/load approval is not threshold approval |
+
+## A-12 academic release boundary (2026-12-09)
+
+[ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md) excludes issued-ticket ownership transfer/gifting and adding new interchange features for this release. Interchange is distinct from owner reassignment; existing type entitlements and validation behaviour are preserved. D-05/OQ-01 is not promoted to a teaching-staff rule or resolved as a general fare policy. Device authentication is not proof of presenter-to-owner identity. Failure consistency, replay safety, isolation and lifecycle rejection semantics remain mandatory.
