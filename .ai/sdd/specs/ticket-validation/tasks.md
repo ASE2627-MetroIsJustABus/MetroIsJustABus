@@ -26,6 +26,7 @@ The repository has no application code yet. These belong to the milestone 2 skel
 | TV-T06 | Define `TicketValidated` v1 event model and JSON Schema; build the payload without ticket or passenger ids | 09 | `packages/metro_common`, `contracts/events/` | P02 | Schema test TV-V06 passes |
 | TV-T07 | Add seed fixtures: two validators at different stops, one inactive validator, a 10-journey ticket, a 1-journey ticket, a 24 h pass, a cancelled ticket | all | `apps/ticketing-service/fixtures/` | T01 | `loaddata` succeeds on a clean database; fixtures used by the tests below |
 | TV-T08 | Extend `validator-sim` to send a validation (with a fresh or a repeated key) for the demo | 01, 06 | `simulators/validator-sim/` | T05 | Sim prints the result for each seed ticket against the dev stack |
+| TV-T09 | Add reproducible validation latency benchmark (`tickets/benchmarks.py`, `measure_validation_latency` command, and `validator_sim/benchmark.py`) reporting p95, measurement boundary, and correctness under load | NFR-041 | `apps/ticketing-service/`, `simulators/validator-sim/` | T05, T08 | Benchmark runs reproducibly, reports API and simulator round-trip p95 against < 1 s target, and verifies validation correctness |
 
 ## Validation tasks
 
@@ -39,6 +40,7 @@ The repository has no application code yet. These belong to the milestone 2 skel
 | TV-V06 | Event contract test: an accepted validation's outbox payload validates against the committed `TicketValidated` v1 schema and contains no ticket id | REQ-09, D-08 | T03, T06 | Pass; `@pytest.mark.contract` |
 | TV-V07 | Failure test: stop PostgreSQL during a request → 503; restart → retry with the same key succeeds once | AC-15 | T05 | Pass; `@pytest.mark.failure` |
 | TV-V08 | Mutation testing (mutmut) on the evaluator | REQ-02, 03 | V01 | Surviving mutants reviewed and either killed by new tests or justified in review.md |
+| TV-V09 | Unit and integration tests for NFR-041 validation latency benchmark (workload mix, percentile math, correctness checks, API response time, and simulator round trip) | NFR-041 | T09 | All pass; `@pytest.mark.req("NFR-041")`; results and target confirmation recorded in `docs/benchmarks/validation-latency.md` |
 
 ## Order
 
