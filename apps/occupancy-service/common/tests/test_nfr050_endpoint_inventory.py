@@ -2,13 +2,13 @@
 
 Walks the URL resolver and lists every DRF view and HTTP method. An endpoint needs either a role permission class
 from PROTECTING, or an entry in PUBLIC with a reason. A new endpoint without that decision fails this test.
-Every protected endpoint must answer an anonymous visitor with 401. Role and cross-account behaviour is proved
-by the tests listed in docs/testing/nfr-050-authz-matrix.md.
+Every protected endpoint must answer an anonymous visitor with 401 and enforce passenger/staff role boundaries
+(FR-100, FR-101).
 """
 
 import re
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
@@ -95,3 +95,47 @@ def test_visitor_gets_401_on_every_protected_endpoint() -> None:
             wrong.append(f"{method} /{route} -> {response.status_code}")
     assert protected, "no protected endpoints found; the inventory is not walking the URLconf"
     assert not wrong, "visitor not rejected with 401:\n" + "\n".join(wrong)
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_passenger_is_denied_on_every_staff_and_deny_all_endpoint(
+    passenger_client: Callable[[uuid.UUID], APIClient],
+) -> None:
+    passenger = passenger_client(uuid.uuid4())
+    _, protected = _decisions()
+    checked = 0
+    wrong: list[str] = []
+    for route, method, view in protected:
+        names = {cls.__name__ for cls in getattr(view, "permission_classes", [])}
+        if names <= {"IsStaff", "DenyAll"}:
+            checked += 1
+            response = getattr(passenger, method.lower())(_concrete(route), {}, format="json")
+            if response.status_code != 403:
+                wrong.append(f"{method} /{route} -> {response.status_code}")
+    assert checked > 0, "no staff-protected endpoints found"
+    assert not wrong, "passenger not rejected with 403:\n" + "\n".join(wrong)
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_representative_staff_endpoints_enforce_visitor_passenger_and_staff_roles(
+    passenger_client: Callable[[uuid.UUID], APIClient],
+    staff_client: Callable[[uuid.UUID], APIClient],
+) -> None:
+    visitor = APIClient()
+    passenger = passenger_client(uuid.uuid4())
+    staff = staff_client(uuid.uuid4())
+
+    for path in (
+        "/api/occupancy/v1/staff/trips",
+        "/api/occupancy/v1/staff/vehicle-types",
+        "/api/occupancy/v1/staff/usage/stops",
+    ):
+        assert visitor.get(path).status_code == 401
+        assert passenger.get(path).status_code == 403
+        assert staff.get(path).status_code == 200
