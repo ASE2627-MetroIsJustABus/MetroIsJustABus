@@ -2,8 +2,9 @@
 
 Walks the URL resolver and lists every DRF view and HTTP method. An endpoint needs either a role permission class
 from PROTECTING, or an entry in PUBLIC with a reason. A new endpoint without that decision fails this test.
-Every protected endpoint must answer an anonymous visitor with 401. Role and cross-account behaviour is proved
-by the tests listed in docs/testing/nfr-050-authz-matrix.md.
+Every protected endpoint must answer an anonymous visitor with 401 and enforce passenger/staff role boundaries
+(FR-100, FR-101). Cross-account behaviour is verified in the service-level isolation tests listed in
+docs/testing/nfr-050-authz-matrix.md.
 """
 
 import re
@@ -15,6 +16,9 @@ import pytest
 from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
+
+from accounts.models import RoleAssignment
+from accounts.services import create_user_credentials
 
 pytestmark = [pytest.mark.req("NFR-050")]
 
@@ -110,3 +114,64 @@ def test_visitor_gets_401_on_every_protected_endpoint() -> None:
             wrong.append(f"{method} /{route} -> {response.status_code}")
     assert protected, "no protected endpoints found; the inventory is not walking the URLconf"
     assert not wrong, "visitor not rejected with 401:\n" + "\n".join(wrong)
+
+
+def _signed_in_client(*, email: str, role: str) -> APIClient:
+    secret = "nfr050-test-pass"
+    create_user_credentials(email=email, raw_password=secret, full_name=f"NFR050 {role}", role=role)
+    response = APIClient().post("/api/core/v1/auth/login", {"email": email, "password": secret}, format="json")
+    assert response.status_code == 200
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['accessToken']}")
+    return client
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_passenger_is_denied_on_every_staff_and_deny_all_endpoint() -> None:
+    passenger = _signed_in_client(email="nfr050-pax@example.com", role=str(RoleAssignment.Role.PASSENGER))
+    _, protected = _decisions()
+    checked = 0
+    wrong: list[str] = []
+    for route, method, view in protected:
+        names = {cls.__name__ for cls in getattr(view, "permission_classes", [])}
+        if names <= {"IsStaff", "DenyAll"}:
+            checked += 1
+            response = getattr(passenger, method.lower())(_concrete(route), {}, format="json")
+            if response.status_code != 403:
+                wrong.append(f"{method} /{route} -> {response.status_code}")
+    assert checked > 0, "no staff-protected endpoints found"
+    assert not wrong, "passenger not rejected with 403:\n" + "\n".join(wrong)
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_representative_endpoints_enforce_visitor_passenger_and_staff_roles() -> None:
+    visitor = APIClient()
+    passenger = _signed_in_client(email="nfr050-rep-pax@example.com", role=str(RoleAssignment.Role.PASSENGER))
+    staff = _signed_in_client(email="nfr050-rep-staff@example.com", role=str(RoleAssignment.Role.STAFF))
+
+    # Public consultation allows all roles.
+    assert visitor.get("/api/core/v1/lines").status_code == 200
+    assert passenger.get("/api/core/v1/lines").status_code == 200
+    assert staff.get("/api/core/v1/lines").status_code == 200
+
+    # Authenticated session endpoints allow passenger and staff, deny visitor.
+    assert visitor.get("/api/core/v1/auth/session").status_code == 401
+    assert passenger.get("/api/core/v1/auth/session").status_code == 200
+    assert staff.get("/api/core/v1/auth/session").status_code == 200
+
+    # Representative staff endpoint allows staff, denies visitor (401) and passenger (403).
+    assert visitor.get("/api/core/v1/staff/stops").status_code == 401
+    assert passenger.get("/api/core/v1/staff/stops").status_code == 403
+    assert staff.get("/api/core/v1/staff/stops").status_code == 200
+    created = staff.post("/api/core/v1/staff/stops", {"code": "NFR050-S1", "name": "NFR050 Stop"}, format="json")
+    assert created.status_code == 201
+
+    assert passenger.post("/api/core/v1/auth/logout").status_code == 204
+    assert passenger.get("/api/core/v1/auth/session").status_code == 401
+    assert staff.post("/api/core/v1/auth/logout").status_code == 204

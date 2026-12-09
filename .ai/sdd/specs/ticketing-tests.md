@@ -55,7 +55,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-157 | A-04 | Decision | Confirm simulator outcomes and scope. Match approval, decline, retry and delayed-response expectations to the executable simulator suite. |
 | MET-158 | A-05 | Decision | Confirm the validator interface and device model. Capture an accepted request and a rejected request through the agreed simulator. |
 | MET-161 | A-08 | Decision | Confirm network-wide validity. Exercise the same type at validators on different lines under equivalent ticket state. |
-| MET-165 | A-12 | Decision | Record the agreed scope for transfers and refunds, then verify the public interface matches that decision. |
+| MET-165 | A-12 | Decision | Human-approved release exclusions recorded in [ADR A-12](../../steering/decisions/A-12-ticket-transfers-and-refunds.md), sourced to brief v1.1. Reuse behavioural owner-spoofing/isolation, immutable-terms and recovery checks; do not infer physical presenter verification or remove cancellation semantics. No new feature or contract change required. |
 | MET-166 | A-13 | Decision | Confirm the entrance validation context. Use a shared-stop fixture to verify a request can be resolved without line or trip IDs. |
 | MET-179 | E2E-02 | Partial | Purchase API and simulator scenarios run independently. Add registration, live purchase and account ticket views against the full stack. |
 | MET-180 | E2E-03 | Planned | From the validator simulator, exercise accepted and rejected taps, retry, and concurrent use. Check ticket state and the recorded history. |

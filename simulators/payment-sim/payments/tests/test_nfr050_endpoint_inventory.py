@@ -2,16 +2,18 @@
 
 Walks the URL resolver and lists every DRF view and HTTP method. An endpoint needs either a role permission class
 from PROTECTING, or an entry in PUBLIC with a reason. A new endpoint without that decision fails this test.
-Every protected endpoint must answer an anonymous visitor with 401. Role and cross-account behaviour is proved
-by the tests listed in docs/testing/nfr-050-authz-matrix.md.
+Every protected endpoint must answer an anonymous visitor or human-role token with 401 (NFR-053 service-only API).
 """
 
+import base64
+import json
 import re
 import uuid
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from django.conf import LazySettings
 from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
@@ -95,3 +97,41 @@ def test_visitor_gets_401_on_every_protected_endpoint() -> None:
             wrong.append(f"{method} /{route} -> {response.status_code}")
     assert protected, "no protected endpoints found; the inventory is not walking the URLconf"
     assert not wrong, "visitor not rejected with 401:\n" + "\n".join(wrong)
+
+
+def _fake_human_jwt(role: str) -> str:
+    header = base64.urlsafe_b64encode(b'{"alg":"RS256","typ":"JWT"}').rstrip(b"=").decode("ascii")
+    payload_bytes = json.dumps({"sub": str(uuid.uuid4()), "role": role}).encode("utf-8")
+    payload = base64.urlsafe_b64encode(payload_bytes).rstrip(b"=").decode("ascii")
+    return f"{header}.{payload}.sig"
+
+
+@pytest.mark.django_db
+@pytest.mark.req("NFR-050")
+@pytest.mark.req("FR-100")
+@pytest.mark.req("FR-101")
+def test_human_role_tokens_get_401_and_service_token_is_allowed(settings: LazySettings) -> None:
+    settings.SERVICE_TOKEN = "nfr050-service-token"
+    _, protected = _decisions()
+    wrong: list[str] = []
+    for role in ("passenger", "staff"):
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {_fake_human_jwt(role)}")
+        for route, method, _view in protected:
+            response = getattr(client, method.lower())(_concrete(route), {}, format="json")
+            if response.status_code != 401:
+                wrong.append(f"{role} {method} /{route} -> {response.status_code}")
+    assert protected, "no protected endpoints found"
+    assert not wrong, "human role token not rejected with 401:\n" + "\n".join(wrong)
+
+    service_client = APIClient()
+    service_client.credentials(HTTP_AUTHORIZATION="Bearer nfr050-service-token")
+    key = uuid.uuid4()
+    created = service_client.post(
+        "/api/payment-sim/v1/payments",
+        {"amountCents": 150, "currency": "EUR", "paymentMethodToken": "sim_approve"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(key),
+    )
+    assert created.status_code == 200
+    assert service_client.get(f"/api/payment-sim/v1/payments/{key}").status_code == 200
