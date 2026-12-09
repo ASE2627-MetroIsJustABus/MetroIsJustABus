@@ -76,6 +76,9 @@ No deployment evidence from the shared dev VM exists yet. Line 20 notes "dev-VM 
   GitHub handle; never e-mail addresses). With it, every commit author is mapped.
   - The aliases `Xia`/`xia` -> `jpx2026`, `Elizabeth Kokkonen` -> `Eevuskha` and `judit.giner` -> `judigive-prog`
     were added during review by the planning agent (claude-code) from the handles already used in the project (PR reviews, Linear, merge commits); each member should confirm their own entry in the PR.
+  - PR authorship from git data is the member with most commits on the merged branch. The `<owner>/` in "Merge pull
+    request #N from <owner>/<branch>" names the repository the branch lived in (23 PRs came from the team's earlier
+    repository `judigive-prog/MetroIsJustABus`), not the PR author, so it is not used for authorship.
   - Running the generator with the GitHub API (`GITHUB_TOKEN`) maps authors by GitHub's own records instead.
 - **PR reviews are not in the snapshot.** The GitHub API was rate-limited (60 requests per hour unauthenticated), so
   the snapshot was generated from git data only. Its review column points to [human-intervention.md](human-intervention.md),

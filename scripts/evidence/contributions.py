@@ -265,11 +265,11 @@ def build(commit: str, use_api: bool, cache: Path | None) -> tuple[str, str, dic
         m.commits.append(c)
         m.tasks.update(t.upper() for t in TASK_RE.findall(c.subject + "\n" + c.body))
 
-    # PRs from merge commits. Author: the PR's GitHub author (API); from git data, the fork owner named in the merge
-    # subject, else the author of the merged branch tip.
+    # PRs from merge commits. Author: the PR's GitHub author (API); from git data, the member with most commits on the
+    # merged branch (merge^1..merge^2), else the author of the branch tip. The "<owner>/" in a merge subject names the
+    # repository the branch lived in (the team's earlier repository, judigive-prog/...), not the PR author.
     pr_authors = {p["number"]: p["user"]["login"] for p in gh.paged("/pulls?state=all", limit=1000) if p.get("user")}
-    org = REPO_URL.rstrip("/").split("/")[-2]
-    # A PR merged more than once (stacked bases) counts once; a fork owner named by any of its merges wins.
+    # A PR merged more than once (stacked bases) counts once.
     merges: dict[int, list[tuple[Commit, str, str]]] = {}
     for c in commits:
         match = MERGE_RE.match(c.subject)
@@ -279,9 +279,13 @@ def build(commit: str, use_api: bool, cache: Path | None) -> tuple[str, str, dic
         merges.setdefault(int(match.group(1)), []).append((c, owner, match.group(2)))
     merged_prs = sorted(merges)
     for number, entries in merges.items():
-        forks = [owner for _, owner, _ in entries if owner != org]
-        tip = by_sha.get(entries[-1][0].parents[1])
-        author = pr_authors.get(number) or (forks[0] if forks else (handle_of(tip) if tip else "unknown"))
+        merge = entries[-1][0]
+        tip = by_sha.get(merge.parents[1])
+        branch_shas = git("rev-list", "--no-merges", f"{merge.parents[0]}..{merge.parents[1]}").split()
+        counts = Counter(handle_of(by_sha[x]) for x in branch_shas if x in by_sha)
+        author = pr_authors.get(number) or (
+            counts.most_common(1)[0][0] if counts else (handle_of(tip) if tip else "unknown")
+        )
         m = member(author)
         m.prs.append(number)
         for _, _, branch in entries:
@@ -302,8 +306,8 @@ def build(commit: str, use_api: bool, cache: Path | None) -> tuple[str, str, dic
     if not use_api:
         notes.append(
             "Generated from git data only (--no-api): commits, merge commits, trailers and log.csv. PR reviews are "
-            "not read; see docs/ai-evidence/human-intervention.md. PR authorship is the fork owner named in the "
-            "merge commit, else the author of the merged branch tip."
+            "not read; see docs/ai-evidence/human-intervention.md. PR authorship is the member with most commits on "
+            "the merged branch, else the author of the branch tip."
         )
     elif reviewed < len(merged_prs):
         notes.append(
