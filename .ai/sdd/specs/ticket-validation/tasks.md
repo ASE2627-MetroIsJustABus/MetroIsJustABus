@@ -58,4 +58,4 @@ T03 + T04 → T05 → V05, V07 → T08
 | Production validator credentials | OQ-03 | Test tokens signed with the dev key |
 | Transfer window, anti-passback | OQ-01, OQ-02 | Implement D-05 (one journey per accepted validation); no task until decided |
 | Validator management by staff | OQ-04 | Seed data (T07) |
-| Performance check of the 1 s target | OQ-06, NFR-043 load figures | Not in PL7 |
+| Performance check of the 1 s target | OQ-06; load now specified by [A-10 decision](../../../steering/decisions/A-10-network-size-and-performance-load.md) | Not in PL7; threshold still provisional; benchmark not executed |
