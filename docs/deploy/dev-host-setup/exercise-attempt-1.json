@@ -1,0 +1,87 @@
+{
+  "requirement": "NFR-097",
+  "environment": "throw-away docker:dind container (privileged), removed afterwards; NOT the dev VM",
+  "started_at": "2026-12-08T19:21:27.173070+00:00",
+  "revision": "b958ae14c712",
+  "working_tree": [
+    "?? scripts/infra/"
+  ],
+  "repo_placeholder": "example/metroisjustabus",
+  "result": "failed",
+  "dind_docker_version": "29.10.1",
+  "swarm_before": "inactive",
+  "error": "setup-dev-host.sh (first run) failed (1): == Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\ncreated  swarm (docker swarm init)\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\nError response from daemon: rpc error: code = InvalidArgument desc = invalid name, only 64 [a-zA-Z0-9-_.] characters allowed, and the start and end character must be [a-zA-Z0-9]",
+  "steps": [
+    {
+      "step": "start docker:dind",
+      "command": "docker run -d --privileged --name met145-dind-897f1c65 --label met145=1 -v C:/Users/egoro/Downloads/MetroIsJustABus/.worktrees/MET-145-infra:/repo:ro docker:dind",
+      "exit_code": 0,
+      "duration_s": 6.9,
+      "output_tail": "d93d4cc7a27487b7323403438fff282ebb1341704e9de025c7395264c786ddf6\nUnable to find image 'docker:dind' locally\ndind: Pulling from library/docker\n572442880832: Pulling fs layer\nd5dd8d56a4e7: Pulling fs layer\n3a8db2ae2370: Pulling fs layer\na6754eb65f93: Pulling fs layer\n3a3120ed173d: Pulling fs layer\n0e26ec9aece6: Pulling fs layer\nc645d6e698ce: Pulling fs layer\ne125bf7b519e: Pulling fs layer\n7234ec250d57: Pulling fs layer\n25aff1f42161: Pulling fs layer\n8cf65128c487: Pulling fs layer\n4f4fb700ef54: Pulling fs layer\n916b0eb93fde: Pulling fs layer\n6362254fe883: Pulling fs layer\n6a801c964d45: Pulling fs layer\n04820dc33860: Pulling fs layer\n916b0eb93fde: Already exists\n4f4fb700ef54: Already exists\nd5dd8d56a4e7: Download complete\na6754eb65f93: Download complete\nc645d6e698ce: Download complete\n3a3120ed173d: Download complete\n8cf65128c487: Download complete\n3a8db2ae2370: Download complete\n0e26ec9aece6: Download complete\n572442880832: Download complete\n6a801c964d45: Download complete\n6362254fe883: Download complete\n7234ec250d57: Download complete\ne125bf7b519e: Download complete\n6362254fe883: Pull complete\n4f4fb700ef54: Pull complete\n6a801c964d45: Pull complete\n04820dc33860: Download complete\n785203a9bbfd: Download complete\n04820dc33860: Pull complete\n572442880832: Pull complete\n3a8db2ae2370: Pull complete\na6754eb65f93: Pull complete\n3a3120ed173d: Pull complete\n0e26ec9aece6: Pull complete\nc645d6e698ce: Pull complete\n7234ec250d57: Pull complete\ne125bf7b519e: Pull complete\n25aff1f42161: Download complete\nd5dd8d56a4e7: Pull complete\n8cf65128c487: Pull complete\n25aff1f42161: Pull complete\nDigest: sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f\nStatus: Downloaded newer image for docker:dind"
+    },
+    {
+      "step": "dind docker version",
+      "command": "docker exec met145-dind-897f1c65 docker version --format {{.Server.Version}}",
+      "exit_code": 0,
+      "duration_s": 0.5,
+      "output_tail": "29.10.1"
+    },
+    {
+      "step": "install host packages (bash, openssl)",
+      "command": "docker exec met145-dind-897f1c65 apk add --no-cache bash openssl",
+      "exit_code": 0,
+      "duration_s": 1.5,
+      "output_tail": "(1/2) Installing readline (8.3.3-r1)\n(2/2) Installing bash (5.3.9-r2)\n  Executing bash-5.3.9-r2.post-install\nExecuting busybox-1.38.0-r9.trigger\nOK: 31.7 MiB in 55 packages"
+    },
+    {
+      "step": "swarm state before",
+      "command": "docker exec met145-dind-897f1c65 bash -c docker info --format '{{.Swarm.LocalNodeState}}'",
+      "exit_code": 0,
+      "duration_s": 0.5,
+      "output_tail": "inactive"
+    },
+    {
+      "step": "build core-backend",
+      "command": "docker exec met145-dind-897f1c65 bash -c docker build -q -f /repo/apps/core-backend/Dockerfile -t ghcr.io/example/metroisjustabus/core-backend:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 17.9,
+      "output_tail": "sha256:b78be6152a2bf02f77b06f9468b5582b8b53a5a39c61c5e1d8b2234ad97e05c9"
+    },
+    {
+      "step": "build ticketing-service",
+      "command": "docker exec met145-dind-897f1c65 bash -c docker build -q -f /repo/apps/ticketing-service/Dockerfile -t ghcr.io/example/metroisjustabus/ticketing-service:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 12.6,
+      "output_tail": "sha256:6524fc3ccf24df4e2da9993db0dc6c3c73ac71f912d095ef0203208d953949e1"
+    },
+    {
+      "step": "build notification-service",
+      "command": "docker exec met145-dind-897f1c65 bash -c docker build -q -f /repo/apps/notification-service/Dockerfile -t ghcr.io/example/metroisjustabus/notification-service:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 10.9,
+      "output_tail": "sha256:f6bc0cb87369f51f2984bcb023333d03ef432210105d2b537054e35e516569f3"
+    },
+    {
+      "step": "build payment-sim",
+      "command": "docker exec met145-dind-897f1c65 bash -c docker build -q -f /repo/simulators/payment-sim/Dockerfile -t ghcr.io/example/metroisjustabus/payment-sim:b958ae14c712 /repo",
+      "exit_code": 0,
+      "duration_s": 7.0,
+      "output_tail": "sha256:d4b1c8e1eb62c27c01993dca12ac768e16bb73a37205876b59fb7bf0e7116dd7"
+    },
+    {
+      "step": "setup-dev-host.sh (first run)",
+      "command": "docker exec met145-dind-897f1c65 bash -c cd /repo && bash scripts/infra/setup-dev-host.sh",
+      "exit_code": 1,
+      "duration_s": 1.2,
+      "output_tail": "== Prerequisites\nok       Docker server 29.10.1 (>= 20.10)\nok       stack file deploy/stack/dev.yml\n== Swarm\ncreated  swarm (docker swarm init)\n== External networks named in the stack file\nnone     (the stack creates its own networks)\n== External secrets named in the stack file (names only)\nError response from daemon: rpc error: code = InvalidArgument desc = invalid name, only 64 [a-zA-Z0-9-_.] characters allowed, and the start and end character must be [a-zA-Z0-9]"
+    },
+    {
+      "step": "remove dind container",
+      "command": "docker rm -f -v met145-dind-897f1c65",
+      "exit_code": 0,
+      "duration_s": 2.1,
+      "output_tail": "met145-dind-897f1c65"
+    }
+  ],
+  "finished_at": "2026-12-08T19:22:31.458052+00:00"
+}

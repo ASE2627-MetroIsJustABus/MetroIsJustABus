@@ -108,13 +108,26 @@ def test_exempted_jobs_do_not_run_on_push() -> None:
 
 def test_dev_deployment_and_its_verification_are_gates() -> None:
     required = gate.load_policy(POLICY).required_jobs
-    for job_id in ("build-images", "deploy-dev", "verify-dev", "security", "pipeline-gates"):
+    for job_id in (
+        "build-images",
+        "artefact-manifest",
+        "deploy-dev",
+        "verify-dev",
+        "integration-dev",
+        "security",
+        "quality-gate-selftest",
+        "pipeline-guards",
+        "containerisation",
+        "deployed-contracts-architecture",
+        "deployed-contracts-data01",
+        "deployed-contracts-duplicates",
+    ):
         assert job_id in required
 
 
 def test_matrix_jobs_expand_to_one_check_per_image() -> None:
     names = expected_checks()["build-images"]
-    assert len(names) == 6
+    assert len(names) == 8
     assert "Build image (web)" in names and "Build image (core-backend)" in names
     assert all("${{" not in name for checks in expected_checks().values() for name in checks)
 
@@ -240,7 +253,7 @@ def test_dev_deploys_automatically_on_main_push() -> None:
     deploy = jobs["deploy-dev"]
     assert "push" in triggers(load(CI)) and triggers(load(CI))["push"]["branches"] == ["main"]
     assert "github.event_name == 'push'" in deploy["if"] and "refs/heads/main" in deploy["if"]
-    assert deploy["needs"] == ["build-images"]
+    assert {"build-images", "artefact-manifest"} <= set(as_list(deploy["needs"]))
     assert deploy["environment"] == "dev"
     assert as_list(deploy["runs-on"]) == ["self-hosted", "dev"]
 
@@ -248,6 +261,7 @@ def test_dev_deploys_automatically_on_main_push() -> None:
 def test_verify_dev_follows_the_dev_deployment_and_records_the_manifest() -> None:
     job = ci_jobs()["verify-dev"]
     assert job["needs"] == ["deploy-dev"]
+    assert job["environment"] == "dev"
     assert as_list(job["runs-on"]) == ["self-hosted", "dev"]
     assert job["if"] == ci_jobs()["deploy-dev"]["if"]
     script = "\n".join(str(step.get("run", "")) for step in job["steps"])
@@ -257,7 +271,7 @@ def test_verify_dev_follows_the_dev_deployment_and_records_the_manifest() -> Non
 
 
 def test_pipeline_gate_tests_run_before_images_are_built() -> None:
-    assert "pipeline-gates" in ci_jobs()["build-images"]["needs"]
+    assert "pipeline-guards" in ci_jobs()["build-images"]["needs"]
 
 
 def test_no_job_of_the_gate_chain_bypasses_a_failure() -> None:

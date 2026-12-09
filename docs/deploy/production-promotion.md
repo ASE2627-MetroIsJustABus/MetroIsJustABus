@@ -27,11 +27,11 @@ CI completed ─► Promote to production (.github/workflows/promote-prod.yml)
 
 | # | Gate | Where | Blocks when |
 |---|---|---|---|
-| 1 | Lint, secret scan, security scan, pipeline tests | `lint`, `secret-scan`, `security`, `pipeline-gates` | any finding above the job's threshold |
-| 2 | Contracts and disposable full-stack checks | `contracts`, `deployed-contracts` | contract drift, incompatible interface, failed DATA-01 / duplicate-effect checks |
+| 1 | Lint, secret scan, security scan, self-test, container guards, pipeline tests | `lint`, `secret-scan`, `security`, `quality-gate-selftest`, `containerisation`, `pipeline-guards` | any finding above the job's threshold or failing guard/self-test |
+| 2 | Contracts and disposable full-stack checks | `contracts`, `deployed-contracts-architecture`, `deployed-contracts-data01`, `deployed-contracts-duplicates`, `deployed-contracts` | contract drift, incompatible interface, failed DATA-01 / duplicate-effect checks |
 | 3 | Unit and integration tests of every component | `test-*` (9 jobs) | a failing test |
-| 4 | Versioned images | `build-images` (6 checks) | an image fails to build or push |
-| 5 | Dev deployment | `deploy-dev` | missing secret or image, failed migration, a service not healthy and ready within 300 s, a rolled-back update |
+| 4 | Versioned images and artefact manifest | `build-images` (8 checks), `artefact-manifest` | an image fails to build or push, or manifest is incomplete |
+| 5 | Dev deployment and dev VM tests | `deploy-dev`, `integration-dev` | missing secret or image, failed migration, a service not healthy and ready within 300 s, a rolled-back update, or failing dev-VM integration/system tests |
 | 6 | Dev verification | `verify-dev` | a dev service runs another version than `<sha>`, an image has no registry digest, a published port does not answer 2xx |
 | 7 | Promotion gate | `promote-prod.yml` `gate` | the CI run is not a push to `main` of this repository, is for another commit, did not conclude `success`, or any gate 1–6 is missing or did not conclude `success` |
 | 8 | Human approval | environment `production` | the reviewer rejects or does not approve |
@@ -39,7 +39,7 @@ CI completed ─► Promote to production (.github/workflows/promote-prod.yml)
 | 10 | Prod deployment checks | `deploy-prod` | the same pre-check, migration, post-deploy health and smoke checks as dev fail |
 
 The list of required CI jobs is versioned in [`deploy/promotion-gates.yml`](../../deploy/promotion-gates.yml). The
-`pipeline-gates` tests fail when a `ci.yml` job is neither in that list nor exempted with a reason, so a new CI job
+`pipeline-guards` tests fail when a `ci.yml` job is neither in that list nor exempted with a reason, so a new CI job
 cannot be left out silently. Exempted today: `commit-trailers` (pull requests only).
 
 Every promotion writes the commit, the CI run and the image digests into the job summaries. Together they record
@@ -104,7 +104,7 @@ Replica counts and rollout settings are MET-146.
 ### Run here (2026-12-09, no dev or prod VM, no GitHub run)
 
 `tests/pipeline/test_production_promotion.py` checks the gates against the real `ci.yml`, `promote-prod.yml`, the
-gate list and the stack files. CI runs it in the `pipeline-gates` job.
+gate list and the stack files. CI runs it in the `pipeline-guards` job.
 
 - **Successful promotion:** every required check concluded `success` → the gate passes and the CLI exits 0.
 - **Blocked promotion:** each of the 18 required jobs fails in turn → each run is blocked and names the failed gate.
@@ -165,7 +165,7 @@ Record the run links here when done:
   not exist yet (MET-143). No production deployment has run. Dev deployment by CI existed before this change.
   `verify-dev` has not run on the dev VM yet.
 - **No system tests against the deployed dev stack.** System-level checks run on disposable stacks in
-  `deployed-contracts`. `integration-dev` in `ci.yml` is still commented out (MET-140).
+  `deployed-contracts-*` and on throw-away dev-VM dependencies in `integration-dev`.
 - **Required reviewers are a GitHub setting.** If the `production` environment has no reviewers, `deploy-prod`
   runs right after the gate. The pipeline cannot check this setting with its read-only token.
 - **The workflow must be on `main` to start.** `workflow_run` workflows only start from the default branch, so

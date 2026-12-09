@@ -1,0 +1,650 @@
+{
+  "requirement": "NFR-096",
+  "compose_file": "deploy/compose/compose.yml",
+  "started_at": "2026-12-09T10:14:24.460885Z",
+  "finished_at": "2026-12-09T10:16:33.583571Z",
+  "images": "prebuilt",
+  "registry": "metro-local",
+  "tag": "local",
+  "tools": {
+    "docker_server": "29.9.3",
+    "docker_compose": "5.7.1",
+    "git_commit": "dde6d144ee84512043927d4d861cc50bed832857",
+    "git_dirty": "false"
+  },
+  "timings": {
+    "first_up_seconds": 35.7,
+    "restart_up_seconds": 38.0
+  },
+  "result": "pass",
+  "error": null,
+  "checks_passed": 85,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "check": "first start: core-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "first start: ticketing-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "first start: notification-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "first start: occupancy-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "first start: payment-sim-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "first start: core-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/core-backend:local"
+      }
+    },
+    {
+      "check": "first start: ticketing-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "first start: notification-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/notification-service:local"
+      }
+    },
+    {
+      "check": "first start: occupancy-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "first start: payment-sim running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/payment-sim:local"
+      }
+    },
+    {
+      "check": "first start: web running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/web:local"
+      }
+    },
+    {
+      "check": "first start: core-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "first start: ticketing-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "first start: notification-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "first start: occupancy-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "first start: rabbitmq running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "rabbitmq:4.3-management@sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
+      }
+    },
+    {
+      "check": "first start: core-relay running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 24 seconds",
+        "image": "metro-local/core-backend:local"
+      }
+    },
+    {
+      "check": "first start: ticketing-relay running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 23 seconds",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "first start: ticketing-reconciler running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 23 seconds",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "first start: notification-consumer running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 24 seconds",
+        "image": "metro-local/notification-service:local"
+      }
+    },
+    {
+      "check": "first start: occupancy-consumer running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 25 seconds",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "first start: occupancy-sync running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up Less than a second",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "first start: mailpit running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 34 seconds (healthy)",
+        "image": "axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc"
+      }
+    },
+    {
+      "check": "core-api /health/ready from inside its container",
+      "result": "pass",
+      "observed": "200"
+    },
+    {
+      "check": "ticketing-api /health/ready from inside its container",
+      "result": "pass",
+      "observed": "200"
+    },
+    {
+      "check": "notification-api /health/ready from inside its container",
+      "result": "pass",
+      "observed": "200"
+    },
+    {
+      "check": "occupancy-api /health/ready from inside its container",
+      "result": "pass",
+      "observed": "200"
+    },
+    {
+      "check": "payment-sim /health/ready from inside its container",
+      "result": "pass",
+      "observed": "200"
+    },
+    {
+      "check": "web /health/live on 127.0.0.1:8080",
+      "result": "pass",
+      "observed": 200
+    },
+    {
+      "check": "web proxies /api/core/v1/lines to core-api over the services network",
+      "result": "pass",
+      "observed": {
+        "status": 200,
+        "body_start": "{\"next\":null,\"previous\":null,\"results\":[]}"
+      }
+    },
+    {
+      "check": "core-api -> core-db reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "ticketing-api -> ticketing-db reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "notification-api -> notification-db reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "occupancy-api -> occupancy-db reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "ticketing-api -> core-db not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "core-api -> ticketing-db not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "occupancy-api -> notification-db not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "notification-api -> occupancy-db not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "core-relay -> rabbitmq reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "notification-consumer -> rabbitmq reachable",
+      "result": "pass",
+      "observed": "reachable"
+    },
+    {
+      "check": "core-api -> rabbitmq not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "ticketing-api -> rabbitmq not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "web -> core-db not reachable",
+      "result": "pass",
+      "observed": "unreachable\nnc: bad address 'core-db'"
+    },
+    {
+      "check": "web -> rabbitmq not reachable",
+      "result": "pass",
+      "observed": "unreachable\nnc: bad address 'rabbitmq'"
+    },
+    {
+      "check": "payment-sim -> ticketing-db not reachable",
+      "result": "pass",
+      "observed": "unreachable gaierror"
+    },
+    {
+      "check": "core-relay stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "ticketing-relay stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "ticketing-reconciler stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "notification-consumer stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "occupancy-consumer stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "occupancy-sync stays up for 30s without restarts",
+      "result": "pass",
+      "observed": {
+        "restart_count": 0
+      }
+    },
+    {
+      "check": "validator-sim runs as a container (--help)",
+      "result": "pass",
+      "observed": {
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "disruption-sim runs as a container (--help)",
+      "result": "pass",
+      "observed": {
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "validator-sim reaches ticketing-api and authenticates",
+      "result": "pass",
+      "observed": "validator_sim.client.ApiRequestError: This validator was not found."
+    },
+    {
+      "check": "down removes every container but keeps the volumes",
+      "result": "pass",
+      "observed": {
+        "containers": 0
+      }
+    },
+    {
+      "check": "after restart: core-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "after restart: ticketing-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "after restart: notification-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "after restart: occupancy-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "after restart: payment-sim-migrate completed",
+      "result": "pass",
+      "observed": {
+        "state": "exited",
+        "exit_code": 0
+      }
+    },
+    {
+      "check": "after restart: core-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/core-backend:local"
+      }
+    },
+    {
+      "check": "after restart: ticketing-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "after restart: notification-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/notification-service:local"
+      }
+    },
+    {
+      "check": "after restart: occupancy-api running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "after restart: payment-sim running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/payment-sim:local"
+      }
+    },
+    {
+      "check": "after restart: web running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "metro-local/web:local"
+      }
+    },
+    {
+      "check": "after restart: core-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "after restart: ticketing-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "after restart: notification-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "after restart: occupancy-db running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      }
+    },
+    {
+      "check": "after restart: rabbitmq running and healthy",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "health": "healthy",
+        "image": "rabbitmq:4.3-management@sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
+      }
+    },
+    {
+      "check": "after restart: core-relay running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 27 seconds",
+        "image": "metro-local/core-backend:local"
+      }
+    },
+    {
+      "check": "after restart: ticketing-relay running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 26 seconds",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "after restart: ticketing-reconciler running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 26 seconds",
+        "image": "metro-local/ticketing-service:local"
+      }
+    },
+    {
+      "check": "after restart: notification-consumer running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 25 seconds",
+        "image": "metro-local/notification-service:local"
+      }
+    },
+    {
+      "check": "after restart: occupancy-consumer running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 25 seconds",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "after restart: occupancy-sync running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 3 seconds",
+        "image": "metro-local/occupancy-service:local"
+      }
+    },
+    {
+      "check": "after restart: mailpit running",
+      "result": "pass",
+      "observed": {
+        "state": "running",
+        "status": "Up 36 seconds (healthy)",
+        "image": "axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc"
+      }
+    },
+    {
+      "check": "core-db keeps its data across down/up",
+      "result": "pass",
+      "observed": "nfr096-ecc665de84da462594a642f6aa999de4"
+    },
+    {
+      "check": "ticketing-db keeps its data across down/up",
+      "result": "pass",
+      "observed": "nfr096-ecc665de84da462594a642f6aa999de4"
+    },
+    {
+      "check": "notification-db keeps its data across down/up",
+      "result": "pass",
+      "observed": "nfr096-ecc665de84da462594a642f6aa999de4"
+    },
+    {
+      "check": "occupancy-db keeps its data across down/up",
+      "result": "pass",
+      "observed": "nfr096-ecc665de84da462594a642f6aa999de4"
+    },
+    {
+      "check": "rabbitmq keeps a durable queue and its persistent message across down/up",
+      "result": "pass",
+      "observed": {
+        "durable": true,
+        "messages": 1
+      }
+    },
+    {
+      "check": "payment-sim volume keeps its files across down/up",
+      "result": "pass",
+      "observed": "nfr096-ecc665de84da462594a642f6aa999de4"
+    },
+    {
+      "check": "mailpit keeps its messages across down/up",
+      "result": "pass",
+      "observed": {
+        "messages": 1
+      }
+    }
+  ]
+}

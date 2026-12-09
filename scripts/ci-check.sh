@@ -6,7 +6,7 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, contracts, deployed-contract unit guards, pipeline promotion gates, commit trailers, gitleaks, security (bandit + Trivy),
+# Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, containerisation guards, pipeline guards (NFR-091, NFR-093), commit trailers, gitleaks, security (bandit + Trivy),
 # makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
 # missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
@@ -87,8 +87,11 @@ changed() { [ "$ALL" -eq 1 ] && return 0; printf '%s\n' "$CHANGED" | grep -qE "$
 SHARED='^(packages/metro_common/|\.github/workflows/|scripts/ci-check\.sh$)'
 
 # ---------- static gates ----------
-gate "lint: ruff check" uvx ruff check .
-gate "lint: ruff format --check" uvx ruff format --check .
+# ruff is pinned as in ci.yml (NFR-084); tests/quality checks that both use the same version.
+gate "lint: ruff check" uvx ruff@0.16.9 check .
+gate "lint: ruff format --check" uvx ruff@0.16.9 format --check .
+gate "static-analysis gate self-test" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
 
 contracts() {
   uv sync -q --locked --project packages/metro_common --group contracts &&
@@ -116,11 +119,21 @@ if changed "^contracts/|^tests/system/|$SHARED"; then
     --with cryptography --with 'jsonschema[format]>=4.23,<5' python -m pytest tests/system/tests/test_data01_safety.py \
     -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
-
-if changed "^tests/pipeline/|^deploy/|^scripts/deploy/|$SHARED"; then
-  gate "pipeline-gates (NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml==6.0.2 \
-    python -m pytest tests/pipeline -q
+if changed "^\.github/workflows/|^deploy/|^scripts/ci/|^tests/system/|$SHARED"; then
+  gate "deployed-contracts: dev/prod separation guards (NFR-095)" clean_env uv run --no-project --python 3.13 \
+    --with pytest --with 'pyyaml>=6,<7' python -m pytest tests/system/tests/test_nfr095_environment_separation.py \
+    -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
+
+# NFR-096: static guards on the container definitions. The full-environment run
+# (tests/system/run_containerised_environment.py) builds every image and runs only in GitHub CI.
+if changed "Dockerfile$|^deploy/|^tests/deployment/|^\.dockerignore$|^\.gitignore$|^docs/architecture/|$SHARED"; then
+  gate "containerisation guards (NFR-096)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+    python -m pytest tests/deployment -o 'markers=req: Requirement traceability' -q
+fi
+
+gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/pipeline -q
 
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
@@ -297,4 +310,4 @@ if [ "${#SKIPPED[@]}" -gt 0 ]; then
   echo "Install the missing tools, or rerun with --allow-skip to accept a partial result."
   exit 1
 fi
-echo "All gates passed. Full-stack Compose deployed-contracts, build-image and deploy run only in GitHub CI."
+echo "All gates passed. Full-stack Compose deployed-contracts and containerised-environment runs, build-image and deploy run only in GitHub CI."

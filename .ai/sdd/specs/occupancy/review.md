@@ -17,3 +17,7 @@
 
 ## 2026-12-08 — Stop-by-Hour Boarding Indicator (`MET-68` / `FR-083`, `OCC-09`)
 - Added `GET /api/occupancy/v1/staff/usage/stop-hours` (`IsStaff`) grouping accepted entrance boardings in SQL by `(stop_id, ExtractHour(validated_at, tzinfo=ZoneInfo(OPERATING_TIMEZONE)))` (`Europe/Lisbon`, `NFR-033`) with explicit `grouping: ["stopId", "hour"]`, `period` (`basis`, `from`, `to`), `totals`, and `FR-056` estimation metadata. Paired with `GET /api/ticketing/v1/staff/usage/sales` in `.ai/sdd/specs/staff-usage-indicators/`.
+
+## 2026-12-09 — A-11 access/data policy decision (MET-164)
+
+[ADR A-11](../../../steering/decisions/A-11-public-expected-crowding.md) records the human requester’s explicit policy-only approval. Visitors/passengers may share coarse historical estimates; operational numbers remain staff-only and no personal records are public. Missing/insufficient and stale are explicit, never zero/LOW. This supersedes older A-11-pending statements only for policy; it does not approve A-03 provenance or numerical algorithms or complete FR-053. Existing production routes/serializers remain unchanged. See [acceptance and delivery review](../../../../docs/testing/a11-public-crowding-review.md) for remaining implementation and actual checks.
