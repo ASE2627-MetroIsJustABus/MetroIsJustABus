@@ -42,7 +42,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-65 | FR-080 | Automated | Create, edit, and retire a ticket type through the staff API. Verify validation, RBAC, catalogue visibility, and audit-safe preservation. |
 | MET-66 | FR-081 | Automated | Preserve original terms, price, and currency across staff edits and retirement for PENDING purchases, issued/active tickets, and subsequent validations. |
 | MET-67 | FR-082 | Planned | Seed usage and validation records across several dates and outcomes. Exercise each supported filter and verify matching results. |
-| MET-68 | FR-083 | Planned | Compare the staff boarding and ticket-sales indicators with independently counted fixture records over the same time window. |
+| MET-68 | FR-083 | Automated | Compare the staff stop-by-hour boarding (`/api/occupancy/v1/staff/usage/stop-hours`) and ticket-sales per type (`/api/ticketing/v1/staff/usage/sales`) indicators with independently counted fixture records over all-time and bounded `[from, to]` windows, verifying preserved issued prices (`FR-081`), excluded `PENDING`/`FAILED` purchases, `0`-sale `ACTIVE`/`RETIRED` types, and explicit `period`/`grouping` metadata. |
 | MET-69 | FR-084 | Planned | Verify a staff support lookup can find a ticket and its validation history. Check authorization and record visibility. |
 | MET-78 | FR-101 | Planned | Call each staff endpoint as unauthenticated, passenger and staff identities. Verify only authorized staff can act. |
 | MET-79 | FR-102 | Partial | Verify another passenger's purchase returns 404 and each passenger has their own idempotency scope. Extend the isolation checks to tickets and validation history. |
@@ -55,7 +55,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-157 | A-04 | Decision | Confirm simulator outcomes and scope. Match approval, decline, retry and delayed-response expectations to the executable simulator suite. |
 | MET-158 | A-05 | Decision | Confirm the validator interface and device model. Capture an accepted request and a rejected request through the agreed simulator. |
 | MET-161 | A-08 | Decision | Confirm network-wide validity. Exercise the same type at validators on different lines under equivalent ticket state. |
-| MET-165 | A-12 | Decision | Record the agreed scope for transfers and refunds, then verify the public interface matches that decision. |
+| MET-165 | A-12 | Decision | Human-approved release exclusions recorded in [ADR A-12](../../steering/decisions/A-12-ticket-transfers-and-refunds.md), sourced to brief v1.1. Reuse behavioural owner-spoofing/isolation, immutable-terms and recovery checks; do not infer physical presenter verification or remove cancellation semantics. No new feature or contract change required. |
 | MET-166 | A-13 | Decision | Confirm the entrance validation context. Use a shared-stop fixture to verify a request can be resolved without line or trip IDs. |
 | MET-179 | E2E-02 | Partial | Purchase API and simulator scenarios run independently. Add registration, live purchase and account ticket views against the full stack. |
 | MET-180 | E2E-03 | Planned | From the validator simulator, exercise accepted and rejected taps, retry, and concurrent use. Check ticket state and the recorded history. |

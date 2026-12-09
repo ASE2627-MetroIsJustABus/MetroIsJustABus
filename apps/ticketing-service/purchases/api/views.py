@@ -11,10 +11,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.errors import DependencyUnavailable
-from common.permissions import IsPassenger
+from common.permissions import IsPassenger, IsStaff
 from common.schema import ErrorResponseSerializer
 from purchases import selectors, services
-from purchases.api.serializers import PurchaseCreateRequestSerializer, PurchaseResponseSerializer
+from purchases.api.serializers import (
+    PurchaseCreateRequestSerializer,
+    PurchaseResponseSerializer,
+    StaffSalesUsageQuerySerializer,
+    StaffSalesUsageResponseSerializer,
+)
 from purchases.clients import get_payment_client
 from purchases.exceptions import IdempotencyKeyRequired, PurchaseNotFound
 
@@ -96,3 +101,31 @@ class PurchaseDetailView(APIView):
         if purchase is None:
             raise PurchaseNotFound()
         return Response(selectors.purchase_body(purchase))
+
+
+class StaffSalesUsageAnalyticsView(APIView):
+    """Aggregated ticket-sales indicators per ticket type and currency for operational staff (FR-083, FR-101)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="View aggregated ticket-sales indicators per ticket type and currency (FR-083, FR-081, FR-101)",
+        parameters=[StaffSalesUsageQuerySerializer],
+        responses={
+            200: StaffSalesUsageResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = StaffSalesUsageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+        summary = selectors.ticket_sales_by_type(
+            start=data.get("from"),
+            end=data.get("to"),
+            ticket_type_id=data.get("ticketTypeId"),
+            ticket_type_status=data.get("ticketTypeStatus"),
+        )
+        return Response(summary)

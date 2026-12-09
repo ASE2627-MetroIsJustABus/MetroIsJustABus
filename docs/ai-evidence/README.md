@@ -2,6 +2,8 @@
 
 `log.csv` records every task delegated to an AI tool or agent, so AI use in this project is auditable (NFR-110 to NFR-114, "AI-Assisted and Agentic Engineering" in the project statement). One row per delegated task. Commit trailers (`Agent:`, `Human-Intervention:`, see `.ai/steering/conventions.md`) link individual commits to this log.
 
+When human intervention is required, and the interventions recorded so far: [human-intervention.md](human-intervention.md).
+
 ## Format
 
 - UTF-8, comma-separated, first line is the header. Quote a field with `"` when it contains a comma, a quote or a line break.
