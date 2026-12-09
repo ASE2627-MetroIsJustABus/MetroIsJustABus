@@ -222,20 +222,20 @@ def build_validation_outcome(
     )
 
 
-def compute_validation_payload_hash(data: ValidationInput) -> str:
-    """Compute a canonical SHA-256 digest of the validation request fields for idempotency checks (FR-045)."""
-    normalized_used_at = normalize_utc_datetime(data.used_at)
-    assert normalized_used_at is not None  # used_at is required on ValidationInput
-    canonical = json.dumps(
-        {
-            "ticketId": str(data.ticket_id),
-            "usedAt": normalized_used_at.isoformat(),
-            "validatorId": str(data.validator_id),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
-    )
+def build_validation_idempotency_payload(ticket_id: uuid.UUID) -> dict[str, str]:
+    """Build the idempotency payload from ticketId only, excluding deviceTime (FR-045, TV-REQ-06)."""
+    return {"ticketId": str(ticket_id)}
+
+
+def hash_canonical_payload(payload: dict[str, str]) -> str:
+    """Serialize a payload as deterministic compact JSON and return its SHA-256 hex digest."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compute_validation_payload_hash(data: ValidationInput) -> str:
+    """Compute the SHA-256 idempotency fingerprint for a validation request from ticketId only (FR-045)."""
+    return hash_canonical_payload(build_validation_idempotency_payload(data.ticket_id))
 
 
 def outcome_from_attempt(attempt: ValidationAttempt) -> ValidationOutcome:
