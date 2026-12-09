@@ -66,3 +66,7 @@ Before these become acceptance criteria, the team must approve the workload (dat
 - Notification visible in the inbox or accepted by sandbox SMTP within 30 s of the triggering transaction's commit under the agreed nominal load
 - Zero duplicate tickets, validations or notification records in failure-injection tests; e-mail retry and uncertain-send scenarios are reported separately
 - Consultation and unrelated functions keep working when the notification service is down
+
+## A-11 public crowding policy
+
+[ADR A-11](decisions/A-11-public-expected-crowding.md) records human approval on 2026-12-09 of the same coarse historical-estimate view for visitors/passengers, with operational numbers staff-only and no personal records exposed. Missing/insufficient data is UNKNOWN; stale is explicit, never zero/LOW. This does not claim live occupancy, guaranteed capacity or FR-053 completion. Historical algorithm, sample/window/freshness/classification rules and public API/UI implementation remain prerequisites.
