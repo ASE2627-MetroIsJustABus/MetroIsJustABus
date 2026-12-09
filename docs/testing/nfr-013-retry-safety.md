@@ -28,7 +28,7 @@ Tests marked **(new)** were added by MET-92. Paths are relative to the service f
 | Ticket purchase (ticketing-service) | Lost-response retry | Unique `(passenger_id, idempotency_key)` on `Purchase` (`uq_purchases_passenger_key`). The stored response is replayed. Payment key = purchase id, so the payment is charged once. | `purchases/tests/test_nfr012_payment_timeouts.py::test_client_retry_with_the_same_key_replays_pending_without_calling_payment_sim_again`; `purchases/tests/test_reconciler.py::test_as07_approved_but_response_lost_is_replayed_with_the_same_key_and_charged_once`; `purchases/tests/test_purchase_api.py::test_completion_replays_after_retirement_and_rejects_changed_payload` |
 | | Duplicate (10 parallel, same key) | Same unique constraint, plus `uq_tickets_purchase` (one ticket per purchase) and a row lock when finalizing | `purchases/tests/test_purchase_api.py::test_concurrent_purchase_retries_create_one_purchase_and_ticket`; `purchases/tests/test_reconciler.py::test_concurrent_finalization_of_one_purchase_issues_exactly_one_ticket` |
 | | Distinct concurrent (5 keys, one passenger) | Each key is its own purchase with its own payment key | **(new)** `purchases/tests/test_nfr013_retry_safety.py::test_concurrent_purchases_with_distinct_keys_each_issue_exactly_one_ticket` |
-| Validation (ticketing-service) | Lost-response retry | Partial unique `(validator, idempotency_key)` on `ValidationAttempt` (`uq_validation_attempts_validator_idempotency_key`). The recorded outcome is replayed. | `tickets/tests/test_validation_api.py::test_retry_after_simulated_timeout_replays_single_record_and_distinguishes_new_use`. **Defect:** a retry with a later device time is refused (see below). |
+| Validation (ticketing-service) | Lost-response retry | Partial unique `(validator, idempotency_key)` on `ValidationAttempt` (`uq_validation_attempts_validator_idempotency_key`). The recorded outcome is replayed. | `tickets/tests/test_validation_api.py::test_retry_after_simulated_timeout_replays_single_record_and_distinguishes_new_use`. **Defect (MET-195 / PR #80):** a retry with a later device time is refused (see below). |
 | | Duplicate (sequential) | Same constraint, with a payload-hash check | `tickets/tests/test_validation_api.py::test_duplicate_validation_request_records_at_most_once_and_preserves_entitlement`; `::test_reused_idempotency_key_with_different_payload_returns_409` |
 | | Duplicate (6 parallel, same key; known and unknown ticket) | Same constraint. The `IntegrityError` from a lost race is resolved by reading the winning attempt. The ticket row is locked. | **(new)** `tickets/tests/test_nfr013_retry_safety.py::test_parallel_requests_with_the_same_key_record_one_attempt_and_consume_one_journey` |
 | | Distinct concurrent (different keys, same ticket) | Ticket row lock (`select_for_update`) during the journey decrement | `tickets/tests/test_validation_api.py::test_concurrent_distinct_validations_on_single_remaining_journey_allow_at_most_one`; `::test_concurrent_validations_cannot_exceed_multi_journey_ticket_limit` |
@@ -51,7 +51,7 @@ Tests marked **(new)** were added by MET-92. Paths are relative to the service f
 |---|---|---|---|---|
 | Purchase | `Idempotency-Key` header (UUID). Required: a missing or malformed key gives 400 (PUR-FR-03). | Per passenger: unique `(passenger_id, idempotency_key)` (PUR-FR-05). | Never expires. The key lives on the purchase row, which is never hard-deleted (N-10). | Same key and payload: the stored terminal status and body, or `202` with the current pending state (PUR-FR-04). Different payload: `409 IDEMPOTENCY_KEY_REUSED`. A pre-payment rejection does not store the key (PUR-FR-16, N-07). |
 | Payment charge (payment-sim) | Purchase id (N-05) | Global: unique `idempotency_key` | Kept with the payment row. No cleanup in code. Retention: **not defined**. | Same key and payload: the stored result, with no second charge. Different payload: `409 IDEMPOTENCY_KEY_REUSED`. |
-| Validation | `Idempotency-Key` header (UUID). **Optional in code** (`extract_optional_idempotency_key`). A malformed key gives 400. | Per validator device: unique `(validator, idempotency_key)` where the key is not null. | Kept: attempts are history (design §4, FR-103). Retention follows A-09, which is open. | Same key and payload hash: the recorded outcome (`200`, same body). Different hash: `409 IDEMPOTENCY_KEY_REUSED`. The hash covers `ticketId`, `usedAt` and `validatorId`; the spec says `ticketId` only (defect below). |
+| Validation | `Idempotency-Key` header (UUID). **Optional in code** (`extract_optional_idempotency_key`). A malformed key gives 400. | Per validator device: unique `(validator, idempotency_key)` where the key is not null. | Kept: attempts are history (design §4, FR-103). Retention follows A-09 (MET-162), which is open. | Same key and payload hash: the recorded outcome (`200`, same body). Different hash: `409 IDEMPOTENCY_KEY_REUSED`. The hash covers `ticketId`, `usedAt` and `validatorId`; the spec says `ticketId` only (defect below, tracked in MET-195 / PR #80). |
 | Occupancy boarding update | `TicketValidated` eventId | Global in occupancy-service: unique `BoardingObservation.event_id`; `InboxEvent.event_id` for trip events | Stored forever. There is no cleanup in code. Retention: **not defined**. | `DUPLICATE`. The message is acknowledged with no effect. |
 | Notification delivery | eventId (inbox), then `(event_id, passenger_id, channel)` (delivery) | Global eventId per service. Delivery is per passenger and channel. | Stored forever. There is no cleanup in code. Retention: **not defined**. | `already_processed`. The message is acknowledged; nothing is sent. A `FAILED` record is retried, and its attempt count goes up. |
 | Outbox publish | `event_id` (unique, uuid5 of the event key) | Global | Published rows stay. There is no cleanup in code. Retention: **not defined**. | The same `event_id` is published again; consumers deduplicate it. |
@@ -61,7 +61,7 @@ outcome (principle 2), and this is documented, not a defect.
 
 ## Defect found
 
-**Validation retry with a later device time is refused (TV-AC-10b).**
+**Validation retry with a later device time is refused (TV-AC-10b, tracked in MET-195 / PR #80).**
 - Spec: TV-REQ-06, TV-AC-10b and design §4 ("Compute `payload_hash` from `ticketId` only. `deviceTime` is
   excluded", review finding F-03). A retry with the same key and ticket and a device time 5 s later must return the
   first result.
@@ -70,8 +70,8 @@ outcome (principle 2), and this is documented, not a defect.
   passenger whose ticket was already accepted.
 - The test that shows it was written and run with `@pytest.mark.req("NFR-013")`, `@pytest.mark.req("FR-045")`. It
   fails with `assert 409 == 200`.
-- The test is **not** in this branch. Service code may not change here, and the gates must pass. It is kept below to be
-  added with the fix:
+- The test is **not** in this branch. Service code may not change here, and the gates must pass. The fix and
+  regression test are tracked in **MET-195** (PR #80); the test is kept below for reference:
 
 ```python
 @pytest.mark.req("FR-045")
@@ -105,7 +105,7 @@ def test_retry_with_the_same_key_and_a_later_device_time_replays_the_first_resul
    - payment-sim payments.
 
    Today the rows are kept forever. If a cleanup is added, it must keep each key longer than the broker's longest
-   redelivery window, or a late redelivery would apply twice. Validation attempts wait for A-09.
+   redelivery window, or a late redelivery would apply twice. Validation attempts wait for A-09 (MET-162).
 
 ## Notes
 

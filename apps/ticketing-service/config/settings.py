@@ -97,6 +97,9 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],
+    "ENUM_NAME_OVERRIDES": {
+        "StaffTicketTypeResponseStatusEnum": [("ACTIVE", "ACTIVE"), ("RETIRED", "RETIRED")],
+    },
 }
 
 structlog.configure(

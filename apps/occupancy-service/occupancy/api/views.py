@@ -17,8 +17,10 @@ from occupancy.api.serializers import (
     ESTIMATION_NOTE,
     CapacityConfigurationRequestSerializer,
     StaffPeakUsageResponseSerializer,
+    StaffStopHourlyUsageResponseSerializer,
     StaffStopUsageResponseSerializer,
     StaffTripUsageResponseSerializer,
+    StopHourlyUsageQuerySerializer,
     TripCapacityResponseSerializer,
     TripOccupancyDetailQuerySerializer,
     TripOccupancyEstimateResponseSerializer,
@@ -275,5 +277,37 @@ class StaffPeakUsageAnalyticsView(APIView):
                 "estimationNote": ESTIMATION_NOTE,
                 "operatingTimezone": tz_name,
                 "items": items,
+            }
+        )
+
+
+class StaffStopHourlyUsageAnalyticsView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="View entrance boardings aggregated by stop and local operating hour (FR-083, FR-101, NFR-033)",
+        parameters=[StopHourlyUsageQuerySerializer],
+        responses={
+            200: StaffStopHourlyUsageResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = StopHourlyUsageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+        summary = selectors.stop_hourly_boarding_counts(
+            start=data.get("from"),
+            end=data.get("to"),
+            stop_id=data.get("stopId"),
+        )
+        return Response(
+            {
+                "isEstimated": True,
+                "alightingTracked": False,
+                "estimationNote": ESTIMATION_NOTE,
+                **summary,
             }
         )

@@ -36,6 +36,8 @@ def test_parallel_requests_with_the_same_key_record_one_attempt_and_consume_one_
     ticket = _create_issued_ticket(passenger_id, ticket_type) if known_ticket else None
     ticket_id = ticket.id if ticket is not None else uuid.uuid4()
     key = str(uuid.uuid4())
+    # Covers parallel identical usedAt payloads; TV-AC-10b (same key + ticketId with a later usedAt -> 409)
+    # is tracked in MET-195 (PR #80) because this branch maps existing behaviour without changing service code.
     payload = {
         "ticketId": str(ticket_id),
         "validatorId": str(active_validator.id),
