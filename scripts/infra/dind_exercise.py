@@ -6,11 +6,11 @@
 
 No VM and no Swarm on the machine that runs it. Inside one privileged docker:dind container (removed afterwards):
 1. mount this checkout read-only at /repo; install bash and openssl (the documented host packages);
-2. build the application images from the checkout and tag them as deploy/stack/dev.yml expects;
+2. build the application images from the checkout (with --target runner for web) and tag them as dev.yml expects;
 3. run scripts/infra/setup-dev-host.sh (Swarm init, generated dummy secrets, JWT key pair);
-4. run the deploy-dev steps "Deploy stack" and "Run ticketing-service migrations" exactly as written in
-   .github/workflows/ci.yml (first deploy: stack first, then migrations, as the job's own check requires);
-5. wait for every service to reach its replicas and for /health/ready of each HTTP service;
+4. run the deploy-dev steps "Check dev environment before deploy", "Deploy stack", "Run ticketing-service migrations",
+   and "Check dev environment after deploy" from .github/workflows/ci.yml (first deploy: stack first, then migrations);
+5. record replicas, /health/ready for each HTTP service and web, and unapplied migrations for every Django DB service;
 6. run setup-dev-host.sh again and compare the Swarm and every secret (by id, never by value).
 
 Writes --out (JSON): commands, timings and results. No secret value is read, printed or stored.
@@ -33,21 +33,54 @@ ROOT = Path(__file__).resolve().parents[2]
 DIND_IMAGE = "docker:dind"
 REPO = "example/metroisjustabus"
 STACK = "metro"
-# Images of deploy/stack/dev.yml built from this checkout: (name in ghcr.io/${REPO}/<name>, Dockerfile).
-IMAGES = {
-    "core-backend": "apps/core-backend/Dockerfile",
-    "ticketing-service": "apps/ticketing-service/Dockerfile",
-    "notification-service": "apps/notification-service/Dockerfile",
-    "payment-sim": "simulators/payment-sim/Dockerfile",
+# Images of deploy/stack/dev.yml built from this checkout: name -> (Dockerfile, optional build target).
+IMAGES: dict[str, tuple[str, str | None]] = {
+    "core-backend": ("apps/core-backend/Dockerfile", None),
+    "notification-service": ("apps/notification-service/Dockerfile", None),
+    "occupancy-service": ("apps/occupancy-service/Dockerfile", None),
+    "ticketing-service": ("apps/ticketing-service/Dockerfile", None),
+    "payment-sim": ("simulators/payment-sim/Dockerfile", None),
+    "web": ("apps/web/Dockerfile", "runner"),
 }
-HTTP_SERVICES = ("core-backend", "ticketing-service", "notification-service", "payment-sim")
-DJANGO_DB_SERVICES = ("core-backend", "ticketing-service", "notification-service", "payment-sim")
+HTTP_SERVICES = ("core-backend", "ticketing-service", "notification-service", "occupancy-service", "payment-sim")
+WEB_SERVICE = "web"
+DJANGO_DB_SERVICES = (
+    "core-backend",
+    "ticketing-service",
+    "notification-service",
+    "occupancy-service",
+    "payment-sim",
+)
 READY_PROBE = (
     "import urllib.request,urllib.error\n"
     "try:\n print(urllib.request.urlopen('http://localhost:8000/health/ready',timeout=5).status)\n"
     "except urllib.error.HTTPError as e:\n print(e.code)\n"
     "except Exception as e:\n print(type(e).__name__)"
 )
+
+
+def build_image_command(image: str, dockerfile: str, target: str | None, repo: str, tag: str) -> str:
+    """Return the `docker build` command matching ci.yml's build-images matrix."""
+    target_flag = f" --target {target}" if target else ""
+    return f"docker build -q{target_flag} -f /repo/{dockerfile} -t ghcr.io/{repo}/{image}:{tag} /repo"
+
+
+def probe_ready(ex: "Exercise", service: str) -> str:
+    """Check /health/ready inside a running service container (nginx for web, Python on port 8000 for APIs)."""
+    container_filter = f"label=com.docker.swarm.service.name={STACK}_{service}"
+    if service == WEB_SERVICE:
+        cmd = (
+            f"c=$(docker ps -q --filter {container_filter} | head -n1); "
+            'if [ -z "$c" ]; then echo no-container; '
+            'elif docker exec "$c" wget -q -O /dev/null http://127.0.0.1:8080/health/ready; then echo 200; '
+            "else echo failed; fi"
+        )
+    else:
+        cmd = (
+            f"c=$(docker ps -q --filter {container_filter} | head -n1); "
+            f'[ -n "$c" ] && docker exec "$c" python -c "{READY_PROBE}" || echo no-container'
+        )
+    return ex.sh(f"/health/ready {service}", cmd, check=False, keep=200)
 
 
 class Exercise:
@@ -145,12 +178,8 @@ def main(out: Path) -> None:
                                                           "bash", "openssl"])  # fmt: skip
         evidence["swarm_before"] = ex.sh("swarm state before", "docker info --format '{{.Swarm.LocalNodeState}}'")
 
-        for image, dockerfile in IMAGES.items():
-            ex.sh(
-                f"build {image}",
-                f"docker build -q -f /repo/{dockerfile} -t ghcr.io/{REPO}/{image}:{tag} /repo",
-                keep=300,
-            )
+        for image, (dockerfile, target) in IMAGES.items():
+            ex.sh(f"build {image}", build_image_command(image, dockerfile, target, REPO, tag), keep=300)
 
         evidence["setup_first_run"] = ex.sh(
             "setup-dev-host.sh (first run)", "cd /repo && bash scripts/infra/setup-dev-host.sh"
@@ -158,6 +187,11 @@ def main(out: Path) -> None:
         first = snapshot(ex, "after first setup")
 
         job_env = {"TAG": tag, "GITHUB_REPOSITORY": REPO, "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        evidence["pre_deploy_check"] = ex.sh(
+            "deploy-dev step: Check dev environment before deploy",
+            f"cd /repo && {ci_step('Check dev environment before deploy')}",
+            env=job_env,
+        )
         ex.sh("deploy-dev step: Deploy stack", f"cd /repo && {ci_step('Deploy stack')}", env=job_env)
         # First deploy (docs/deploy/dev-host-setup.md): wait until ticketing-db accepts connections, then run the
         # migration job. On later deploys the database is already running when deploy-dev migrates.
@@ -174,35 +208,28 @@ def main(out: Path) -> None:
             check=False,
         )
 
-        # Wait for replicas and readiness (10 minutes at most). Only the last poll is kept in the step log.
-        deadline = time.monotonic() + 600
+        # Wait for replicas, healthchecks, and /health/ready via deploy-dev's post-deploy check (up to 10 minutes).
         started = time.monotonic()
-        while True:
-            mark = len(ex.steps)
-            replicas = ex.sh(
-                "service replicas",
-                f"docker service ls --filter label=com.docker.stack.namespace={STACK}"
-                " --format '{{.Name}} {{.Replicas}}'",
-                keep=2000,
-            )
-            ready = {}
-            for service in HTTP_SERVICES:
-                ready[service] = ex.sh(
-                    f"/health/ready {service}",
-                    f"c=$(docker ps -q --filter label=com.docker.swarm.service.name={STACK}_{service} | head -n1); "
-                    f'[ -n "$c" ] && docker exec "$c" python -c "{READY_PROBE}" || echo no-container',
-                    check=False,
-                    keep=200,
-                )
-            converged = all(replicas_met(line) for line in replicas.splitlines()) and all(
-                value == "200" for value in ready.values()
-            )
-            if converged or time.monotonic() > deadline:
-                break
-            del ex.steps[mark:]
-            time.sleep(5)
-        evidence["converged"] = converged
+        evidence["post_deploy_check"] = ex.sh(
+            "deploy-dev step: Check dev environment after deploy",
+            f"cd /repo && {ci_step('Check dev environment after deploy')}",
+            env={**job_env, "POST_TIMEOUT_SECONDS": "600"},
+            check=False,
+        )
+        post_ok = ex.steps[-1]["exit_code"] == 0
         evidence["converge_wait_s"] = round(time.monotonic() - started, 1)
+        replicas = ex.sh(
+            "service replicas",
+            f"docker service ls --filter label=com.docker.stack.namespace={STACK} --format '{{{{.Name}}}} {{{{.Replicas}}}}'",
+            keep=2000,
+        )
+        ready = {service: probe_ready(ex, service) for service in (*HTTP_SERVICES, WEB_SERVICE)}
+        converged = (
+            post_ok
+            and all(replicas_met(line) for line in replicas.splitlines())
+            and all(value == "200" for value in ready.values())
+        )
+        evidence["converged"] = converged
         evidence["replicas"] = dict(line.split(" ", 1) for line in replicas.splitlines())
         evidence["health_ready"] = ready
 
@@ -211,7 +238,9 @@ def main(out: Path) -> None:
             count = ex.sh(
                 f"unapplied migrations {service}",
                 f"c=$(docker ps -q --filter label=com.docker.swarm.service.name={STACK}_{service} | head -n1); "
-                "docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true",
+                'if [ -n "$c" ]; then '
+                "docker exec \"$c\" python manage.py showmigrations --plan | grep -c '\\[ \\]' || true; "
+                "else echo no-container; fi",
                 check=False,
                 keep=200,
             )

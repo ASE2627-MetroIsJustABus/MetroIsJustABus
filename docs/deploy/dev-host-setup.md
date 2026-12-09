@@ -7,19 +7,19 @@ This page describes how the dev environment is rebuilt from this repository: wha
 first deploy, and the manual prerequisites that cannot be in git.
 
 The dev environment itself is defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml) and the `deploy-dev`
-job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). MET-147 (open PR, branch
-`MET-147-dev-environment`) extends both. It adds RabbitMQ, the workers, occupancy-service, web, migrations, internal
-networks and the checks in `scripts/deploy/check-dev-environment.sh`, documented in `docs/deploy/dev-environment.md`.
-The setup script below reads secret and network names from whichever `dev.yml` it is given, so it covers that
-version too.
+job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), and documented in
+[`docs/deploy/dev-environment.md`](dev-environment.md). Together they define the 15-service / 14-secret stack
+(databases, RabbitMQ, APIs, workers, `occupancy-service`, `web`, migrations, per-database internal networks, and the
+pre/post checks in [`scripts/deploy/check-dev-environment.sh`](../../scripts/deploy/check-dev-environment.sh)). The setup
+script below reads secret and network names directly from `dev.yml`.
 
 ## What is in git
 
 | Item | Where |
 |---|---|
 | Swarm stack: services, images, environment, secret names, volumes, healthchecks, restart and update policies | [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml) |
-| Image builds (one Dockerfile per component) and pushes to ghcr.io | `build-images` job in [`ci.yml`](../../.github/workflows/ci.yml); `apps/*/Dockerfile`, `simulators/payment-sim/Dockerfile` |
-| Deployment: pull images, ticketing migrations as a Swarm job, `docker stack deploy`, prune | `deploy-dev` job in `ci.yml` |
+| Image builds (one Dockerfile per component) and pushes to ghcr.io | `build-images` job in [`ci.yml`](../../.github/workflows/ci.yml); `apps/*/Dockerfile` (`web` target `runner`), `simulators/payment-sim/Dockerfile` |
+| Deployment: pull images, pre-deploy check, ticketing migrations as a Swarm job, `docker stack deploy`, post-deploy check, prune | `deploy-dev` job in `ci.yml` |
 | Host setup (Swarm, external networks, secrets, registry login) | [`scripts/infra/setup-dev-host.sh`](../../scripts/infra/setup-dev-host.sh) |
 | Clean-environment exercise | [`scripts/infra/dind_exercise.py`](../../scripts/infra/dind_exercise.py), evidence in [`dev-host-setup/`](dev-host-setup/) |
 | Local CI gates | [`scripts/ci-check.sh`](../../scripts/ci-check.sh) |
@@ -51,7 +51,7 @@ What it does, in order. A re-run changes nothing that exists and prints `Done: 0
 2. **Swarm:** runs `docker swarm init` (or `--advertise-addr ADDR`) only when the node is in no Swarm. It stops with
    an error on a worker node.
 3. **Networks:** creates every top-level network marked `external: true` in the stack file (overlay, attachable).
-   Main's `dev.yml` has none; the stack creates `metro_default` itself.
+   `dev.yml` has none; the stack creates `metro_default` and its four internal `*-data` networks itself.
 4. **Secrets:** creates every top-level external secret of the stack file that does not exist yet.
    - With `--secret-file NAME=PATH`, the value comes from that file: for example the JWT keys, or a value another
      system also needs.
@@ -88,18 +88,20 @@ hand, as the user that runs Docker:
 ```bash
 export REPO=<owner/repo, lowercase>   # e.g. ase2627-metroisjustabus/metroisjustabus
 export TAG=<commit sha on main whose images are in ghcr.io>
-for svc in core-backend notification-service ticketing-service payment-sim; do docker pull "ghcr.io/$REPO/$svc:$TAG"; done
+for svc in core-backend notification-service ticketing-service payment-sim occupancy-service web; do docker pull "ghcr.io/$REPO/$svc:$TAG"; done
+bash scripts/deploy/check-dev-environment.sh pre
 docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
 # wait until ticketing-db accepts connections, then run the "Run ticketing-service migrations" step of deploy-dev
 # (the same script; set TAG, GITHUB_REPOSITORY, GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT)
+bash scripts/deploy/check-dev-environment.sh post
 docker service ls --filter label=com.docker.stack.namespace=metro
 ```
 
 After that, every push to `main` deploys through `deploy-dev`.
 
-**Gap on main (fixed by MET-147):** neither `dev.yml` nor `deploy-dev` runs migrations for notification-service or
-payment-sim. The exercise below shows 20 and 15 unapplied migrations after a deploy, while their `/health/ready` still
-answers 200. Readiness checks the database connection, not the schema.
+**Migrations across the stack:** `core-backend`, `notification-service`, `occupancy-service` and `payment-sim` run
+`python manage.py migrate --noinput` at container start in `deploy/stack/dev.yml`, and `ticketing-service` runs
+migrations as a Swarm `replicated-job` in `deploy-dev` (before `docker stack deploy`). Workers never migrate.
 
 ## 5. Clean-environment exercise (criterion 2)
 
@@ -107,18 +109,27 @@ answers 200. Readiness checks the database connection, not the schema.
 privileged `docker:dind` container, with no VM and no Swarm on the machine that runs it:
 1. it mounts this checkout read-only;
 2. it installs bash and openssl;
-3. it builds the four images from the checkout, tagged as `dev.yml` expects;
-4. it runs `setup-dev-host.sh` (generated dummy secrets);
-5. it runs the deploy-dev steps "Deploy stack" and "Run ticketing-service migrations", taken from `ci.yml`
-   unchanged;
-6. it waits for replicas and `/health/ready`;
-7. it runs the setup script a second time.
+3. it builds the six images from the checkout (including `occupancy-service` and `web` with `--target runner`), tagged
+   as `dev.yml` expects;
+4. it runs `setup-dev-host.sh` (generated dummy secrets: 14 secrets total);
+5. it runs the `deploy-dev` steps "Check dev environment before deploy", "Deploy stack", "Run ticketing-service
+   migrations" (after `ticketing-db` accepts connections), and "Check dev environment after deploy", taken from
+   `ci.yml` unchanged;
+6. it records replicas (15 services), `/health/ready` (`core-backend`, `ticketing-service`, `notification-service`,
+   `occupancy-service`, `payment-sim`, and `web`), and unapplied migrations for all five Django DB services;
+7. it runs the setup script a second time and compares the Swarm node and every secret by id and creation time.
 
-```powershell
-uv run scripts/infra/dind_exercise.py --out docs/deploy/dev-host-setup/exercise.json
+```bash
+uv run scripts/infra/dind_exercise.py --out docs/deploy/dev-host-setup/exercise-head.json
 ```
 
-Results ([`exercise.json`](dev-host-setup/exercise.json), revision `b958ae1` plus this change, dind Docker 29.10.1,
+> **Pending re-run on HEAD (post-MET-147):** [`scripts/infra/dind_exercise.py`](../../scripts/infra/dind_exercise.py)
+> has been updated for the merged 15-service / 14-secret stack, but the exercise has not yet been re-run on a host
+> with Docker Engine. The recorded results below in [`exercise.json`](dev-host-setup/exercise.json) are from the
+> earlier pre-MET-147 run (`b958ae1`, 7 services / 10 secrets). Re-run the command above on a Docker host and update
+> the table below with the observed output.
+
+Pre-MET-147 baseline results ([`exercise.json`](dev-host-setup/exercise.json), revision `b958ae1`, dind Docker 29.10.1,
 2026-12-08):
 
 | Check | Result |
@@ -158,7 +169,7 @@ Limits of the exercise:
 | Self-hosted runner registration (labels `self-hosted, dev`) | Uses a short-lived GitHub registration token | MET-143 owner |
 | GitHub environment `dev`, its required reviewers, branch protection | Repository settings in GitHub, not files | Repository admins |
 | Real secret values | Secrets are never committed (NFR-054). The script generates them on the host, or a human passes files | Person with VM access |
-| Values shared with other systems (for example JWT keys reused elsewhere, a validator token with MET-147) | Must also be stored in the team's password manager; Swarm secrets cannot be read back | Person with VM access |
+| Values shared with other systems (for example JWT keys reused elsewhere or `validator_token`) | Must also be stored in the team's password manager; Swarm secrets cannot be read back | Person with VM access |
 | ghcr.io token for pulling by hand (`GHCR_USER`, `GHCR_TOKEN`) | Personal access token | Whoever pulls by hand |
 | The first `docker stack deploy` and migration job | `deploy-dev` requires an existing stack (section 4) | Person with VM access, once |
 | DNS for the public host name and TLS | Outside the repository; `ALLOWED_HOSTS` in `dev.yml` already lists `10.17.0.81` and `metro.dei.uc.pt` | VM / DNS owner |
