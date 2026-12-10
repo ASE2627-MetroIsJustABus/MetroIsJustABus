@@ -670,7 +670,7 @@ jobs:
       - name: Create task-only message test configuration
         run: |
           printf '%s' 'ci-only-password' > "$RUNNER_TEMP/met93-password"
-      - name: Verify message ordering on PostgreSQL and RabbitMQ (NFR-014)
+      - name: Verify message ordering and dead-letter recovery on PostgreSQL and RabbitMQ (NFR-014, NFR-016)
         working-directory: apps/notification-service
         env:
           DJANGO_SETTINGS_MODULE: config.settings
@@ -684,7 +684,7 @@ jobs:
           RABBITMQ_PORT: '5672'
           RABBITMQ_USER: notification_ci
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
-        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py
+        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py notifications/tests/test_dead_letter_recovery.py
 
   test-occupancy:
     name: Tests (occupancy-service)
