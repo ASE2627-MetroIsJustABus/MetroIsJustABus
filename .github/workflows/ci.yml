@@ -282,6 +282,9 @@ jobs:
       # tests every component, builds every deployed image and blocks deployment on any failure.
       - name: Run pytest
         run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+      # NFR-025 / NFR-085: the no-Docker failure and recovery scenarios; the report is printed to the log.
+      - name: Failure and recovery scenarios (fast tier)
+        run: OUT_DIR="$RUNNER_TEMP/nfr025-fast" bash scripts/test/run-failure-recovery.sh --fast
 
   secret-scan:
     name: Secret scan (gitleaks)
