@@ -568,7 +568,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       rabbitmq:
-        image: rabbitmq:4
+        image: rabbitmq:4.3-management
         env:
           RABBITMQ_DEFAULT_USER: metro_ci
           RABBITMQ_DEFAULT_PASS: ci-only-password
@@ -684,7 +684,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       rabbitmq:
-        image: rabbitmq:4
+        image: rabbitmq:4.3-management
         env:
           RABBITMQ_DEFAULT_USER: metro_ci
           RABBITMQ_DEFAULT_PASS: ci-only-password
@@ -754,7 +754,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       rabbitmq:
-        image: rabbitmq:4
+        image: rabbitmq:4.3-management
         env:
           RABBITMQ_DEFAULT_USER: notification_ci
           RABBITMQ_DEFAULT_PASS: ci-only-password
@@ -845,7 +845,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       rabbitmq:
-        image: rabbitmq:4
+        image: rabbitmq:4.3-management
         ports:
           - 5672:5672
         options: >-

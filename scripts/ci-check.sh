@@ -13,8 +13,9 @@
 # given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
 # so nothing leaks between components. ticketing-service runs on a throw-away postgres:17 container and
-# occupancy-service runs on throw-away postgres:17 and rabbitmq:4 containers, like CI. Secrets are dummy values,
-# generated per run in a temp folder and deleted at the end. Keep commands in sync with ci.yml.
+# occupancy-service runs on throw-away postgres:17 and rabbitmq:4.3-management containers (the dev images, NFR-081),
+# like CI. Secrets are dummy values, generated per run in a temp folder and deleted at the end. Keep commands in sync
+# with ci.yml.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -270,12 +271,12 @@ start_postgres() {
 }
 # start_rabbitmq [user]: with a user, that non-guest user is created with the throw-away password (NFR-081 gates).
 start_rabbitmq() {
-  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; the tests need RabbitMQ 4 like CI." >&2; return 1; }
+  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; the tests need RabbitMQ like CI." >&2; return 1; }
   RMQ_CONTAINER="ci-check-rmq-$$"
   docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
   local -a user_env=()
   [ -n "${1:-}" ] && user_env=(-e "RABBITMQ_DEFAULT_USER=$1" -e RABBITMQ_DEFAULT_PASS=ci-only-password)
-  docker run -d --rm --name "$RMQ_CONTAINER" "${user_env[@]}" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
+  docker run -d --rm --name "$RMQ_CONTAINER" "${user_env[@]}" -p 127.0.0.1::5672 rabbitmq:4.3-management >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
     docker exec --user rabbitmq "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
@@ -333,7 +334,7 @@ integration_gate() {
     clean_env uv run --no-project --python 3.13 python scripts/ci/junit_gate.py "$report"
 }
 if changed "^apps/core-backend/|$SHARED"; then
-  echo; echo "=== integration: core-backend (starting postgres:17 + rabbitmq:4)"
+  echo; echo "=== integration: core-backend (starting postgres:17 + rabbitmq:4.3-management)"
   if start_postgres core core && start_rabbitmq metro_ci && ensure_jwt_keys; then
     gate "integration: core-backend (NFR-081, no skips)" integration_gate core-backend apps/core-backend \
       DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key" ALLOWED_HOSTS='["localhost","testserver"]' \
@@ -349,7 +350,7 @@ if changed "^apps/core-backend/|$SHARED"; then
   PG_CONTAINER=""; RMQ_CONTAINER=""
 fi
 if changed "^apps/notification-service/|$SHARED"; then
-  echo; echo "=== integration: notification-service (starting postgres:17 + rabbitmq:4)"
+  echo; echo "=== integration: notification-service (starting postgres:17 + rabbitmq:4.3-management)"
   if start_postgres notifications notifications && start_rabbitmq notification_ci && ensure_jwt_keys; then
     gate "integration: notification-service (NFR-081, no skips)" integration_gate notification-service \
       apps/notification-service DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key" \
@@ -366,7 +367,7 @@ if changed "^apps/notification-service/|$SHARED"; then
   PG_CONTAINER=""; RMQ_CONTAINER=""
 fi
 if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
-  echo; echo "=== tests: ticketing-service (starting postgres:17 + rabbitmq:4)"
+  echo; echo "=== tests: ticketing-service (starting postgres:17 + rabbitmq:4.3-management)"
   if start_postgres ticketing ticketing && start_rabbitmq metro_ci && ensure_jwt_keys; then
     TICKETING_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
       ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"
@@ -393,7 +394,7 @@ if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
   PG_CONTAINER=""; RMQ_CONTAINER=""
 fi
 if changed "^apps/occupancy-service/|^contracts/|$SHARED"; then
-  echo; echo "=== tests: occupancy-service (starting postgres:17 + rabbitmq:4)"
+  echo; echo "=== tests: occupancy-service (starting postgres:17 + rabbitmq:4.3-management)"
   if start_postgres occupancy occupancy && start_rabbitmq && ensure_jwt_keys; then
     OCCUPANCY_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
       ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"

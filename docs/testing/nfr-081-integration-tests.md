@@ -5,9 +5,10 @@ broker)."
 
 MET-130, 2026-12-10, base `1f69ecc`.
 
-**Versions:** the same as [deploy/stack/dev.yml](../../deploy/stack/dev.yml): **`postgres:17`** and **`rabbitmq:4`**
-(dev runs `rabbitmq:4.3-management`, which is RabbitMQ 4.3). Every container is throw-away and every secret is a dummy
-value.
+**Versions:** the same images as [deploy/stack/dev.yml](../../deploy/stack/dev.yml): **`postgres:17`** and
+**`rabbitmq:4.3-management`** (RabbitMQ 4.3), in PR CI, in `scripts/ci-check.sh` and in the post-merge
+`integration-dev` runner. `tests/pipeline/test_nfr081_dependency_versions.py` fails if any of them drifts from dev.
+Every container is throw-away and every secret is a dummy value.
 
 ## Inventory: real dependencies and where their tests run
 
@@ -32,13 +33,15 @@ value.
 
 | Component | Unit tests (unchanged, with their coverage gates) | Integration step in PR CI (`test-<component>` job) | Backend | Skips |
 |---|---|---|---|---|
-| core-backend | 268 passed on SQLite | **new:** `-m integration` with `config.settings`, **5 passed** | PostgreSQL 17 + RabbitMQ 4 | **a skip fails the step** (`scripts/ci/junit_gate.py`) |
-| ticketing-service | 351 passed, 1 skipped (the payment-sim test, before payment-sim starts) on PostgreSQL 17, **now with RabbitMQ 4**, so the relay test runs | **new:** `-m integration` after starting payment-sim, **182 passed** | PostgreSQL 17 + RabbitMQ 4 + payment-sim (HTTP) | a skip fails the step |
-| notification-service | 185 passed on SQLite | existing 3-file step kept; **new:** every integration test, **5 passed**, including the cross-service relay test | PostgreSQL 17 + RabbitMQ 4 (+ a ticketing producer process on the same PostgreSQL) | a skip fails the step |
-| occupancy-service | 76 passed (unit and integration together, as before) | unchanged | PostgreSQL 17 + RabbitMQ 4 | — |
+| core-backend | 274 passed on SQLite | **new:** `-m integration` with `config.settings`, **5 passed** | PostgreSQL 17 + RabbitMQ 4.3 | **a skip fails the step** (`scripts/ci/junit_gate.py`) |
+| ticketing-service | 357 passed, 1 skipped (the payment-sim test, before payment-sim starts) on PostgreSQL 17, **now with RabbitMQ 4.3**, so the relay test runs | **new:** `-m integration` after starting payment-sim, **182 passed** | PostgreSQL 17 + RabbitMQ 4.3 + payment-sim (HTTP) | a skip fails the step |
+| notification-service | 191 passed on SQLite | existing 3-file step kept; **new:** every integration test, **5 passed**, including the cross-service relay test | PostgreSQL 17 + RabbitMQ 4.3 (+ a ticketing producer process on the same PostgreSQL) | a skip fails the step |
+| occupancy-service | 81 passed (unit and integration together, as before) | unchanged | PostgreSQL 17 + RabbitMQ 4.3 | — |
 
-The counts are from `bash scripts/ci-check.sh --all` on 2026-12-10 (Windows, Docker 29.9.3). `integration-dev` (dev
-VM, post-merge) is unchanged.
+The counts are from `bash scripts/ci-check.sh` on 2026-12-10 (Linux, Docker), after merging `origin/main` (`fcdb84a`)
+and with `rabbitmq:4.3-management` (RabbitMQ 4.3.8) as the broker: every gate passed and the four JUnit gates reported
+0 skipped (gitleaks was not installed locally; CI runs it). The first run, on `rabbitmq:4` (Windows, Docker 29.9.3,
+base `1f69ecc`), gave the same integration counts.
 
 ## New tests (`@pytest.mark.integration`, `@pytest.mark.req("NFR-081")`)
 
@@ -67,9 +70,9 @@ Their gap was CI, which is now closed.
 
 | Where | What |
 |---|---|
-| **PR and push CI** (`.github/workflows/ci.yml`) | `test-core` gains `postgres:17` and `rabbitmq:4` service containers (health-checked; the broker as `gosu rabbitmq`). `test-ticketing` gains `rabbitmq:4` and starts payment-sim from source (gunicorn, as its image). `test-notification` already had both. Each runs `pytest -m integration --junitxml …` and `scripts/ci/junit_gate.py`. The unit steps and `--cov-fail-under=80` are unchanged. `build-images` already needs all `test-*` jobs, so nothing was added there. |
-| **Locally** (`bash scripts/ci-check.sh`) | Mirrors CI. Gates `integration: core-backend`, `integration: notification-service` and `integration: ticketing-service` start throw-away `postgres:17` and `rabbitmq:4` containers (readiness probed with `docker exec --user rabbitmq`) and payment-sim from source (Django's dev server, because gunicorn does not run on Windows). They remove everything afterwards. |
-| **Post-merge** (`integration-dev`, dev VM) | Unchanged: `scripts/ci/run-dev-integration.sh` for ticketing, notification and occupancy, with the payment-sim image of the commit |
+| **PR and push CI** (`.github/workflows/ci.yml`) | `test-core` gains `postgres:17` and `rabbitmq:4.3-management` service containers (health-checked; the broker as `gosu rabbitmq`). `test-ticketing` gains `rabbitmq:4.3-management` and starts payment-sim from source (gunicorn, as its image). `test-notification` already had both. Every `rabbitmq` service container (also `test-occupancy`) uses the dev image `rabbitmq:4.3-management`, no longer `rabbitmq:4`. Each runs `pytest -m integration --junitxml …` and `scripts/ci/junit_gate.py`. The unit steps and `--cov-fail-under=80` are unchanged. `build-images` already needs all `test-*` jobs, so nothing was added there. |
+| **Locally** (`bash scripts/ci-check.sh`) | Mirrors CI. Gates `integration: core-backend`, `integration: notification-service` and `integration: ticketing-service` start throw-away `postgres:17` and `rabbitmq:4.3-management` containers (readiness probed with `docker exec --user rabbitmq`) and payment-sim from source (Django's dev server, because gunicorn does not run on Windows). They remove everything afterwards. |
+| **Post-merge** (`integration-dev`, dev VM) | `scripts/ci/run-dev-integration.sh` for ticketing, notification and occupancy, with the payment-sim image of the commit; its `RABBITMQ_IMAGE` default is now the dev image `rabbitmq:4.3-management` (was `rabbitmq:4`) |
 
 ## Isolation from production
 
@@ -91,8 +94,8 @@ Their gap was CI, which is now closed.
   - Moving the whole core suite to PostgreSQL is a larger change, not done here.
 - **payment-sim from source:** the PR CI runs it from source with gunicorn, not the published image; the image is used
   post-merge on the dev VM.
-- **RabbitMQ variant:** CI and local runs use `rabbitmq:4` (latest 4.x); dev runs `rabbitmq:4.3-management`. Same major
-  version, minor not pinned.
+- **Tag, not digest:** CI uses the same tag as dev (`rabbitmq:4.3-management`, `postgres:17`), not a digest, because
+  dev.yml pins tags. A patch release under the tag can still differ between a CI run and the image dev pulled.
 - **One overlap kept:** the notification job keeps its existing 3-file step (message-ordering evidence), which the new
   step also covers. It is about 5 s of duplicate time, kept so existing step names do not change.
 - **Not measured:** how much time the new steps add in GitHub CI; they took 7–19 s each locally.
