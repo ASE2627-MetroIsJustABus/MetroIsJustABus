@@ -15,6 +15,17 @@ class NetworkPeriodQuerySerializer(serializers.Serializer):  # type: ignore[type
     periodTo = serializers.DateTimeField(required=False)
 
 
+class NetworkListQuerySerializer(NetworkPeriodQuerySerializer):
+    """Line and stop lists: the period filters plus a name/identifier search (FR-008)."""
+
+    q = serializers.CharField(
+        required=False,
+        min_length=2,
+        max_length=100,
+        help_text="Search: name contains, or code starts with, this text (case-insensitive). 2-100 characters.",
+    )
+
+
 class NetworkDisruptionSummarySerializer(serializers.Serializer):  # type: ignore[type-arg]
     id = serializers.UUIDField()
     type = serializers.ChoiceField(choices=Disruption.DisruptionType.choices)

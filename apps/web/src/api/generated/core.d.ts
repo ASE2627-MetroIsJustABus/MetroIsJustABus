@@ -66,7 +66,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all active lines (FR-001, FR-010) */
+        /** List all active lines, optionally searched (FR-001, FR-008, FR-010) */
         get: operations["lines_list"];
         put?: never;
         post?: never;
@@ -103,7 +103,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all active stops (FR-001, FR-010) */
+        /** List all active stops, optionally searched (FR-001, FR-008, FR-010) */
         get: operations["stops_list"];
         put?: never;
         post?: never;
@@ -580,6 +580,8 @@ export interface operations {
                 limit?: number;
                 periodFrom?: string;
                 periodTo?: string;
+                /** @description Search: name contains, or code starts with, this text (case-insensitive). 2-100 characters. */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -656,6 +658,8 @@ export interface operations {
                 limit?: number;
                 periodFrom?: string;
                 periodTo?: string;
+                /** @description Search: name contains, or code starts with, this text (case-insensitive). 2-100 characters. */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -772,6 +776,13 @@ export interface operations {
                 /** @description Number of results to return per page. */
                 limit?: number;
                 lineId?: string;
+                /**
+                 * @description any (default, FR-091): affecting any given line/stop/trip; all (FR-014): affecting every one given.
+                 *
+                 *     * `any` - any
+                 *     * `all` - all
+                 */
+                match?: "any" | "all";
                 periodFrom?: string;
                 periodTo?: string;
                 /**

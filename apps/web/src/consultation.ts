@@ -42,27 +42,95 @@ export function departureState(item: { operationalStatus: OperationalStatus; del
   };
 }
 
+// FR-014: disruption filters. Dates are calendar days in the operating time zone (YYYY-MM-DD).
+export type DisruptionFilters = { status?: "ACTIVE" | "PLANNED"; line?: string; stop?: string; from?: string; to?: string };
+
 // Views have a hash address so a visitor can share or reload any screen (no account, no server routing).
 export type View =
   | { name: "lines" }
   | { name: "line"; id: string }
   | { name: "stops" }
   | { name: "stop"; id: string }
-  | { name: "disruptions" }
+  | { name: "disruptions"; filters?: DisruptionFilters }
   | { name: "account" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const FILTER_KEYS = ["status", "line", "stop", "from", "to"] as const;
 
 export function viewHash(view: View): string {
   if (view.name === "line") return `#/lines/${view.id}`;
   if (view.name === "stop") return `#/stops/${view.id}`;
+  if (view.name === "disruptions" && view.filters) {
+    const query = new URLSearchParams();
+    for (const key of FILTER_KEYS) { const value = view.filters[key]; if (value) query.set(key, value); }
+    const text = query.toString();
+    return text ? `#/disruptions?${text}` : "#/disruptions";
+  }
   return `#/${view.name}`;
 }
 
+function parseFilters(text: string): DisruptionFilters | undefined {
+  const query = new URLSearchParams(text);
+  const filters: DisruptionFilters = {};
+  const status = query.get("status");
+  if (status === "ACTIVE" || status === "PLANNED") filters.status = status;
+  for (const key of ["line", "stop"] as const) { const value = query.get(key); if (value && UUID.test(value)) filters[key] = value; }
+  for (const key of ["from", "to"] as const) { const value = query.get(key); if (value && DAY.test(value)) filters[key] = value; }
+  return Object.keys(filters).length ? filters : undefined;
+}
+
 export function parseView(hash: string): View {
-  const [section, id] = hash.replace(/^#\/?/, "").split("/");
+  const [path = "", text = ""] = hash.replace(/^#\/?/, "").split("?", 2);
+  const [section, id] = path.split("/");
   if (section === "lines" && id && UUID.test(id)) return { name: "line", id };
   if (section === "stops" && id && UUID.test(id)) return { name: "stop", id };
-  if (!id && (section === "stops" || section === "disruptions" || section === "account")) return { name: section };
+  if (!id && section === "disruptions") {
+    const filters = parseFilters(text);
+    return filters ? { name: "disruptions", filters } : { name: "disruptions" };
+  }
+  if (!id && (section === "stops" || section === "account")) return { name: section };
   return { name: "lines" };
+}
+
+// The UTC instant at which a calendar day starts in the operating time zone (NFR-033).
+export function zonedDayStart(day: string): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const guess = Date.UTC(y, m - 1, d);
+  const offset = (at: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: OPERATING_ZONE, hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(at)).map(({ type, value }) => [type, value]));
+    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second)) - at;
+  };
+  const first = guess - offset(guess);
+  return new Date(guess - offset(first)).toISOString();
+}
+
+function nextDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+// FR-014: one query. match=all makes line, stop and period narrow each other; the period covers whole local days.
+export function disruptionQuery(filters: DisruptionFilters) {
+  const query: { status: "ACTIVE" | "PLANNED"; match: "all"; limit: number; lineId?: string; stopId?: string; periodFrom?: string; periodTo?: string } =
+    { status: filters.status ?? "ACTIVE", match: "all", limit: 200 };
+  if (filters.line) query.lineId = filters.line;
+  if (filters.stop) query.stopId = filters.stop;
+  // Sorted, so a range typed the wrong way round is still sent in order.
+  const days = [filters.from, filters.to].filter((d): d is string => !!d).sort();
+  if (filters.from) query.periodFrom = zonedDayStart(days[0]!);
+  if (filters.to) query.periodTo = zonedDayStart(nextDay(days[days.length - 1]!));
+  return query;
+}
+
+// FR-008: lines and stops found by one search, labelled by type and linked to their screens.
+export type SearchResult = { type: "line" | "stop"; id: string; code: string; name: string; href: string };
+
+export function searchResults(lines: { id: string; code: string; name: string }[], stops: { id: string; code: string; name: string }[]): SearchResult[] {
+  return [
+    ...lines.map(({ id, code, name }) => ({ type: "line" as const, id, code, name, href: viewHash({ name: "line", id }) })),
+    ...stops.map(({ id, code, name }) => ({ type: "stop" as const, id, code, name, href: viewHash({ name: "stop", id }) })),
+  ];
 }

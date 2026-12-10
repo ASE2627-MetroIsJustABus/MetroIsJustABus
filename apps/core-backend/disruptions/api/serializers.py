@@ -58,6 +58,12 @@ class DisruptionQuerySerializer(serializers.Serializer):  # type: ignore[type-ar
     at = serializers.DateTimeField(required=False)
     periodFrom = serializers.DateTimeField(required=False)
     periodTo = serializers.DateTimeField(required=False)
+    match = serializers.ChoiceField(
+        choices=["any", "all"],
+        required=False,
+        default="any",
+        help_text="any (default, FR-091): affecting any given line/stop/trip; all (FR-014): affecting every one given.",
+    )
 
 
 class DisruptionAffectedLineSerializer(serializers.Serializer):  # type: ignore[type-arg]  # DRF serializer untyped

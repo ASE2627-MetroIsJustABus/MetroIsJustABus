@@ -8,7 +8,7 @@ import { messageKey } from "./api/errors";
 import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
 import { parseView, viewHash, type View } from "./consultation";
-import { DisruptionsView, LineView, LinesView, StopView, StopsView } from "./ConsultationViews";
+import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView } from "./ConsultationViews";
 import "./style.css";
 
 void i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: { en: { translation: en } } });
@@ -118,7 +118,11 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
 function useView(): View {
   const [view, setView] = useState<View>(() => parseView(window.location.hash));
   useEffect(() => {
-    const onChange = () => { setView(parseView(window.location.hash)); window.scrollTo(0, 0); };
+    const onChange = () => {
+      const next = parseView(window.location.hash);
+      // Changing a filter keeps the reader where they are; moving to another screen starts at the top.
+      setView((current) => { if (current.name !== next.name || ("id" in next && "id" in current && next.id !== current.id)) window.scrollTo(0, 0); return next; });
+    };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
@@ -149,11 +153,11 @@ function App() {
     <nav aria-label={t("navLabel")}><ul className="nav">{NAV.map(([key, target, names]) => <li key={key}>
       <a href={viewHash(target)} aria-current={names.includes(view.name) ? "page" : undefined}>{t(key)}</a></li>)}</ul></nav>
   </header>
-    {view.name === "lines" && <><p className="muted">{t("publicNote")}</p><LinesView /></>}
+    {view.name === "lines" && <><p className="muted">{t("publicNote")}</p><SearchBox /><LinesView /></>}
     {view.name === "line" && <LineView key={view.id} id={view.id} />}
     {view.name === "stops" && <StopsView />}
     {view.name === "stop" && <StopView key={view.id} id={view.id} />}
-    {view.name === "disruptions" && <DisruptionsView />}
+    {view.name === "disruptions" && <DisruptionsView filters={view.filters ?? {}} />}
     {view.name === "account" && (session
       ? <Passenger key={session.user.id} session={session} signOut={signOut} />
       : <><p className="muted">{t("signInForAccount")}</p><Auth signedIn={setSession} /></>)}

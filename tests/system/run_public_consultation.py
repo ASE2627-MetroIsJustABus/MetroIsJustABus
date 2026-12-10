@@ -2,7 +2,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["cryptography>=42", "jsonschema[format]>=4.23,<5", "pillow>=11"]
 # ///
-"""FR-024 / MET-23: public consultation in the passenger web app, as a visitor, on the MET-83 stack.
+"""FR-024 / MET-23 (and FR-008 / FR-014, MET-12 / MET-18): public consultation in the passenger web app, as a visitor, on the MET-83 stack.
 
 Reuses run_distributed_architecture.demonstrate() unchanged (images built from a snapshot of the working tree, the
 disposable stack, the NFR-001 browser purchase). On the healthy stack (`on_stack`, before teardown):
@@ -90,10 +90,22 @@ call("post", "/staff/disruptions", {"type": "CANCELLATION", "title": "FR24 trip 
 call("post", "/staff/disruptions", {"type": "DIVERSION", "title": "FR24 planned diversion", "description": "Hospital stop moved.",
      "effectiveFrom": (start + timedelta(days=3)).isoformat(), "effectiveTo": (start + timedelta(days=4)).isoformat(),
      "scope": {"stopIds": [stops[2]["id"]]}})
+# MET-12/MET-18: a second line and stop, a stop-only and a line+stop disruption, and one that already ended.
+harbour = call("post", "/staff/stops", {"code": "FR25-HAR", "name": "Harbour Quay"})
+line2 = call("post", "/staff/lines", {"code": "FR25", "name": "Harbour Shuttle"})
+call("put", f"/staff/lines/{line2['id']}/patterns", {"directionLabel": "Inbound", "stopIds": [harbour["id"], stops[1]["id"]]})
+call("post", "/staff/disruptions", {"type": "OTHER", "title": "Central Station lift out of service",
+     "effectiveTo": until, "scope": {"stopIds": [stops[1]["id"]]}})
+call("post", "/staff/disruptions", {"type": "OTHER", "title": "FR24 Central platform change",
+     "effectiveTo": until, "scope": {"lineIds": [line["id"]], "stopIds": [stops[1]["id"]]}})
+call("post", "/staff/disruptions", {"type": "DELAY", "title": "FR24 ended works", "delayMinutes": 3,
+     "effectiveFrom": (now - timedelta(days=3)).isoformat(), "effectiveTo": (now - timedelta(days=2)).isoformat(),
+     "scope": {"lineIds": [line["id"]]}})
 last = start + timedelta(minutes=20 * 5 + 20)
 print("FR024_JSON=" + json.dumps({"date": str(day), "from": f"{start - timedelta(minutes=5):%H:%M}",
       "to": f"{min(last, start.replace(hour=23, minute=59)):%H:%M}", "line": line["id"], "stops": [s["id"] for s in stops],
-      "trips": [t["id"] for t in trips]}))
+      "trips": [t["id"] for t in trips],
+      "planned_day": str((start + timedelta(days=3)).date())}))
 """
 
 
@@ -119,6 +131,7 @@ def main() -> int:
                 "-e", f"CONSULT_DATE={seeded['date']}",
                 "-e", f"CONSULT_FROM={seeded['from']}",
                 "-e", f"CONSULT_TO={seeded['to']}",
+                "-e", f"CONSULT_PLANNED_DAY={seeded['planned_day']}",
                 "-e", "PLAYWRIGHT_JSON_OUTPUT_NAME=/fr024/results.json",
                 *BROWSER,
                 check=False,

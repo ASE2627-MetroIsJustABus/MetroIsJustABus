@@ -137,9 +137,14 @@ def list_disruptions(
     at: datetime | None = None,
     period_from: datetime | None = None,
     period_to: datetime | None = None,
+    match_all: bool = False,
     clock: Clock = default_clock,
 ) -> QuerySet[Disruption]:
-    """List disruptions newest first using union-of-entities and effective lifecycle status (FR-091, FR-094)."""
+    """List disruptions newest first using union-of-entities and effective lifecycle status (FR-091, FR-094).
+
+    match_all (FR-014): every given line/stop/trip must be in the scope instead of any of them. Unscoped
+    (network-wide) disruptions match either way.
+    """
     aware_at, aware_from, aware_to = _validate_time_filter(
         at=at,
         period_from=period_from,
@@ -177,6 +182,15 @@ def list_disruptions(
             queryset = queryset.filter(effective_from__lt=aware_to)
         if aware_from is not None:
             queryset = queryset.filter(Q(effective_to__isnull=True) | Q(effective_to__gt=aware_from))
+
+    if match_all:
+        unscoped = ~Exists(DisruptionScope.objects.filter(disruption_id=OuterRef("pk")))
+        for entity in (Q(line_id=line_id) if line_id else None, Q(stop_id=stop_id) if stop_id else None,
+                       Q(trip_id=trip_id) if trip_id else None):  # fmt: skip
+            if entity is not None:
+                in_scope = Exists(DisruptionScope.objects.filter(disruption_id=OuterRef("pk")).filter(entity))
+                queryset = queryset.filter(in_scope | unscoped)
+        return queryset.order_by("-created_at", "-id")
 
     scope_match_q = Q()
     if line_id is not None:
