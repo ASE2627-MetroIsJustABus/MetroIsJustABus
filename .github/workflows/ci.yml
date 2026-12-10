@@ -547,6 +547,12 @@ jobs:
     name: Tests (ticketing-service)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # NFR-081: the broker for the outbox relay test (it skipped every run without one). Same version as dev.yml.
+    env:
+      RABBITMQ_HOST: 127.0.0.1
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: metro_ci
+      RABBITMQ_PASSWORD_FILE: ${{ github.workspace }}/../ci-secrets/rabbitmq_password
     services:
       postgres:
         image: postgres:17
@@ -561,6 +567,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: metro_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports:
+          - 127.0.0.1:5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -575,6 +593,8 @@ jobs:
           echo "ci-only-not-a-secret-key" > "$d/secret_key"
           echo "ci-only-password" > "$d/db_password"
           echo "ci-only-service-token" > "$d/payment_sim_token"
+          mkdir -p "$(dirname "$RABBITMQ_PASSWORD_FILE")"
+          echo "ci-only-password" > "$RABBITMQ_PASSWORD_FILE"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
           openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
       - name: Check for model changes without a migration (NFR-088)
@@ -610,11 +630,71 @@ jobs:
         # The test schema is built from the models (--no-migrations); the step above fails if they differ
         # from the committed migrations. The tests still use PostgreSQL.
         run: uv run --locked --group contracts --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
+      # NFR-081: ticketing's third real dependency, payment-sim over HTTP (PAYMENT_SIM_URL), from source with gunicorn
+      # as in its image, a throw-away SQLite file and the dummy service token. Left running for the next step.
+      - name: Start payment-sim (real HTTP dependency for the reconciler test)
+        working-directory: simulators/payment-sim
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          SERVICE_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          SIM_DB_PATH: ${{ runner.temp }}/payment_sim.sqlite3
+          ALLOWED_HOSTS: '["localhost","127.0.0.1"]'
+        run: |
+          uv run --locked python manage.py migrate --noinput
+          nohup uv run --locked gunicorn config.wsgi:application --bind 127.0.0.1:8001 --workers 2 \
+            > "$RUNNER_TEMP/payment-sim.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8001/health/ready && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/payment-sim.log"; exit 1
+      - name: Integration tests on PostgreSQL 17 and RabbitMQ 4 (NFR-081; a skip fails)
+        working-directory: apps/ticketing-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          PAYMENT_SIM_URL: http://localhost:8001
+          PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+        run: |
+          uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m integration -rs --junitxml "$RUNNER_TEMP/ticketing-integration.xml"
+          python3 ../../scripts/ci/junit_gate.py "$RUNNER_TEMP/ticketing-integration.xml"
 
   test-core:
     name: Tests (core-backend)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # NFR-081: the same PostgreSQL and RabbitMQ versions as deploy/stack/dev.yml, throw-away, for the integration step.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: core
+          POSTGRES_USER: core
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U core"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        env:
+          RABBITMQ_DEFAULT_USER: metro_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports:
+          - 127.0.0.1:5672:5672
+        options: >-
+          --health-cmd "gosu rabbitmq rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -625,6 +705,35 @@ jobs:
       - name: Run pytest
         working-directory: apps/core-backend
         run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
+      - name: Create throw-away test secrets
+        run: |
+          d="$RUNNER_TEMP/secrets"
+          mkdir -p "$d"
+          echo "ci-only-not-a-secret-key" > "$d/secret_key"
+          echo "ci-only-password" > "$d/db_password"
+          echo "ci-only-password" > "$d/rabbitmq_password"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
+          openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
+      - name: Integration tests on PostgreSQL 17 and RabbitMQ 4 (NFR-081; a skip fails)
+        working-directory: apps/core-backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: core
+          POSTGRES_USER: core
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/secrets/db_password
+          JWT_PRIVATE_KEY_FILE: ${{ runner.temp }}/secrets/jwt_private.pem
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: "5672"
+          RABBITMQ_USER: metro_ci
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
+        run: |
+          uv run --group dev pytest -m integration -rs --junitxml "$RUNNER_TEMP/core-integration.xml"
+          python3 ../../scripts/ci/junit_gate.py "$RUNNER_TEMP/core-integration.xml"
 
   test-notification:
     name: Tests (notification-service)
@@ -685,6 +794,37 @@ jobs:
           RABBITMQ_USER: notification_ci
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
         run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py notifications/tests/test_dead_letter_recovery.py
+      - name: Create throw-away settings for the ticketing producer process
+        run: |
+          d="$RUNNER_TEMP/secrets"
+          mkdir -p "$d"
+          echo "ci-only-not-a-secret-key" > "$d/secret_key"
+          echo "ci-only-service-token" > "$d/payment_sim_token"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
+          openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
+      # NFR-081: every integration-marked test, including the real ticketing relay -> RabbitMQ -> consumer test that
+      # otherwise runs only post-merge on the dev VM. A skip fails the step.
+      - name: All integration tests on PostgreSQL 17 and RabbitMQ 4 (NFR-081; a skip fails)
+        working-directory: apps/notification-service
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY_FILE: ${{ runner.temp }}/secrets/secret_key
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: '5432'
+          POSTGRES_DB: notifications
+          POSTGRES_USER: notifications
+          POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+          ALLOWED_HOSTS: '["localhost","testserver"]'
+          JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
+          PAYMENT_SIM_URL: http://localhost:8001
+          PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USER: notification_ci
+          RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
+        run: |
+          uv run --group dev pytest --no-migrations -m integration -rs --junitxml "$RUNNER_TEMP/notification-integration.xml"
+          python3 ../../scripts/ci/junit_gate.py "$RUNNER_TEMP/notification-integration.xml"
 
   test-occupancy:
     name: Tests (occupancy-service)
