@@ -147,6 +147,20 @@ class NetworkChangedV1(_CoreEventPayload):
     related_entities: list[tuple[str, str]] = Field(default_factory=list)
 
 
+class PassengerAccountDeletedV1(_CoreEventPayload):
+    """A passenger deleted their own account (FR-023, NFR-056, A-09).
+
+    Carries only the pseudonymous passenger id and the deletion time: no name, email or phone. Consumers end what they
+    hold for that passenger and stop delivering to it; retained history keeps the id as its reference.
+    """
+
+    TYPE: ClassVar[str] = "PassengerAccountDeleted"
+    ROUTING_KEY: ClassVar[str] = "core.account.deleted"
+
+    passenger_id: UUID
+    deleted_at: datetime
+
+
 def build_core_event_envelope(
     payload: _CoreEventPayload,
     *,

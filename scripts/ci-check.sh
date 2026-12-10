@@ -105,6 +105,7 @@ contracts() {
   uv sync -q --locked --project simulators/payment-sim &&
   uv run -q --locked --project packages/metro_common python contracts/generate_events.py --check &&
   uv run -q --locked --project packages/metro_common python contracts/generate_events.py --event ticket-validated --check &&
+  uv run -q --locked --project packages/metro_common python contracts/generate_events.py --event passenger-account-deleted --check &&
   uv run -q --locked --project packages/metro_common python contracts/generate_events.py --asyncapi --check &&
   uv run -q --locked --project apps/ticketing-service python contracts/generate_openapi.py --check &&
   uv run -q --locked --project apps/occupancy-service python contracts/generate_openapi.py --service occupancy --check &&

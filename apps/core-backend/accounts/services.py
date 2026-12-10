@@ -1,5 +1,6 @@
 """Account credential, password hashing and session services (NFR-051, FR-020, FR-021)."""
 
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
@@ -9,6 +10,8 @@ from argon2.exceptions import InvalidHashError
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, get_hasher, identify_hasher, make_password
 from django.db import IntegrityError, transaction
+from metro_common.correlation import get_correlation_id
+from metro_common.events import PassengerAccountDeletedV1, build_core_event_envelope
 
 from accounts.exceptions import (
     DuplicateAccountError,
@@ -20,6 +23,7 @@ from accounts.models import AccountProfile, AuthSession, RoleAssignment, User
 from accounts.selectors import active_role_for_user
 from accounts.tokens import issue_access_token
 from common.clock import Clock, default_clock
+from outbox.services import enqueue
 
 logger = structlog.get_logger(__name__)
 
@@ -174,3 +178,38 @@ def update_contact_data(
             fields.append("phone")
         profile.save(update_fields=[*fields, "updated_at"])
     return profile
+
+
+DELETED_EMAIL_DOMAIN = "account-deleted.invalid"
+
+
+def delete_passenger_account(*, user_id: uuid.UUID, raw_password: str, clock: Clock = default_clock) -> None:
+    """Delete the caller's own passenger account after confirming the password (FR-023, NFR-056, A-09).
+
+    One transaction: revoke every open session and the role, disable the user, replace the login email and the
+    password hash, delete the profile (full name, contact email, phone), and enqueue PassengerAccountDeleted v1 with
+    only passengerId and deletedAt. The user row and id stay as the reference that retained history needs (A-09).
+    """
+    with transaction.atomic():
+        user = User.objects.select_for_update().filter(id=user_id, status=User.Status.ACTIVE).first()
+        if user is None or not verify_password(raw_password, user.password_hash):
+            raise InvalidCredentialsError()
+        now = clock.now()
+        AuthSession.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=now)
+        RoleAssignment.objects.filter(user=user, active=True).update(active=False, revoked_at=now)
+        AccountProfile.objects.filter(user=user).delete()
+        user.email = f"deleted-{user.id}@{DELETED_EMAIL_DOMAIN}"
+        user.password_hash = hash_password(secrets.token_urlsafe(32))  # unknown to anyone; the old hash is gone
+        user.status = User.Status.DISABLED
+        user.save(update_fields=["email", "password_hash", "status", "updated_at"])
+        payload = PassengerAccountDeletedV1(passenger_id=user.id, deleted_at=now)
+        enqueue(
+            envelope=build_core_event_envelope(
+                payload,
+                event_key=f"{payload.TYPE}:{user.id}",
+                occurred_at=now,
+                correlation_id=get_correlation_id() or "",
+            ),
+            routing_key=payload.ROUTING_KEY,
+        )
+    logger.info("passenger_account_deleted", user_id=str(user_id))

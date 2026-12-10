@@ -1,4 +1,4 @@
-"""Generate TicketPurchased v1 and TicketValidated v1 wire contracts and AsyncAPI 3.0 description (NFR-006).
+"""Generate TicketPurchased v1, TicketValidated v1 and PassengerAccountDeleted v1 wire contracts and AsyncAPI 3.0 description (NFR-006).
 
 Run from the repository root using the metro_common environment. This module
 only describes the contracts; it does not publish events or modify runtime models.
@@ -8,12 +8,13 @@ import argparse
 import json
 from pathlib import Path
 
-from metro_common.events import EventEnvelope, TicketPurchasedV1, TicketValidatedV1
+from metro_common.events import EventEnvelope, PassengerAccountDeletedV1, TicketPurchasedV1, TicketValidatedV1
 from pydantic import create_model
 
 CONTRACTS = Path(__file__).resolve().parent
 TARGET = CONTRACTS / "events" / "ticket-purchased.v1.schema.json"
 VALIDATED_TARGET = CONTRACTS / "events" / "ticket-validated.v1.schema.json"
+ACCOUNT_DELETED_TARGET = CONTRACTS / "events" / "passenger-account-deleted.v1.schema.json"
 ASYNCAPI_TARGET = CONTRACTS / "events" / "ticketing.asyncapi.v1.json"
 
 
@@ -53,6 +54,27 @@ def render_ticket_validated_schema() -> str:
     schema["properties"]["version"]["const"] = TicketValidatedV1.VERSION
     schema["properties"]["producer"]["const"] = "ticketing-service"
     schema["x-routing-key"] = TicketValidatedV1.ROUTING_KEY
+    return json.dumps(schema, indent=2, sort_keys=True) + "\n"
+
+
+def render_account_deleted_schema() -> str:
+    """Render JSON Schema for PassengerAccountDeleted v1 (FR-023, NFR-056, A-09): no PII in the payload."""
+    event_model = create_model(
+        "PassengerAccountDeletedEventV1",
+        __base__=EventEnvelope,
+        payload=(PassengerAccountDeletedV1, ...),
+    )
+    schema = event_model.model_json_schema(by_alias=True, mode="serialization")
+    schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    schema["description"] = (
+        "PassengerAccountDeleted v1 lifecycle event. Deduplicate by eventId; one per deleted account. "
+        "Carries only passengerId and deletedAt, no name or contact data (NFR-056, A-09). "
+        "Additional fields are tolerated."
+    )
+    schema["properties"]["type"]["const"] = PassengerAccountDeletedV1.TYPE
+    schema["properties"]["version"]["const"] = PassengerAccountDeletedV1.VERSION
+    schema["properties"]["producer"]["const"] = "core-backend"
+    schema["x-routing-key"] = PassengerAccountDeletedV1.ROUTING_KEY
     return json.dumps(schema, indent=2, sort_keys=True) + "\n"
 
 
@@ -148,7 +170,7 @@ def main() -> None:
     parser.add_argument("--asyncapi", action="store_true", help="generate/check the publisher AsyncAPI description")
     parser.add_argument(
         "--event",
-        choices=("ticket-purchased", "ticket-validated"),
+        choices=("ticket-purchased", "ticket-validated", "passenger-account-deleted"),
         default="ticket-purchased",
         help="event schema to generate/check",
     )
@@ -157,6 +179,9 @@ def main() -> None:
     if args.asyncapi:
         target = ASYNCAPI_TARGET
         expected = render_asyncapi()
+    elif args.event == "passenger-account-deleted":
+        target = ACCOUNT_DELETED_TARGET
+        expected = render_account_deleted_schema()
     elif args.event == "ticket-validated":
         target = VALIDATED_TARGET
         expected = render_ticket_validated_schema()

@@ -67,3 +67,8 @@ select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6
 .crowding { margin-top: 1rem; } .crowding h3 { margin-top: 0; }
 .crowding-low { background: #dcefe6; color: #0b5e44; } .crowding-medium { background: #fdecd2; color: #6b3d00; }
 .crowding-high { background: #f8d9d4; color: #8d2418; } .crowding-none, .crowding-unknown, .crowding-stale { background: #eceff1; color: #37474f; }
+/* FR-023: account deletion. Mobile-first: the form stacks; the danger action is visually distinct. */
+.danger { background: #8d2418; color: #fff; border-color: #8d2418; }
+.danger-zone { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e3c4bf; }
+.danger-zone .check { display: flex; gap: .5rem; align-items: flex-start; }
+.danger-zone .check input { width: auto; }

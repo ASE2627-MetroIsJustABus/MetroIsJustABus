@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contactChanges, contactErrors } from "../../src/profile.ts";
+import { contactChanges, contactErrors, deletionProblems, deletionResultKey } from "../../src/profile.ts";
 
 const catalogue: Record<string, string> = JSON.parse(readFileSync(new URL("../../src/en.json", import.meta.url), "utf8"));
 
@@ -21,4 +21,22 @@ test("A-14: only changed contact fields are sent, trimmed; identity is never in 
   assert.deepEqual(contactChanges(saved, saved), {});
   const body = contactChanges(saved, { contactEmail: "c@example.com", phone: "9" });
   assert.deepEqual(Object.keys(body).sort(), ["contactEmail", "phone"]);
+});
+
+test("FR-023: deletion needs the password and an explicit confirmation", () => {
+  assert.deepEqual(deletionProblems("", false), ["deletePasswordRequired", "deleteConfirmRequired"]);
+  assert.deepEqual(deletionProblems("secret", false), ["deleteConfirmRequired"]);
+  assert.deepEqual(deletionProblems("secret", true), []);
+});
+
+test("FR-023: each answer of DELETE /me/account maps to a catalogue text, and the warning says what is kept", () => {
+  assert.equal(deletionResultKey(204), "accountDeleted");
+  assert.equal(deletionResultKey(400), "deletePasswordRequired");
+  assert.equal(deletionResultKey(401), "deleteWrongPassword");
+  assert.equal(deletionResultKey(503), "deleteFailed");
+  for (const key of ["accountDeleted", "deletePasswordRequired", "deleteConfirmRequired", "deleteWrongPassword", "deleteFailed", "deleteRemoved", "deleteKept"]) {
+    assert.ok(catalogue[key], `missing text ${key}`);
+  }
+  assert.match(catalogue.deleteKept!, /ticket/i);
+  assert.match(catalogue.deleteRemoved!, /contact email/i);
 });

@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from metro_common.events import EventEnvelope, TicketPurchasedV1
 
 from inbox.services import create_inbox_notification, record_inbox_event
-from notifications.models import DeliveryStatus, NotificationRecord
+from notifications.models import DeletedPassenger, DeliveryStatus, NotificationRecord
 from preferences.models import NotificationChannel
 
 logger = structlog.get_logger(__name__)
@@ -51,6 +51,10 @@ def handle_ticket_purchased(data: dict[str, Any]) -> tuple[bool, str, list[Notif
         # transaction only sees the inbox row after the winning transaction commits.
         if not created:
             return True, "already_processed", []
+        # NFR-056 / A-09: acknowledged once, but never delivered to a deleted account.
+        if DeletedPassenger.objects.filter(passenger_id=payload.passenger_id).exists():
+            logger.info("delivery_suppressed_deleted_passenger", event_id=str(event.event_id), event_type=event.type)
+            return True, "suppressed_deleted_passenger", []
 
         create_inbox_notification(
             passenger_id=payload.passenger_id,

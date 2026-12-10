@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from accounts import selectors, services
 from accounts.api.serializers import (
+    AccountDeleteRequestSerializer,
     JWKSResponseSerializer,
     LoginRequestSerializer,
     LoginResponseSerializer,
@@ -20,7 +21,7 @@ from accounts.models import AccountProfile, RoleAssignment
 from accounts.tokens import jwks_body
 from common.clock import default_clock, to_iso
 from common.permissions import IsAuthenticatedRole, IsPassenger
-from common.schema import ErrorResponseSerializer
+from common.schema import DeleteWithBodySchema, ErrorResponseSerializer
 
 
 class RegisterView(APIView):
@@ -178,6 +179,29 @@ class ProfileView(APIView):
             phone=serializer.validated_data.get("phone"),
         )
         return Response(selectors.profile_body(profile))
+
+
+class AccountView(APIView):
+    """Delete the caller's own passenger account (FR-023, NFR-056, A-09). There is no id: it is always the caller's."""
+
+    permission_classes = [IsPassenger]
+    schema = DeleteWithBodySchema()
+
+    @extend_schema(
+        summary="Delete my account, confirmed with my password (FR-023)",
+        request=AccountDeleteRequestSerializer,
+        responses={
+            204: None,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def delete(self, request: Request) -> Response:
+        serializer = AccountDeleteRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.delete_passenger_account(user_id=request.user.id, raw_password=serializer.validated_data["password"])
+        return Response(status=204)
 
 
 def _own_profile(request: Request) -> AccountProfile:

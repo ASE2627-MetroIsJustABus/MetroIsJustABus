@@ -1,10 +1,10 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from common.permissions import IsPassenger
 from common.schema import ErrorResponseSerializer
+from common.views import PassengerAPIView
 from preferences import selectors, services
 from preferences.api.serializers import (
     PreferenceItemSerializer,
@@ -14,7 +14,7 @@ from preferences.api.serializers import (
 )
 
 
-class PreferencesView(APIView):
+class PreferencesView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(
@@ -48,7 +48,7 @@ class PreferencesView(APIView):
         return Response({"preferences": PreferenceItemSerializer(prefs, many=True).data})
 
 
-class PreferenceDetailView(APIView):
+class PreferenceDetailView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(

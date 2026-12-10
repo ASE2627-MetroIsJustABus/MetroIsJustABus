@@ -33,3 +33,21 @@ class NotificationRecord(BaseModel):
 
     def __str__(self) -> str:
         return f"NotificationRecord(event={self.event_id}, passenger={self.passenger_id}, channel={self.channel}, status={self.status})"
+
+
+class DeletedPassenger(BaseModel):
+    """A passenger whose account core deleted (PassengerAccountDeleted v1; FR-023, NFR-056, A-09).
+
+    Holds only the pseudonymous id and the deletion time. Every later delivery to this passenger is suppressed,
+    including delayed and replayed events whose time is before the deletion, and their tokens are refused here.
+    """
+
+    passenger_id = models.UUIDField(unique=True)
+    deleted_at = models.DateTimeField()
+    event_id = models.UUIDField()
+
+    class Meta:
+        db_table = "deleted_passengers"
+
+    def __str__(self) -> str:
+        return f"DeletedPassenger({self.passenger_id}, deleted_at={self.deleted_at})"

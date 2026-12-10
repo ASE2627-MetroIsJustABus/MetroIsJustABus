@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "PassengerAccountDeletedV1": {
+      "description": "A passenger deleted their own account (FR-023, NFR-056, A-09).\n\nCarries only the pseudonymous passenger id and the deletion time: no name, email or phone. Consumers end what they\nhold for that passenger and stop delivering to it; retained history keeps the id as its reference.",
+      "properties": {
+        "deletedAt": {
+          "format": "date-time",
+          "title": "Deletedat",
+          "type": "string"
+        },
+        "passengerId": {
+          "format": "uuid",
+          "title": "Passengerid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "passengerId",
+        "deletedAt"
+      ],
+      "title": "PassengerAccountDeletedV1",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "PassengerAccountDeleted v1 lifecycle event. Deduplicate by eventId; one per deleted account. Carries only passengerId and deletedAt, no name or contact data (NFR-056, A-09). Additional fields are tolerated.",
+  "properties": {
+    "correlationId": {
+      "title": "Correlationid",
+      "type": "string"
+    },
+    "eventId": {
+      "format": "uuid",
+      "title": "Eventid",
+      "type": "string"
+    },
+    "occurredAt": {
+      "format": "date-time",
+      "title": "Occurredat",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/PassengerAccountDeletedV1"
+    },
+    "producer": {
+      "const": "core-backend",
+      "title": "Producer",
+      "type": "string"
+    },
+    "type": {
+      "const": "PassengerAccountDeleted",
+      "title": "Type",
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "eventId",
+    "type",
+    "version",
+    "producer",
+    "occurredAt",
+    "correlationId",
+    "payload"
+  ],
+  "title": "PassengerAccountDeletedEventV1",
+  "type": "object",
+  "x-routing-key": "core.account.deleted"
+}
