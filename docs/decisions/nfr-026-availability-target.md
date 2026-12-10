@@ -84,7 +84,7 @@ instead, and a month below the coverage floor is not assessed (3.6).
 
 | Observation | Counted | Result |
 | --- | --- | --- |
-| no response (connection refused or reset, timeout) | yes | BAD `no_response` |
+| no response (connection refused or reset, timeout, malformed status line, body cut off before its length) | yes | BAD `no_response` |
 | response slower than the probe timeout | yes | BAD `too_slow` |
 | `5xx` or `429` | yes | BAD `http_<code>` |
 | `200` with the wrong body, or validation answering anything but `REJECTED`/`UNKNOWN_TICKET` | yes | BAD `bad_body` / `unexpected_decision` |
@@ -141,7 +141,7 @@ runbook and alerts name the cause; the probe records the time it cost.
 ## 4. What exists now (2026-12-10)
 
 - Tool: [tests/system/availability.py](../../tests/system/availability.py): `probe` (stdlib, runs in a bare
-  `python:3.13` container) and `report`; 26 unit tests in
+  `python:3.13` container) and `report`; 30 unit tests in
   [test_nfr026_availability.py](../../tests/system/tests/test_nfr026_availability.py), run in CI with the
   deployed-contracts guards.
 - A short monitoring exercise on a disposable local stack:

@@ -27,6 +27,7 @@ throw-away credentials from deploy/compose/init-local-secrets.sh. Never touches 
 """
 
 import argparse
+import http.client
 import json
 import os
 import shutil
@@ -97,7 +98,7 @@ def ready(url: str) -> bool:
     try:
         with urlopen(url + "/health/ready", timeout=3) as response:  # noqa: S310 - fixed local URL
             return response.status == 200
-    except (URLError, OSError):
+    except (URLError, OSError, http.client.HTTPException):  # half-started service: not ready yet
         return False
 
 

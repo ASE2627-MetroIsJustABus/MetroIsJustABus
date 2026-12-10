@@ -4,6 +4,7 @@ Pure functions plus one probe round-trip against a local stdlib HTTP server. No 
 """
 
 import json
+import socket
 import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -221,3 +222,52 @@ def test_probes_send_the_synthetic_request_and_classify_the_answer(server: str) 
 def test_an_unreachable_service_is_a_counted_failure() -> None:
     result = av.probe_consultation("http://127.0.0.1:9", 1.0)
     assert (result.counted, result.ok, result.reason) == (True, False, "no_response")
+
+
+def _raw_server(reply: bytes) -> tuple[socket.socket, threading.Thread]:
+    """Accept one connection, read the request head, send `reply` as is and close."""
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def serve() -> None:
+        conn, _ = listener.accept()
+        with conn:
+            conn.recv(65536)
+            conn.sendall(reply)
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    return listener, thread
+
+
+@pytest.mark.req("NFR-026")
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        (b"NOT-HTTP garbage\r\n\r\n", (True, False, "no_response", None)),  # BadStatusLine
+        (b'HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{"res', (True, False, "no_response", None)),  # cut off
+        (b'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 100\r\n\r\n{"err', (True, False, "http_503", 503)),
+    ],
+    ids=["malformed-status-line", "cut-off-body", "cut-off-error-body"],
+)
+def test_a_malformed_or_cut_off_response_is_a_counted_failure_not_a_crash(
+    reply: bytes, expected: tuple[bool, bool, str, int | None]
+) -> None:
+    listener, thread = _raw_server(reply)
+    try:
+        result = av.probe_consultation(f"http://127.0.0.1:{listener.getsockname()[1]}", 2.0)
+    finally:
+        thread.join(5)
+        listener.close()
+    assert (result.counted, result.ok, result.reason, result.status) == expected
+
+
+@pytest.mark.req("NFR-026")
+def test_the_exercise_readiness_check_treats_a_malformed_answer_as_not_ready() -> None:
+    import run_availability_exercise as exercise
+
+    listener, thread = _raw_server(b"NOT-HTTP garbage\r\n\r\n")
+    try:
+        assert exercise.ready(f"http://127.0.0.1:{listener.getsockname()[1]}") is False
+    finally:
+        thread.join(5)
+        listener.close()

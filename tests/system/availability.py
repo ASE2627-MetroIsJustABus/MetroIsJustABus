@@ -18,6 +18,7 @@ The validator token is read from a `*_FILE` path, like every service does; it is
 """
 
 import argparse
+import http.client
 import json
 import math
 import sys
@@ -276,8 +277,12 @@ def _call(request: Request, timeout_s: float) -> tuple[int | None, float, Any]:
         with urlopen(request, timeout=timeout_s) as response:  # noqa: S310 - operator-supplied http(s) base URL
             raw, status = response.read(), response.status
     except HTTPError as error:
-        raw, status = error.read(), error.code
-    except (URLError, OSError):
+        status = error.code
+        try:
+            raw = error.read()
+        except (OSError, http.client.HTTPException):  # cut-off error body: the status line is still the answer
+            raw = b""
+    except (URLError, OSError, http.client.HTTPException):  # no usable answer, e.g. BadStatusLine, IncompleteRead
         return None, time.monotonic() - t0, None
     elapsed = time.monotonic() - t0
     try:
