@@ -23,14 +23,14 @@ Each Linear acceptance criterion is split into checks that can be verified one b
 | ID | Check | Linear AC | Req |
 |---|---|---|---|
 | E2-01 | A new passenger registers through the web UI with a generated address and password and is signed in | AC1 | FR-020, FR-021 (context) |
-| E2-02 | The catalogue lists an active ticket type with its price, currency and conditions; the passenger chooses it | AC1 | FR-031 |
+| E2-02 | The catalogue shows the seeded active ticket type's expected name, price, currency and conditions before the passenger chooses it | AC1 | FR-031 |
 | E2-03 | Buying it with the simulated approving payment (`sim_approve`) ends `COMPLETED`; the UI shows the issued ticket id | AC1 | FR-032, FR-036, FR-037 |
 | E2-04 | After a page reload and a new sign-in, **My tickets** lists that ticket with its type name, terms, price, currency and status | AC2 | FR-034 |
-| E2-05 | The ticket in the UI and in the API equals the stored `tickets` row: same id, `passenger_id` equal to the registered user, same terms snapshot, price and currency | AC2 | FR-034, FR-081 |
+| E2-05 | The UI and API agree with the stored ticket on ID, type name, terms, price, currency and status. The stored `passenger_id` equals the registered user's ID. | AC2 | FR-034, FR-081 |
 | E2-06 | A second passenger sees none of the first passenger's tickets: empty My tickets list, and 404 on the first passenger's ticket detail | AC2 | FR-102 |
 | E2-07 | The browser's purchase response is lost after the server handled the request; the passenger clicks Buy again and the client resends the same `Idempotency-Key` and payload | AC3 | FR-033, NFR-013 |
 | E2-08 | After the retry: exactly one purchase, one ticket, one `ISSUED` state change and one purchase outbox event for that key; payment-sim records one charge (`charge_count == 1`); My tickets shows one new ticket | AC3 | FR-033 |
-| E2-09 | The evidence records the git commit, built image ids, compose project, commands with exit codes and the automated checks run, and states that the payment was simulated | AC4 | E2E-02 |
+| E2-09 | The evidence records the git commit, build snapshot digest, built image ids including the browser, compose project, commands with exit codes and the automated checks run, and states that the payment was simulated. A passing run requires a zero browser exit code. | AC4 | E2E-02 |
 
 ## 3. Out of scope
 
@@ -48,6 +48,7 @@ Each Linear acceptance criterion is split into checks that can be verified one b
 - Web conventions: strict TypeScript, generated `openapi-typescript` types, TanStack Query for server state, i18n keys
   for all text, semantic and labelled markup, no persistence of account data, cache cleared on logout.
 - The new view must keep the NFR-060 browser/viewport matrix (`responsive.spec.ts`) passing.
+- Ticket timestamps are displayed in the operating timezone, `Europe/Lisbon` (NFR-033, A-01).
 - Generated credentials are never written to argv, evidence, logs or files other than the existing test secret file.
 - No personal data in evidence beyond generated `@example.invalid` addresses and UUIDs (NFR-056).
 

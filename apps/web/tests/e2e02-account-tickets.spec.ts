@@ -1,6 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { components } from "../src/api/generated/ticketing";
 
 // E2E-02 (MET-179): registration, ticket purchase, a purchase retried after a lost response, and the account ticket
 // view, on the running MET-83 stack. Checks E2-01 to E2-08 of .ai/sdd/specs/e2e-account-tickets/requirements.md.
@@ -8,6 +9,10 @@ import { join } from "node:path";
 // runner tests/system/run_e2e02_account_tickets.py reconciles journey.json with the ticketing and payment-sim records.
 const OUT = process.env.E2E02_OUT ?? "/tmp/e2e02";
 const PURCHASES = "/api/ticketing/v1/purchases";
+const ACCOUNT_TICKETS = "/api/ticketing/v1/tickets";
+const BROWSER_TIMEZONE = "America/Los_Angeles";
+
+test.use({ timezoneId: BROWSER_TIMEZONE });
 
 type Login = { accessToken: string; user: { id: string } };
 type Passenger = { email: string; password: string; userId: string; token: string };
@@ -42,10 +47,17 @@ async function signIn(page: Page, passenger: Passenger): Promise<void> {
 
 async function renderedTickets(page: Page) {
   const region = page.getByRole("region", { name: "Your tickets" });
-  const items = region.getByRole("listitem");
+  const items = region.getByTestId("account-ticket");
+  async function visibleText(field: Locator) {
+    await expect(field).toBeVisible();
+    return (await field.innerText()).trim();
+  }
   return Promise.all((await items.all()).map(async (item) => ({
-    text: (await item.innerText()).replace(/\s+/g, " ").trim(),
-    ticketId: (await item.getByTestId("ticket-number").innerText()).trim(),
+    ticketId: await visibleText(item.getByTestId("ticket-number")),
+    typeName: await visibleText(item.getByRole("heading", { level: 3 })),
+    status: await visibleText(item.getByTestId("ticket-status")),
+    price: await visibleText(item.getByTestId("ticket-price")),
+    terms: await Promise.all((await item.getByTestId("ticket-term").all()).map(visibleText)),
   })));
 }
 
@@ -58,10 +70,14 @@ test("E2E-02 account tickets: register, buy, retry after a lost response, reload
   const a = await register(page, "a");
 
   // E2-02: an active catalogue type with its price and conditions.
-  const offer = page.locator("article").filter({ has: page.getByRole("button", { name: "Buy ticket", exact: true }) }).first();
+  const offer = page.locator("article").filter({
+    has: page.getByRole("heading", { name: "Demo single", exact: true }),
+  });
   await expect(offer).toBeVisible();
+  await expect(offer.getByRole("heading", { name: "Demo single", exact: true })).toBeVisible();
+  await expect(offer.getByText("1.50 EUR", { exact: true })).toBeVisible();
+  await expect(offer.getByText("One journey", { exact: true })).toBeVisible();
   const offerText = (await offer.innerText()).replace(/\s+/g, " ").trim();
-  expect(offerText).toMatch(/\d+\.\d{2} [A-Z]{3}/);
   const buy = offer.getByRole("button", { name: "Buy ticket", exact: true });
 
   // E2-03: a simulated, approved purchase completes and shows the ticket id.
@@ -105,10 +121,10 @@ test("E2E-02 account tickets: register, buy, retry after a lost response, reload
   await page.reload();
   await signIn(page, a);
   const region = page.getByRole("region", { name: "Your tickets" });
-  await expect(region.getByRole("listitem")).toHaveCount(2);
+  await expect(region.getByTestId("account-ticket")).toHaveCount(2);
   const shownA = await renderedTickets(page);
   expect(shownA.map((t) => t.ticketId).sort()).toEqual([firstBody.ticketId, retryBody.ticketId].sort());
-  for (const shown of shownA) expect(shown.text).toMatch(/Issued/);
+  for (const shown of shownA) expect(shown.status).toBe("Status: Issued");
 
   // E2-05 (API side): the passenger's own API returns the tickets the view shows; the runner compares with the DB.
   const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
@@ -123,7 +139,7 @@ test("E2E-02 account tickets: register, buy, retry after a lost response, reload
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   const b = await register(page, "b");
   await expect(region.getByText("You have no tickets yet.", { exact: true })).toBeVisible();
-  await expect(region.getByRole("listitem")).toHaveCount(0);
+  await expect(region.getByTestId("account-ticket")).toHaveCount(0);
   const foreign = await page.request.get(`/api/ticketing/v1/tickets/${firstBody.ticketId}`, auth(b.token));
   expect(foreign.status()).toBe(404);
   const listB = await page.request.get("/api/ticketing/v1/tickets", auth(b.token));
@@ -151,4 +167,34 @@ test("E2E-02 account tickets: register, buy, retry after a lost response, reload
     passenger_b_foreign_detail_status: foreign.status(),
     page_errors: errors,
   }, null, 2));
+});
+
+test("FR-034 / NFR-033: account shows returned validation history and Lisbon dates", async ({ page }) => {
+  const issuedAt = "2026-07-01T22:30:00Z";
+  const decidedAt = "2026-07-01T23:15:00Z";
+  const validUntil = "2026-07-01T23:30:00Z";
+  const ticket: components["schemas"]["TicketResponse"] = {
+    id: crypto.randomUUID(),
+    ticketType: { id: crypto.randomUUID(), code: "DEMO", name: "Demo single" },
+    status: "ACTIVE",
+    terms: { journeys: 1 },
+    priceCents: 150,
+    currency: "EUR",
+    remainingJourneys: 1,
+    activatedAt: decidedAt,
+    createdAt: issuedAt,
+    issuedAt,
+    validUntil,
+    validationHistory: [{ id: crypto.randomUUID(), decidedAt, result: "ACCEPTED" }],
+  };
+  await page.route((url) => url.pathname === ACCOUNT_TICKETS, (route) =>
+    route.fulfill({ json: { results: [ticket], nextCursor: null } }));
+  await register(page, "history");
+  expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(BROWSER_TIMEZONE);
+
+  const region = page.getByRole("region", { name: "Your tickets" });
+  await expect(region.getByText("Bought Jul 1, 2026, 11:30 PM", { exact: true })).toBeVisible();
+  await expect(region.getByText("Valid until Jul 2, 2026, 12:30 AM", { exact: true })).toBeVisible();
+  await expect(region.getByRole("heading", { name: "Validation history" })).toBeVisible();
+  await expect(region.getByText("Accepted · Jul 2, 2026, 12:15 AM", { exact: true })).toBeVisible();
 });

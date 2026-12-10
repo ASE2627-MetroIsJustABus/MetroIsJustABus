@@ -22,7 +22,8 @@ No ticketing, core or payment-sim code, schema, migration or contract changes.
   journey calls the detail through `page.request`, which does not use the generated types.
 - **Component**: a `Tickets` section rendered by `Passenger` in `apps/web/src/main.tsx`, or a small
   `src/tickets.tsx` if `main.tsx` grows past readability. A `section` labelled by its heading ("Your tickets"), a list
-  of `article`s with type name, status, price/currency, `validUntil`/`remainingJourneys` when present, and the ticket id.
+  of tickets with type name, status, price/currency, `validUntil`/`remainingJourneys` when present, the ticket id and
+  any returned validation history. Issue, validity and validation timestamps use `Europe/Lisbon` (NFR-033).
 - **Server state**: `useQuery({ queryKey: ["tickets", session.user.id], ... GET /tickets })`. The purchase mutation's
   `onSuccess` also invalidates `["tickets", userId]`. Account data stays in memory; logout already cancels queries and
   clears the cache (`App.signOut`).
@@ -40,7 +41,7 @@ runs keep their own projects. Writes JSON evidence to `E2E02_OUT` (default `/tmp
 
 1. **E2-01** Register passenger A with `e2e02-a-<uuid>@example.invalid` and a generated password held only in memory;
    capture the user id from the login response.
-2. **E2-02** Read the catalogue card of the first active type: name, price text.
+2. **E2-02** Assert the seeded catalogue offer's name, price, currency and displayed conditions before buying it.
 3. **E2-03** Click Buy; wait for the `POST /purchases` response: 201, `COMPLETED`, `ticketId`; the status region shows it.
 4. **E2-07** Lost response: install `page.route("**/api/ticketing/v1/purchases", ...)` once. The handler calls
    `route.fetch()` (the request, with its `Idempotency-Key`, reaches the server and is handled), records the key and
@@ -49,11 +50,14 @@ runs keep their own projects. Writes JSON evidence to `E2E02_OUT` (default `/tmp
    `COMPLETED` purchase with the same `ticketId`. This relies on the existing `intent` ref in `Passenger`, which keeps
    the key while a purchase for that type has no terminal response.
 5. **E2-04** Reload the page, sign in again as A; My tickets shows exactly 2 tickets (step 3 and the one from the
-   retried purchase), each with type, status, price/currency.
+   retried purchase), each with type, status, terms and price/currency.
 6. **E2-06** Sign out; register passenger B; My tickets is empty. Using B's token from its login response,
    `GET /api/ticketing/v1/tickets/{A's ticket id}` returns 404.
 7. Write `journey.json`: passenger ids, purchase ids, ticket ids, idempotency keys, statuses and the UI-rendered ticket
    fields, for the runner to reconcile.
+
+A separate check serves a ticket list fixture in a browser configured for Los Angeles and asserts the rendered
+validation history and Lisbon timestamps across midnight. It does not submit a validation.
 
 ## 4. System runner (`tests/system/run_e2e02_account_tickets.py`)
 
@@ -70,9 +74,10 @@ runs keep their own projects. Writes JSON evidence to `E2E02_OUT` (default `/tmp
   3. **E2-08** in `payment-sim`: one `Payment` per purchase id with `charge_count == 1` and `status == "APPROVED"`.
      `request_count` is recorded only: the retry is answered from ticketing's stored response and does not need to
      reach the simulator.
-- **E2-09** `summary.json` holds: requirement/issue ids, git commit and image ids from the stack evidence, compose
+- **E2-09** `summary.json` holds the requirement/issue ids, git commit, snapshot digest and image ids (including the browser), compose
   project, each command with its exit code, the Playwright stats, the reconciliation results, and
-  `"payment": "simulated (payment-sim, sim_approve); no real payment"`. Result `pass` only when every check passed.
+  `"payment": "simulated (payment-sim, sim_approve); no real payment"`. Result `pass` requires a zero browser exit
+  code and every check to pass.
 - **Pytest entry** `tests/system/tests/test_e2e02_account_tickets.py`: calls the runner's `verify(out, stack)` and is
   marked `system`, `integration`, and `req` for FR-033, FR-034, FR-036, FR-037, FR-102. It is not part of the fast CI
   selections (`-m "not system"`), like `test_duplicate_effects.py`.

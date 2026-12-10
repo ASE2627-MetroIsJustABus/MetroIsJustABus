@@ -1,9 +1,8 @@
 # E2E-02 — Registration, ticket purchase and account ticket views (MET-179)
 
 **Status: Automated, passed locally (2026-12-10).** The full-stack run passed all 9 checks (E2-01 to E2-09) on a
-disposable MET-83 stack. Evidence: [summary.json](e2e-02-account-tickets/summary.json) (source, images, commands,
-checks, reconciliation) and [journey.json](e2e-02-account-tickets/journey.json) (browser side). It has not run in CI:
-no CI job runs this scenario yet.
+disposable MET-83 stack. The original run is preserved in [summary.json](e2e-02-account-tickets/summary.json)
+and [journey.json](e2e-02-account-tickets/journey.json). No CI job runs this scenario yet.
 
 Spec: [requirements](../../.ai/sdd/specs/e2e-account-tickets/requirements.md),
 [design](../../.ai/sdd/specs/e2e-account-tickets/design.md),
@@ -25,6 +24,23 @@ The lost response (E2-07) is produced at the browser boundary: `page.route` → 
 the purchase, then `route.abort("connectionreset")` drops the response. The retry must resend the same
 `Idempotency-Key` and receive the stored `COMPLETED` response, and the stores must hold one purchase, one ticket, one
 `ISSUED` state change, one outbox event and one approved charge for it.
+
+The purchase journey checks the seeded offer's name, conditions and price in EUR. The runner compares each
+ticket's visible name, terms, price/currency and status with the stored record. A separate Playwright fixture
+checks returned validation history and Lisbon date formatting in a browser configured for Los Angeles.
+
+The revised `summary.json` records the browser image ID, browser exit code and build snapshot digest.
+The digest is the SHA-256 of the sorted path-to-file-hash manifest captured by the stack runner. A passing result
+requires the browser process to exit with code 0.
+
+## PR #131 verification (2026-12-10, local)
+
+The revised full-stack runner passed all 9 reconciliation and journey checks, with 2 Playwright tests passed and
+browser and cleanup exit codes of 0. The NFR-060 matrix passed 12 tests. Both runs used the Fedora SELinux
+adjustment described in the original run below.
+
+- Source snapshot `b1044b20a8578a3ad1c23d7922408b7f6c16294da8c5c25363766348768820b1`
+- Browser image `sha256:8146628433c0656741a9d2b43a6c75cfa32c8dad50414603400f6a9133307426`
 
 ## Run
 

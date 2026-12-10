@@ -87,13 +87,21 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
       {tickets.isPending && <p role="status">{t("loading")}</p>}
       {tickets.isError && <p role="alert">{t("stale")}</p>}
       {tickets.data?.length === 0 && <p>{t("emptyTickets")}</p>}
-      <ul className="tickets">{tickets.data?.map((ticket) => <li key={ticket.id}><h3>{ticket.ticketType.name}</h3>
-        <p>{t("ticketStatus", { status: t(`status_${ticket.status}`) })}</p>
-        <p className="price">{t("price", { amount: formatAmount(ticket.priceCents), currency: ticket.currency })}</p>
+      <ul className="tickets">{tickets.data?.map((ticket) => <li key={ticket.id} data-testid="account-ticket"><h3>{ticket.ticketType.name}</h3>
+        <p data-testid="ticket-status">{t("ticketStatus", { status: t(`status_${ticket.status}`) })}</p>
+        <p className="price" data-testid="ticket-price">{t("price", { amount: formatAmount(ticket.priceCents), currency: ticket.currency })}</p>
         {ticketFacts(ticket).map(([key, params]) => <p key={key}>{key === "validUntil" ? t(key, { date: new Date(params.date) }) : t(key, params)}</p>)}
-        {termEntries(ticket.terms).map(([name, value]) => <p key={name}>{t("term", { name, value })}</p>)}
+        {termEntries(ticket.terms).map(([name, value]) => <p key={name} data-testid="ticket-term">{t("term", { name, value })}</p>)}
         <p>{t("issuedAt", { date: new Date(ticket.issuedAt) })}</p>
-        <p>{t("ticketNumber")} <code data-testid="ticket-number">{ticket.id}</code></p></li>)}</ul>
+        <p>{t("ticketNumber")} <code data-testid="ticket-number">{ticket.id}</code></p>
+        {ticket.validationHistory.length > 0 && <>
+          <h4>{t("validationHistory")}</h4>
+          <ul>{ticket.validationHistory.map(({ id, result, reason, decidedAt }) => <li key={id}>
+            <p>{t("validationAttempt", { result: t(`validation_${result}`), date: new Date(decidedAt) })}</p>
+            {reason && <p>{t("validationReason", { reason })}</p>}
+          </li>)}</ul>
+        </>}
+      </li>)}</ul>
     </section><section className="card" aria-labelledby="inbox-title"><h2 id="inbox-title">{t("inbox")}</h2>
       <button className="secondary" onClick={() => void inbox.refetch()}>{t("refresh")}</button>
       {inbox.isError && <p role="alert">{t("stale")}</p>}

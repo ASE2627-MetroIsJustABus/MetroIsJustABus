@@ -4,7 +4,7 @@
 # ///
 """E2E-02 / MET-179: registration, ticket purchase and account ticket views on the MET-83 stack.
 
-Reuses run_distributed_architecture.demonstrate() unchanged: it builds the images from an allowlisted snapshot of the
+Reuses run_distributed_architecture.demonstrate(): it builds the images from an allowlisted snapshot of the
 working tree, starts the disposable stack and runs the NFR-001 browser purchase. `on_stack` then runs the E2E-02
 browser journey (`npm run test:e2e02`, apps/web/tests/e2e02-account-tickets.spec.ts) in the browser image against the
 same web container, and reconciles what the browser saw with the ticketing and payment-sim records (checks E2-05,
@@ -18,6 +18,7 @@ The stack evidence goes to --stack-evidence (a new path, outside the repository)
 """
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -31,8 +32,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_distributed_architecture import demonstrate  # noqa: E402
 
 MARKER = "MET83_JSON="
-REQUIREMENTS = ["FR-033", "FR-034", "FR-036", "FR-037", "FR-081", "FR-102", "NFR-013"]
+REQUIREMENTS = ["FR-031", "FR-033", "FR-034", "FR-036", "FR-037", "FR-081", "FR-102", "NFR-013", "NFR-033"]
 PAYMENT_NOTE = "simulated (payment-sim, sim_approve); no real payment"
+BROWSER_COMMAND = ("browser", "npm", "run", "test:e2e02", "--", "--reporter=list,json")
+STATUS_LABELS = {
+    "ISSUED": "Issued",
+    "ACTIVE": "Active",
+    "USED_UP": "Used up",
+    "EXPIRED": "Expired",
+    "CANCELLED": "Cancelled",
+}
 
 # Runs in the ticketing container with its own settings. Input (ids only, no secrets) arrives on stdin.
 TICKETING_STATE = """
@@ -82,6 +91,24 @@ def query(dc: Callable[..., str], service: str, code: str, data: Any) -> Any:
     return json.loads(next(line.removeprefix(MARKER) for line in output.splitlines() if line.startswith(MARKER)))
 
 
+def expected_ticket_display(ticket: dict[str, Any]) -> dict[str, Any]:
+    """Project the stored ticket into the English labels passengers see."""
+    cents = ticket["price_cents"]
+    major, minor = divmod(abs(cents), 100)
+    sign = "-" if cents < 0 else ""
+    terms = ticket["terms"]
+    return {
+        "ticketId": ticket["id"],
+        "typeName": ticket["type_name"],
+        "status": f"Status: {STATUS_LABELS[ticket['status']]}",
+        "price": f"{sign}{major}.{minor:02d} {ticket['currency']}",
+        "terms": sorted(
+            f"{name}: {value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, separators=(',', ':'))}"
+            for name, value in (terms.items() if isinstance(terms, dict) else ())
+        ),
+    }
+
+
 def ticketing_checks(journey: dict[str, Any], state: dict[str, Any]) -> list[dict[str, Any]]:
     """E2-05, E2-06 and E2-08 against the ticketing database."""
     a = journey["passenger_a"]["id"]
@@ -118,13 +145,19 @@ def ticketing_checks(journey: dict[str, Any], state: dict[str, Any]) -> list[dic
                 and db.get("type_name") == api["ticketType"]["name"],
             }
         )
-    rendered = sorted(t["ticketId"] for t in journey["rendered_tickets_a"])
+    rendered = sorted(
+        (dict(ticket, terms=sorted(ticket["terms"])) for ticket in journey["rendered_tickets_a"]),
+        key=lambda ticket: ticket["ticketId"],
+    )
+    expected = [expected_ticket_display(stored[ticket_id]) for ticket_id in sorted(stored)]
     checks.append(
         {
             "id": "E2-05",
-            "name": "My tickets shows exactly the passenger's stored tickets",
-            "passed": rendered == state["tickets_a"] and len(rendered) == 2,
-            "observed": {"rendered": rendered, "stored": state["tickets_a"]},
+            "name": "My tickets shows the passenger's stored tickets with matching type, terms, price and status",
+            "passed": rendered == expected
+            and [ticket["ticketId"] for ticket in rendered] == state["tickets_a"]
+            and len(rendered) == 2,
+            "observed": {"rendered": rendered, "expected": expected, "stored_ids": state["tickets_a"]},
         }
     )
     checks.append(
@@ -179,19 +212,15 @@ def verify(out: Path, stack: Path) -> dict[str, Any]:
                 "run",
                 "--rm",
                 "-T",
+                "--pull",
+                "never",
                 "-v",
                 f"{raw.as_posix()}:/e2e02",
                 "-e",
                 "E2E02_OUT=/e2e02",
                 "-e",
                 "PLAYWRIGHT_JSON_OUTPUT_NAME=/e2e02/results.json",
-                "browser",
-                "npm",
-                "run",
-                "test:e2e02",
-                "--",
-                "--reporter=list,json",
-                check=False,
+                *BROWSER_COMMAND,
                 timeout=900,
             )
             outcome["log_tail"] = log.splitlines()[-40:]
@@ -242,8 +271,32 @@ def write_summary(out: Path, stack: Path, outcome: dict[str, Any]) -> None:
     evidence = json.loads(stack.read_text(encoding="utf-8")) if stack.exists() else {}
     stats = outcome.get("playwright_stats", {})
     checks = outcome["checks"]
+    commands = evidence.get("commands", [])
+    browser_exit = next(
+        (
+            command["exit_code"]
+            for command in commands
+            if tuple(command["argv"][-len(BROWSER_COMMAND) :]) == BROWSER_COMMAND
+        ),
+        None,
+    )
+    browser_image = evidence.get("browser_image_id")
+    manifest = evidence.get("source_sha256", {})
+    source = {key: evidence.get(key) for key in ("revision", "branch", "working_tree", "docker_server")}
+    source["snapshot_digest"] = (
+        hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() if manifest else None
+    )
+    source["snapshot_files"] = len(manifest)
+    source["demonstration_sha256"] = evidence.get("demonstration_sha256", {})
+    images = {name: container.get("image_id") for name, container in evidence.get("containers", {}).items()}
+    images["browser"] = browser_image
     passed = bool(checks) and all(c["passed"] for c in checks) and "error" not in outcome
-    passed = passed and bool(stats) and not stats.get("unexpected") and not stats.get("flaky")
+    passed = passed and browser_exit == 0 and bool(browser_image) and bool(manifest)
+    passed = (
+        passed
+        and stats.get("expected", 0) > 0
+        and not any(stats.get(key) for key in ("unexpected", "flaky", "skipped"))
+    )
     summary = {
         "issue": "MET-179",
         "scenario": "E2E-02",
@@ -252,12 +305,13 @@ def write_summary(out: Path, stack: Path, outcome: dict[str, Any]) -> None:
         "payment": PAYMENT_NOTE,
         "result": "pass" if passed else "fail",
         "error": outcome.get("error"),
-        "source": {k: evidence.get(k) for k in ("revision", "branch", "working_tree", "docker_server")},
+        "source": source,
         "compose_project": outcome.get("compose_project"),
-        "images": {name: c.get("image_id") for name, c in evidence.get("containers", {}).items()},
-        "commands": evidence.get("commands", []),
+        "images": images,
+        "commands": commands,
         "stack_result": evidence.get("result"),
         "stack_cleanup_exit_code": evidence.get("cleanup_exit_code"),
+        "browser_exit_code": browser_exit,
         "playwright_stats": stats,
         "checks": checks,
         "reconciliation": outcome.get("reconciliation"),
