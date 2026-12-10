@@ -8,6 +8,10 @@ AI use per lifecycle phase (requirements to deployment), its validation and how 
 
 Per-member contributions snapshot and the recording, review and redaction practice: [contributions.md](contributions.md), [recording-practice.md](recording-practice.md).
 
+Independent validation controls and the register of validated AI artefacts with their defects (NFR-112): [validation-register.md](validation-register.md).
+
+Quantitative process evidence from log.csv, commit trailers, CI runs and PR reviews, with a critical analysis (NFR-114): [process-evidence.md](process-evidence.md).
+
 ## Format
 
 - UTF-8, comma-separated, first line is the header. Quote a field with `"` when it contains a comma, a quote or a line break.
