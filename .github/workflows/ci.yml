@@ -114,6 +114,11 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Check the availability calculation and probe classification (NFR-026)
+        run: >-
+          uv run --no-project --python 3.13 --with pytest
+          python -m pytest tests/system/tests/test_nfr026_availability.py -o pythonpath=tests/system
+          -o 'markers=req: Requirement traceability' -q
       - name: Check dev/prod separation and self-hosted runner guards (NFR-095)
         run: >-
           uv run --no-project --python 3.13 --with pytest --with 'pyyaml>=6,<7'
