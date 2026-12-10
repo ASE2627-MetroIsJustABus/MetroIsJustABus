@@ -13,3 +13,4 @@ environment leaking between components). The runner mirrors `.github/workflows/c
 | T-03 | Run the `security` job (bandit, Trivy) with the CI thresholds; Trivy via Docker when the CLI is missing | both are gates in the summary |
 | T-04 | A missing scanner is SKIP and fails the run unless `--allow-skip`; never print "All gates passed" after a skip | exit 1 without the flag |
 | T-05 | AGENTS.md states what the script runs and does not run (full-stack Compose deployed-contracts, image build, deploy) | text matches the script |
+| T-06 | Run the NFR-084 gate self-test (`tests/quality`) and use the ruff version pinned in ci.yml (MET-133) | gate in the summary; `tests/quality` checks the pin matches |

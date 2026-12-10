@@ -11,13 +11,15 @@
 #       no task is unhealthy or still starting its healthcheck, and every HTTP service answers /health/ready with
 #       200 from inside each of its running containers (every replica, NFR-044). Exits 1 after POST_TIMEOUT_SECONDS with the services that are not ready.
 #
-# Settings (environment): STACK_FILE (deploy/stack/dev.yml), STACK_NAME (metro), POST_TIMEOUT_SECONDS (300).
+# Settings (environment): STACK_FILE (deploy/stack/dev.yml), STACK_NAME (metro), POST_TIMEOUT_SECONDS (300),
+# ENV_LABEL (Dev; promote-prod.yml sets Prod, the prod stack uses the same secrets and images as dev.yml).
 # Offline check without a Swarm (used to demonstrate the report): CHECK_SECRET_NAMES_FILE (one existing secret
 # name per line) and CHECK_PRESENT_IMAGES_FILE (one present image reference per line) replace the docker queries.
 set -euo pipefail
 
 STACK_FILE="${STACK_FILE:-deploy/stack/dev.yml}"
 STACK_NAME="${STACK_NAME:-metro}"
+ENV_LABEL="${ENV_LABEL:-Dev}" # "Prod" when promote-prod.yml runs this against the prod Swarm
 POST_TIMEOUT_SECONDS="${POST_TIMEOUT_SECONDS:-300}"
 # Services that serve HTTP on port 8000 inside the container and expose /health/ready.
 HTTP_SERVICES=(core-backend ticketing-service notification-service occupancy-service payment-sim)
@@ -83,7 +85,7 @@ pre_deploy() {
     if [[ "$(docker info --format '{{.Swarm.LocalNodeState}} {{.Swarm.ControlAvailable}}' 2>/dev/null)" == "active true" ]]; then
       echo "ok       this node is an active Swarm manager"
     else
-      echo "MISSING  active Swarm manager (run on the dev VM after the one-time docker swarm init)"
+      echo "MISSING  active Swarm manager (run on the VM after the one-time docker swarm init)"
       missing+=("swarm manager")
     fi
   fi
@@ -118,13 +120,13 @@ pre_deploy() {
 
   if ((${#missing[@]})); then
     echo
-    echo "Dev environment check FAILED: ${#missing[@]} missing item(s):"
+    echo "${ENV_LABEL} environment check FAILED: ${#missing[@]} missing item(s):"
     printf '  - %s\n' "${missing[@]}"
-    echo "Create missing secrets once on the dev VM as described in docs/deploy/dev-environment.md."
+    echo "Create missing secrets once on the VM as described in docs/deploy/dev-environment.md (dev) or docs/deploy/production-promotion.md (prod)."
     return 1
   fi
   echo
-  echo "Dev environment check passed."
+  echo "${ENV_LABEL} environment check passed."
 }
 
 # Status of /health/ready from inside one container.
@@ -208,7 +210,7 @@ post_deploy() {
       return 0
     fi
     if ((SECONDS >= deadline)); then
-      echo "Dev environment post-deploy check FAILED after ${POST_TIMEOUT_SECONDS}s. Not ready:"
+      echo "${ENV_LABEL} environment post-deploy check FAILED after ${POST_TIMEOUT_SECONDS}s. Not ready:"
       while IFS= read -r line; do echo "  - $line"; done <<<"$report"
       return 1
     fi

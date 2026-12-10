@@ -37,7 +37,7 @@ Use `-m unit` for the ticketing HTTP client tests without connecting to PostgreS
 | MET-37 | FR-045 | Planned | Replay the same validator request and assert one validation record and one entitlement change. |
 | MET-38 | FR-046 | Planned | Race distinct requests for the last journey on PostgreSQL. Assert one acceptance and no negative entitlement. |
 | MET-39 | FR-047 | Planned | Reject a validation and verify an audit record exists while the ticket and success-event outbox stay unchanged. |
-| MET-40 | FR-048 | Planned | Configure validity rules for two types and verify their differing results and boundary times under the approved rule table. |
+| MET-40 | FR-048 | Automated | Configure validity rules for two types and verify their differing results and boundary times under the approved rule table. [`test_fr048_configurable_validity.py`](../../../apps/ticketing-service/tickets/tests/test_fr048_configurable_validity.py): two new types created through the staff API, half-open boundaries, snapshot after an edit; 10 passed on PostgreSQL (2026-12-09). Gap: unknown terms keys are accepted ([fr-048-configurable-validity.md](../../../docs/testing/fr-048-configurable-validity.md)). |
 | MET-42 | FR-051 | Planned | Deliver a successful validation for a shared stop. Verify estimated boarding attribution across candidate trips and the fallback for missing history. |
 | MET-65 | FR-080 | Automated | Create, edit, and retire a ticket type through the staff API. Verify validation, RBAC, catalogue visibility, and audit-safe preservation. |
 | MET-66 | FR-081 | Automated | Preserve original terms, price, and currency across staff edits and retirement for PENDING purchases, issued/active tickets, and subsequent validations. |

@@ -5,7 +5,8 @@ Scope: the shared dev environment.
 - Defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml).
 - Deployed by the `deploy-dev` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 
-Production is MET-141 / MET-143. This page holds **names only**: no secret value appears in git, in this page, in
+Production promotion (MET-141): [production-promotion.md](production-promotion.md). How dev and prod are kept apart, and what the self-hosted runner's `integration-dev` job
+touches: [environments.md](environments.md) (NFR-095, MET-143). This page holds **names only**: no secret value appears in git, in this page, in
 the job log or in a service specification.
 
 ## How a deploy runs (`deploy-dev`, push to `main`)
@@ -201,5 +202,6 @@ Notes:
   a dev mail sink (for example Mailpit) or keep in-app only.
 - **Occupancy → core service token: not defined.** occupancy-service can send `CORE_SERVICE_TOKEN_FILE`, but
   core-backend has no setting that checks such a token. It is left unset.
-- **Not managed here:** `validator-sim` and `disruption-sim` are command-line tools run on demand (NFR-003). The
-  self-hosted runner and Docker on the VM are not managed here either.
+- **Not managed here:** `validator-sim` and `disruption-sim` are command-line tools run on demand (NFR-003). Docker
+  on the VM and the runner registration are not managed here either. The runner's environment check and its one-time
+  node label are in [environments.md](environments.md).

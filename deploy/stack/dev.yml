@@ -48,7 +48,7 @@ x-db-healthcheck: &db-healthcheck
 
 x-core-env: &core-env
   SECRET_KEY_FILE: /run/secrets/core_secret_key
-  ALLOWED_HOSTS: '["core-backend","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  ALLOWED_HOSTS: '["core-backend","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
   POSTGRES_HOST: core-db
   POSTGRES_PORT: "5432"
   POSTGRES_DB: core
@@ -61,7 +61,7 @@ x-core-env: &core-env
 # Keep environment and secrets in sync with the migration job in the deploy-dev job (.github/workflows/ci.yml).
 x-ticketing-env: &ticketing-env
   SECRET_KEY_FILE: /run/secrets/ticketing_secret_key
-  ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
   POSTGRES_HOST: ticketing-db
   POSTGRES_PORT: "5432"
   POSTGRES_DB: ticketing
@@ -74,7 +74,7 @@ x-ticketing-env: &ticketing-env
 
 x-notification-env: &notification-env
   SECRET_KEY_FILE: /run/secrets/notification_secret_key
-  ALLOWED_HOSTS: '["notification-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  ALLOWED_HOSTS: '["notification-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
   POSTGRES_HOST: notification-db
   POSTGRES_PORT: "5432"
   POSTGRES_DB: notification
@@ -85,7 +85,7 @@ x-notification-env: &notification-env
 
 x-occupancy-env: &occupancy-env
   SECRET_KEY_FILE: /run/secrets/occupancy_secret_key
-  ALLOWED_HOSTS: '["occupancy-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+  ALLOWED_HOSTS: '["occupancy-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
   POSTGRES_HOST: occupancy-db
   POSTGRES_PORT: "5432"
   POSTGRES_DB: occupancy
@@ -223,7 +223,7 @@ services:
       SECRET_KEY_FILE: /run/secrets/payment_sim_secret_key
       SERVICE_TOKEN_FILE: /run/secrets/payment_sim_service_token
       SIM_DB_PATH: /data/payment_sim.sqlite3
-      ALLOWED_HOSTS: '["payment-sim","localhost"]'
+      ALLOWED_HOSTS: '["payment-sim","localhost","127.0.0.1"]'
     secrets:
       - payment_sim_secret_key
       - payment_sim_service_token

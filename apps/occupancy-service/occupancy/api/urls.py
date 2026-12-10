@@ -1,6 +1,7 @@
 from django.urls import path
 
 from occupancy.api.views import (
+    PublicTripExpectedCrowdingView,
     StaffPeakUsageAnalyticsView,
     StaffStopHourlyUsageAnalyticsView,
     StaffStopUsageAnalyticsView,
@@ -13,6 +14,11 @@ from occupancy.api.views import (
 )
 
 urlpatterns = [
+    path(
+        "trips/<uuid:trip_id>/expected-crowding",
+        PublicTripExpectedCrowdingView.as_view(),
+        name="public-trip-expected-crowding",
+    ),
     path("staff/trips", StaffTripOccupancyListView.as_view(), name="staff-trip-occupancy-list"),
     path("staff/trips/<uuid:trip_id>", StaffTripOccupancyDetailView.as_view(), name="staff-trip-occupancy-detail"),
     path(
