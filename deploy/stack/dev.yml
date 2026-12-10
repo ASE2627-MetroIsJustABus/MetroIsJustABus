@@ -15,14 +15,32 @@
 # replicas behind Swarm's service VIP (NFR-044, .ai/sdd/specs/horizontal-scaling/). API_REPLICAS sets how many; the
 # deploy-dev job does not set it, so dev runs one. A count is not a capacity target (no NFR-044 number is approved).
 # Workers, databases, RabbitMQ and payment-sim (SQLite) stay at one replica.
+# NFR-098 deployment strategy: health-gated rolling update with automatic rollback
+# (docs/decisions/nfr-098-deployment-strategy.md). Values that were Swarm defaults are written out so the policy is
+# visible in one place; the changes are monitor 30s -> 60s and an explicit rollback_config.
+# Known limit (NFR-098 decision record, constraint 1): core-backend, notification-service and occupancy-service
+# still run `migrate` at task start, contrary to conventions.md (Database), and are start-first: the new task migrates
+# while the old one serves. Until MET-197 moves them to pipeline jobs, every migration they ship must be
+# expand-only (backward compatible with the running image); a contract step needs its own release.
 x-app-deploy: &app-deploy
   replicas: ${API_REPLICAS:-1}
   restart_policy:
     condition: on-failure
   update_config:
-    order: start-first
+    parallelism: 1 # one task at a time: with several replicas the others keep serving
+    delay: 10s # pause between tasks so the next one starts only after the previous one settled
+    order: start-first # the new task must be healthy before the old one stops: no gap for HTTP clients
     failure_action: rollback
-    monitor: 30s
+    # The image HEALTHCHECK (start-period 5s, interval 15s, 3 retries) can mark a task unhealthy up to ~50 s after it
+    # starts; 30 s would end the watch before that. 60 s covers it.
+    monitor: 60s
+    max_failure_ratio: 0 # any failed task during the update triggers the rollback
+  rollback_config:
+    parallelism: 1
+    order: start-first # Swarm's default rollback order is stop-first, which would drop the service during a rollback
+    failure_action: pause # a failing rollback stops for a human instead of looping
+    monitor: 60s
+    max_failure_ratio: 0
 
 x-worker-deploy: &worker-deploy
   replicas: 1
@@ -30,9 +48,17 @@ x-worker-deploy: &worker-deploy
     condition: on-failure
     delay: 5s
   update_config:
+    parallelism: 1
     order: stop-first # one worker of each role at a time
     failure_action: rollback
+    monitor: 30s # no healthcheck (no HTTP): a failure shows as the process exiting, which happens at start
+    max_failure_ratio: 0
+  rollback_config:
+    parallelism: 1
+    order: stop-first
+    failure_action: pause
     monitor: 30s
+    max_failure_ratio: 0
 
 # MET-116: explicit non-guest broker credentials for every AMQP client.
 x-broker-env: &broker-env
@@ -215,6 +241,7 @@ services:
 
   payment-sim:
     image: ghcr.io/${REPO}/payment-sim:${TAG}
+    # Migrates at start (stop-first, so no old task runs alongside); see the NFR-098 known limit at the top.
     command:
       - sh
       - -c
@@ -236,12 +263,21 @@ services:
       restart_policy:
         condition: on-failure
       update_config:
+        parallelism: 1
         order: stop-first # the SQLite file must never be opened by two tasks at once
         failure_action: rollback
-        monitor: 30s
+        monitor: 60s # same image HEALTHCHECK timing as the APIs (NFR-098)
+        max_failure_ratio: 0
+      rollback_config: # NFR-098: stop-first here too (SQLite), pause instead of looping on a failing rollback
+        parallelism: 1
+        order: stop-first
+        failure_action: pause
+        monitor: 60s
+        max_failure_ratio: 0
 
   core-backend:
     image: ghcr.io/${REPO}/core-backend:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c
@@ -335,6 +371,7 @@ services:
 
   notification-service:
     image: ghcr.io/${REPO}/notification-service:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c
@@ -372,6 +409,7 @@ services:
 
   occupancy-service:
     image: ghcr.io/${REPO}/occupancy-service:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c

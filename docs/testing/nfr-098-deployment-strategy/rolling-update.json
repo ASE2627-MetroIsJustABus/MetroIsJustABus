@@ -1,0 +1,1494 @@
+{
+  "requirement": "NFR-098",
+  "ticket": "MET-146",
+  "environment": "throw-away docker:dind Swarm (single node), removed afterwards; NOT the dev VM",
+  "started_at": "2026-12-10T13:15:56.711650Z",
+  "revision": "54bf5d3d213058e599b0f19f33bbc18646315e51",
+  "git_dirty": true,
+  "phases": {
+    "a_deploy_A": {
+      "start": 1796908627.0,
+      "end": 1796908661.0,
+      "post_deploy_check_exit": 0
+    },
+    "baseline": {
+      "start": 1796908663.0,
+      "end": 1796908669.0
+    },
+    "b_ticketing-service_to_B": {
+      "start": 1796908669.0,
+      "end": 1796908736.0,
+      "seconds": 67.0,
+      "exit_code": 0,
+      "output_tail": "1796908736.",
+      "tasks": [
+        {
+          "id": "l4g3l8nx5uwqiq4hedhaz18me",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:B",
+          "state": "running",
+          "desired": "running",
+          "created_at": "2026-12-10T13:17:49.513076173Z",
+          "state_since": "2026-12-10T13:17:55.875750967Z",
+          "error": ""
+        },
+        {
+          "id": "7m88om0loybotqo5u63q8aqr3",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:A",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:07.694429346Z",
+          "state_since": "2026-12-10T13:17:59.827278974Z",
+          "error": ""
+        }
+      ],
+      "update_status": {
+        "State": "updating",
+        "StartedAt": "2026-12-10T13:17:49.512171485Z",
+        "Message": "update in progress"
+      }
+    },
+    "b_core-backend_to_B": {
+      "start": 1796908737.0,
+      "end": 1796908804.0,
+      "seconds": 67.0,
+      "exit_code": 0,
+      "output_tail": "1796908804.",
+      "tasks": [
+        {
+          "id": "obxppbyr5d8rofivqprertcrq",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:B",
+          "state": "running",
+          "desired": "running",
+          "created_at": "2026-12-10T13:18:57.961976393Z",
+          "state_since": "2026-12-10T13:19:04.34607638Z",
+          "error": ""
+        },
+        {
+          "id": "nmeahcp9m2nuuw2fx264z6u48",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:A",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:22.186923712Z",
+          "state_since": "2026-12-10T13:19:08.209260926Z",
+          "error": ""
+        },
+        {
+          "id": "8pnm8mvqmo1a20swosu9tpha8",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:A",
+          "state": "failed",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:07.691021927Z",
+          "state_since": "2026-12-10T13:17:22.154681624Z",
+          "error": "task: non-zero exit (1)"
+        }
+      ],
+      "update_status": {
+        "State": "updating",
+        "StartedAt": "2026-12-10T13:18:57.96006108Z",
+        "Message": "update in progress"
+      }
+    },
+    "c_ticketing_to_C": {
+      "start": 1796908809.0,
+      "end": 1796908882.0,
+      "seconds": 73.0,
+      "exit_code": 0,
+      "output_tail": "1796908882.",
+      "update_status": {
+        "State": "rollback_completed",
+        "StartedAt": "2026-12-10T13:20:09.552745757Z",
+        "CompletedAt": "2026-12-10T13:21:22.340480465Z",
+        "Message": "rollback completed"
+      },
+      "tasks": [
+        {
+          "id": "ym28q8gs4ht520aozaprqek8a",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:C",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:20:19.48296776Z",
+          "state_since": "2026-12-10T13:20:24.442722189Z",
+          "error": ""
+        },
+        {
+          "id": "56flhq0yairztyfnofcodvkt3",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:C",
+          "state": "failed",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:20:12.330374888Z",
+          "state_since": "2026-12-10T13:20:19.466401547Z",
+          "error": "task: non-zero exit (1)"
+        },
+        {
+          "id": "pa2cae4s4rbap46c4ng4vjaad",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:C",
+          "state": "failed",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:20:09.553545884Z",
+          "state_since": "2026-12-10T13:20:12.253737614Z",
+          "error": "task: non-zero exit (1)"
+        },
+        {
+          "id": "l4g3l8nx5uwqiq4hedhaz18me",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:B",
+          "state": "running",
+          "desired": "running",
+          "created_at": "2026-12-10T13:17:49.513076173Z",
+          "state_since": "2026-12-10T13:17:55.875750967Z",
+          "error": ""
+        },
+        {
+          "id": "7m88om0loybotqo5u63q8aqr3",
+          "image": "ghcr.io/example/metroisjustabus/ticketing-service:A",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:07.694429346Z",
+          "state_since": "2026-12-10T13:17:59.827278974Z",
+          "error": ""
+        }
+      ]
+    },
+    "d_core_manual_rollback": {
+      "start": 1796908887.0,
+      "end": 1796908954.0,
+      "exit_code": 0,
+      "update_status": {
+        "State": "rollback_completed",
+        "StartedAt": "2026-12-10T13:21:27.591116599Z",
+        "CompletedAt": "2026-12-10T13:22:34.055623378Z",
+        "Message": "rollback completed"
+      },
+      "tasks": [
+        {
+          "id": "qcrljavwt951uxojesi1tjrod",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:A",
+          "state": "running",
+          "desired": "running",
+          "created_at": "2026-12-10T13:21:27.594200446Z",
+          "state_since": "2026-12-10T13:21:33.98955681Z",
+          "error": ""
+        },
+        {
+          "id": "obxppbyr5d8rofivqprertcrq",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:B",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:18:57.961976393Z",
+          "state_since": "2026-12-10T13:21:37.850562681Z",
+          "error": ""
+        },
+        {
+          "id": "nmeahcp9m2nuuw2fx264z6u48",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:A",
+          "state": "shutdown",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:22.186923712Z",
+          "state_since": "2026-12-10T13:19:08.209260926Z",
+          "error": ""
+        },
+        {
+          "id": "8pnm8mvqmo1a20swosu9tpha8",
+          "image": "ghcr.io/example/metroisjustabus/core-backend:A",
+          "state": "failed",
+          "desired": "shutdown",
+          "created_at": "2026-12-10T13:17:07.691021927Z",
+          "state_since": "2026-12-10T13:17:22.154681624Z",
+          "error": "task: non-zero exit (1)"
+        }
+      ]
+    },
+    "e_ticketing_unreachable_db": {
+      "start": 1796908959.0,
+      "end": 1796909026.0,
+      "seconds": 67.0,
+      "exit_code": 0,
+      "output_tail": "1796909026.",
+      "update_status": {
+        "State": "updating",
+        "StartedAt": "2026-12-10T13:22:39.236389375Z",
+        "Message": "update in progress"
+      }
+    },
+    "e_manual_rollback": {
+      "start": 1796909036.0,
+      "end": 1796909104.0,
+      "exit_code": 0,
+      "update_status": {
+        "State": "rollback_completed",
+        "StartedAt": "2026-12-10T13:23:56.881627298Z",
+        "CompletedAt": "2026-12-10T13:25:04.444340901Z",
+        "Message": "rollback completed"
+      }
+    },
+    "end": {
+      "start": 1796909113.0
+    }
+  },
+  "checks": [
+    {
+      "check": "(a) stack at A, post-deploy check passed",
+      "result": "pass",
+      "observed": {
+        "ticketing-service": [
+          "A"
+        ],
+        "core-backend": [
+          "A"
+        ]
+      }
+    },
+    {
+      "check": "(b) ticketing-service now runs B only",
+      "result": "pass",
+      "observed": [
+        "B"
+      ]
+    },
+    {
+      "check": "(b) core-backend now runs B only",
+      "result": "pass",
+      "observed": [
+        "B"
+      ]
+    },
+    {
+      "check": "(c) Swarm rolled ticketing-service back to B automatically",
+      "result": "pass",
+      "observed": {
+        "update_status": {
+          "State": "rollback_completed",
+          "StartedAt": "2026-12-10T13:20:09.552745757Z",
+          "CompletedAt": "2026-12-10T13:21:22.340480465Z",
+          "Message": "rollback completed"
+        },
+        "running": [
+          "B"
+        ]
+      }
+    },
+    {
+      "check": "(d) manual rollback: core-backend runs A again",
+      "result": "pass",
+      "observed": [
+        "A"
+      ]
+    },
+    {
+      "check": "(b) no failed request while ticketing and core rolled to B",
+      "result": "pass",
+      "observed": {
+        "b_ticketing-service_to_B": {
+          "requests": 1152,
+          "ok": 1152,
+          "failed": 0,
+          "failed_statuses": [],
+          "failed_window_s": 0,
+          "latency_ms": {
+            "p50": 7.3,
+            "p95": 10.3,
+            "max": 433.8
+          },
+          "by_target": {
+            "core_ready": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 6.4,
+                "p95": 7.7,
+                "max": 10.3
+              }
+            },
+            "ticketing_ready": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 8.0,
+                "p95": 11.2,
+                "max": 433.8
+              }
+            },
+            "ticketing_ticket_types": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 7.7,
+                "p95": 9.4,
+                "max": 11.6
+              }
+            }
+          }
+        },
+        "b_core-backend_to_B": {
+          "requests": 1152,
+          "ok": 1152,
+          "failed": 0,
+          "failed_statuses": [],
+          "failed_window_s": 0,
+          "latency_ms": {
+            "p50": 7.4,
+            "p95": 10.4,
+            "max": 383.2
+          },
+          "by_target": {
+            "core_ready": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 6.4,
+                "p95": 7.6,
+                "max": 383.2
+              }
+            },
+            "ticketing_ready": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 8.0,
+                "p95": 11.3,
+                "max": 12.9
+              }
+            },
+            "ticketing_ticket_types": {
+              "requests": 384,
+              "ok": 384,
+              "failed": 0,
+              "failed_statuses": [],
+              "failed_window_s": 0,
+              "latency_ms": {
+                "p50": 7.6,
+                "p95": 9.5,
+                "max": 11.5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "check": "(c) no failed request during the broken update and its rollback",
+      "result": "pass",
+      "observed": {
+        "requests": 1263,
+        "ok": 1263,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.4,
+          "p95": 10.4,
+          "max": 13.1
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 7.6,
+              "max": 10.4
+            }
+          },
+          "ticketing_ready": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 8.2,
+              "p95": 11.3,
+              "max": 13.1
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.5,
+              "max": 11.6
+            }
+          }
+        }
+      }
+    },
+    {
+      "check": "(d) no failed request during the manual rollback of core",
+      "result": "pass",
+      "observed": {
+        "requests": 1152,
+        "ok": 1152,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.3,
+          "p95": 10.4,
+          "max": 366.8
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 8.1,
+              "max": 366.8
+            }
+          },
+          "ticketing_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.9,
+              "p95": 11.1,
+              "max": 12.4
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.6,
+              "max": 11.8
+            }
+          }
+        }
+      }
+    },
+    {
+      "check": "(e) recorded: a readiness-only failure is not caught by the liveness gate (requests fail until rolled back)",
+      "result": "pass",
+      "observed": {
+        "failed": 30,
+        "update_status": {
+          "State": "updating",
+          "StartedAt": "2026-12-10T13:22:39.236389375Z",
+          "Message": "update in progress"
+        }
+      }
+    }
+  ],
+  "dind_docker_version": "29.10.1",
+  "migration_job_exit": 0,
+  "policy": {
+    "ticketing-service": [
+      {
+        "Parallelism": 1,
+        "Delay": 10000000000,
+        "FailureAction": "rollback",
+        "Monitor": 60000000000,
+        "MaxFailureRatio": 0,
+        "Order": "start-first"
+      },
+      {
+        "Parallelism": 1,
+        "FailureAction": "pause",
+        "Monitor": 60000000000,
+        "MaxFailureRatio": 0,
+        "Order": "start-first"
+      }
+    ],
+    "core-backend": [
+      {
+        "Parallelism": 1,
+        "Delay": 10000000000,
+        "FailureAction": "rollback",
+        "Monitor": 60000000000,
+        "MaxFailureRatio": 0,
+        "Order": "start-first"
+      },
+      {
+        "Parallelism": 1,
+        "FailureAction": "pause",
+        "Monitor": 60000000000,
+        "MaxFailureRatio": 0,
+        "Order": "start-first"
+      }
+    ]
+  },
+  "probe": {
+    "total": {
+      "requests": 6408,
+      "ok": 6374,
+      "failed": 34,
+      "failed_statuses": [
+        "500",
+        "503"
+      ],
+      "failed_window_s": 78.4,
+      "latency_ms": {
+        "p50": 7.4,
+        "p95": 10.4,
+        "max": 474.3
+      }
+    },
+    "interval_ms": 150,
+    "by_phase": {
+      "a_deploy_A": {
+        "requests": 0,
+        "ok": 0,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": null,
+        "by_target": {}
+      },
+      "baseline": {
+        "requests": 90,
+        "ok": 90,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.7,
+          "p95": 11.1,
+          "max": 15.6
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 30,
+            "ok": 30,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 8.5,
+              "max": 9.0
+            }
+          },
+          "ticketing_ready": {
+            "requests": 30,
+            "ok": 30,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 9.0,
+              "p95": 12.5,
+              "max": 15.6
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 30,
+            "ok": 30,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.8,
+              "p95": 10.0,
+              "max": 11.6
+            }
+          }
+        }
+      },
+      "b_ticketing-service_to_B": {
+        "requests": 1152,
+        "ok": 1152,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.3,
+          "p95": 10.3,
+          "max": 433.8
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 7.7,
+              "max": 10.3
+            }
+          },
+          "ticketing_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 8.0,
+              "p95": 11.2,
+              "max": 433.8
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.4,
+              "max": 11.6
+            }
+          }
+        }
+      },
+      "b_core-backend_to_B": {
+        "requests": 1152,
+        "ok": 1152,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.4,
+          "p95": 10.4,
+          "max": 383.2
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 7.6,
+              "max": 383.2
+            }
+          },
+          "ticketing_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 8.0,
+              "p95": 11.3,
+              "max": 12.9
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.6,
+              "p95": 9.5,
+              "max": 11.5
+            }
+          }
+        }
+      },
+      "c_ticketing_to_C": {
+        "requests": 1263,
+        "ok": 1263,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.4,
+          "p95": 10.4,
+          "max": 13.1
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 7.6,
+              "max": 10.4
+            }
+          },
+          "ticketing_ready": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 8.2,
+              "p95": 11.3,
+              "max": 13.1
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 421,
+            "ok": 421,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.5,
+              "max": 11.6
+            }
+          }
+        }
+      },
+      "d_core_manual_rollback": {
+        "requests": 1152,
+        "ok": 1152,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.3,
+          "p95": 10.4,
+          "max": 366.8
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 8.1,
+              "max": 366.8
+            }
+          },
+          "ticketing_ready": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.9,
+              "p95": 11.1,
+              "max": 12.4
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 384,
+            "ok": 384,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.6,
+              "max": 11.8
+            }
+          }
+        }
+      },
+      "e_ticketing_unreachable_db": {
+        "requests": 152,
+        "ok": 126,
+        "failed": 26,
+        "failed_statuses": [
+          "500",
+          "503"
+        ],
+        "failed_window_s": 59.5,
+        "latency_ms": {
+          "p50": 7.3,
+          "p95": 10.5,
+          "max": 12.4
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 50,
+            "ok": 50,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.7,
+              "p95": 7.7,
+              "max": 9.5
+            }
+          },
+          "ticketing_ready": {
+            "requests": 51,
+            "ok": 38,
+            "failed": 13,
+            "failed_statuses": [
+              "503"
+            ],
+            "failed_window_s": 57.2,
+            "latency_ms": {
+              "p50": 7.9,
+              "p95": 10.8,
+              "max": 11.5
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 51,
+            "ok": 38,
+            "failed": 13,
+            "failed_statuses": [
+              "500"
+            ],
+            "failed_window_s": 56.9,
+            "latency_ms": {
+              "p50": 8.1,
+              "p95": 10.9,
+              "max": 12.4
+            }
+          }
+        }
+      },
+      "e_manual_rollback": {
+        "requests": 994,
+        "ok": 990,
+        "failed": 4,
+        "failed_statuses": [
+          "500",
+          "503"
+        ],
+        "failed_window_s": 7.0,
+        "latency_ms": {
+          "p50": 7.4,
+          "p95": 10.4,
+          "max": 474.3
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 332,
+            "ok": 332,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.4,
+              "p95": 7.6,
+              "max": 9.9
+            }
+          },
+          "ticketing_ready": {
+            "requests": 331,
+            "ok": 329,
+            "failed": 2,
+            "failed_statuses": [
+              "503"
+            ],
+            "failed_window_s": 4.7,
+            "latency_ms": {
+              "p50": 8.3,
+              "p95": 11.4,
+              "max": 474.3
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 331,
+            "ok": 329,
+            "failed": 2,
+            "failed_statuses": [
+              "500"
+            ],
+            "failed_window_s": 4.7,
+            "latency_ms": {
+              "p50": 7.7,
+              "p95": 9.2,
+              "max": 11.8
+            }
+          }
+        }
+      },
+      "end": {
+        "requests": 13,
+        "ok": 13,
+        "failed": 0,
+        "failed_statuses": [],
+        "failed_window_s": 0,
+        "latency_ms": {
+          "p50": 7.1,
+          "p95": 8.7,
+          "max": 8.8
+        },
+        "by_target": {
+          "core_ready": {
+            "requests": 5,
+            "ok": 5,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 6.7,
+              "p95": 7.0,
+              "max": 7.1
+            }
+          },
+          "ticketing_ready": {
+            "requests": 4,
+            "ok": 4,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 7.2,
+              "p95": 7.3,
+              "max": 7.4
+            }
+          },
+          "ticketing_ticket_types": {
+            "requests": 4,
+            "ok": 4,
+            "failed": 0,
+            "failed_statuses": [],
+            "failed_window_s": 0,
+            "latency_ms": {
+              "p50": 8.2,
+              "p95": 8.7,
+              "max": 8.8
+            }
+          }
+        }
+      }
+    }
+  },
+  "final_versions": {
+    "ticketing-service": [
+      "B"
+    ],
+    "core-backend": [
+      "A"
+    ]
+  },
+  "dind_removed": true,
+  "finished_at": "2026-12-10T13:25:18.079958Z",
+  "result": "pass",
+  "steps": [
+    {
+      "step": "start docker:dind",
+      "command": "docker run -d --privileged --name met146-dind-edcf929f --label met146=1 -v <repo>:/repo:ro docker:dind",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "658bd84d84c454f04e45abf24ccd1025b0d11764f2d979a9de28e8603034216e"
+    },
+    {
+      "step": "dind docker version",
+      "command": "docker exec met146-dind-edcf929f docker version --format {{.Server.Version}}",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "29.10.1"
+    },
+    {
+      "step": "install bash, openssl, python3",
+      "command": "docker exec met146-dind-edcf929f apk add --no-cache bash openssl python3",
+      "exit_code": 0,
+      "duration_s": 2.0,
+      "output_tail": "( 1/13) Installing readline (8.3.3-r1)\n( 2/13) Installing bash (5.3.9-r2)\n  Executing bash-5.3.9-r2.post-install\n( 3/13) Installing libbz2 (1.0.8-r6)\n( 4/13) Installing libffi (3.8.3-r0)\n( 5/13) Installing libgcc (15.2.0-r9)\n( 6/13) Installing libstdc++ (15.2.0-r9)\n( 7/13) Installing mpdecimal (4.0.1-r0)\n( 8/13) Installing libpanelw (6.6_p20261114-r0)\n( 9/13) Installing sqlite-libs (3.54.1-r0)\n(10/13) Installing python3 (3.14.11-r0)\n(11/13) Installing python3-pycache-pyc0 (3.14.11-r0)\n(12/13) Installing pyc (3.14.11-r0)\n(13/13) Installing python3-pyc (3.14.11-r0)\nExecuting busybox-1.38.0-r9.trigger\nOK: 70.9 MiB in 66 packages"
+    },
+    {
+      "step": "build core-backend:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=A -f /repo/apps/core-backend/Dockerfile -t ghcr.io/example/metroisjustabus/core-backend:A /repo",
+      "exit_code": 0,
+      "duration_s": 15.8,
+      "output_tail": "sha256:2678d13c2f7f04f237c9a152765fe9c8422e4848e0f7b0dd7fcfee04afa5d9b4"
+    },
+    {
+      "step": "build notification-service:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=A -f /repo/apps/notification-service/Dockerfile -t ghcr.io/example/metroisjustabus/notification-service:A /repo",
+      "exit_code": 0,
+      "duration_s": 8.2,
+      "output_tail": "sha256:e433b23688d621c0d7e566fa4f6b5e163a9d810824687f27142ffd6797bd1939"
+    },
+    {
+      "step": "build occupancy-service:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=A -f /repo/apps/occupancy-service/Dockerfile -t ghcr.io/example/metroisjustabus/occupancy-service:A /repo",
+      "exit_code": 0,
+      "duration_s": 8.1,
+      "output_tail": "sha256:62b4ef2b7806c2a4e409f696e7eef5929b16089a7d0707aa401358c64074d490"
+    },
+    {
+      "step": "build ticketing-service:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=A -f /repo/apps/ticketing-service/Dockerfile -t ghcr.io/example/metroisjustabus/ticketing-service:A /repo",
+      "exit_code": 0,
+      "duration_s": 10.3,
+      "output_tail": "sha256:118d7cb42e8e88ec34d85965289117798ac2a2e6d64d4fb7301475befe202b25"
+    },
+    {
+      "step": "build payment-sim:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=A -f /repo/simulators/payment-sim/Dockerfile -t ghcr.io/example/metroisjustabus/payment-sim:A /repo",
+      "exit_code": 0,
+      "duration_s": 5.2,
+      "output_tail": "sha256:c40725b7efbe4fba7fb94c41cf32e444e5e95d24bdc375aa119ee924b790621c"
+    },
+    {
+      "step": "build web:A",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --target runner --label org.opencontainers.image.version=A -f /repo/apps/web/Dockerfile -t ghcr.io/example/metroisjustabus/web:A /repo",
+      "exit_code": 0,
+      "duration_s": 13.5,
+      "output_tail": "sha256:5cec609102049044571a1b4c8b3c59e3f0ff1ac2ee1f4e793f49cdf037eca55b"
+    },
+    {
+      "step": "build ticketing-service:B",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=B -f /repo/apps/ticketing-service/Dockerfile -t ghcr.io/example/metroisjustabus/ticketing-service:B /repo",
+      "exit_code": 0,
+      "duration_s": 0.9,
+      "output_tail": "sha256:230e7b8c110bc89cfe096ab2f300214e18f9ae32826daa18166a6e89ad3783f6"
+    },
+    {
+      "step": "build core-backend:B",
+      "command": "docker exec met146-dind-edcf929f bash -c docker build -q --label org.opencontainers.image.version=B -f /repo/apps/core-backend/Dockerfile -t ghcr.io/example/metroisjustabus/core-backend:B /repo",
+      "exit_code": 0,
+      "duration_s": 1.0,
+      "output_tail": "sha256:b2ffa6a384b01e398158103194f93ac11d2b40b713ec7e897cdfa741e135a3eb"
+    },
+    {
+      "step": "build ticketing-service:C (broken configuration)",
+      "command": "docker exec met146-dind-edcf929f bash -c printf 'FROM ghcr.io/example/metroisjustabus/ticketing-service:B\\nENV DJANGO_SETTINGS_MODULE=config.nfr098_broken\\nLABEL org.opencontainers.image.version=C\\n' | docker build -q -t ghcr.io/example/metroisjustabus/ticketing-service:C -",
+      "exit_code": 0,
+      "duration_s": 0.5,
+      "output_tail": "sha256:c1fe559e45f63f58c4ed4cb75f4554241cf0cd176373992852faeba6247c8cd0"
+    },
+    {
+      "step": "LF copy of scripts, deploy and workflows",
+      "command": "docker exec met146-dind-edcf929f bash -c mkdir -p /work && cp -r /repo/scripts /repo/deploy /repo/.github /work/ && find /work -type f \\( -name '*.sh' -o -name '*.yml' -o -name '*.yaml' -o -name '*.py' \\) -exec sed -i 's/\\r$//' {} +",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": ""
+    },
+    {
+      "step": "setup-dev-host.sh",
+      "command": "docker exec met146-dind-edcf929f bash -c cd /work && bash scripts/infra/setup-dev-host.sh",
+      "exit_code": 0,
+      "duration_s": 1.3,
+      "output_tail": "res an existing stack before it runs migrations):\n       REPO=<owner/repo, lowercase> TAG=<commit sha> docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n     then run the ticketing migration job as in the deploy-dev job of .github/workflows/ci.yml.\n  3. Give values that other systems need (for example a validator token) to their owners through the password\n     manager; Swarm secrets cannot be read back.\n  4. DNS and TLS for the public host name are outside this repository."
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796908627."
+    },
+    {
+      "step": "deploy-dev step: Deploy stack (A)",
+      "command": "docker exec -e TAG=A -e GITHUB_REPOSITORY=example/metroisjustabus -e GITHUB_RUN_ID=1 -e GITHUB_RUN_ATTEMPT=1 met146-dind-edcf929f bash -c cd /work && export REPO=\"${GITHUB_REPOSITORY,,}\"\ndocker stack deploy --resolve-image never -c deploy/stack/dev.yml metro\n",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "Creating network metro_default\nCreating network metro_core-data\nCreating network metro_occupancy-data\nCreating network metro_ticketing-data\nCreating network metro_notification-data\nCreating service metro_payment-sim\nCreating service metro_ticketing-reconciler\nCreating service metro_notification-consumer\nCreating service metro_occupancy-consumer\nCreating service metro_ticketing-db\nCreating service metro_web\nCreating service metro_core-backend\nCreating service metro_ticketing-service\nCreating service metro_core-relay\nCreating service metro_rabbitmq\nCreating service metro_notification-service\nCreating service metro_notification-db\nCreating service metro_occupancy-service\nCreating service metro_occupancy-db\nCreating service metro_ticketing-relay\nCreating service metro_core-db\nSince --detach=false was not specified, tasks will be created in the background.\nIn a future release, --detach=false will become the default."
+    },
+    {
+      "step": "wait for ticketing-db",
+      "command": "docker exec met146-dind-edcf929f bash -c for i in $(seq 1 90); do c=$(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-db | head -n1); [ -n \"$c\" ] && docker exec \"$c\" pg_isready -q -U ticketing -d ticketing && exit 0; sleep 2; done; exit 1",
+      "exit_code": 0,
+      "duration_s": 16.7,
+      "output_tail": ""
+    },
+    {
+      "step": "deploy-dev step: Run ticketing-service migrations",
+      "command": "docker exec -e TAG=A -e GITHUB_REPOSITORY=example/metroisjustabus -e GITHUB_RUN_ID=1 -e GITHUB_RUN_ATTEMPT=1 -e MIGRATE_ALLOWED_HOSTS=[\"ticketing-service\",\"localhost\",\"127.0.0.1\",\"10.17.0.81\",\"metro.dei.uc.pt\"] met146-dind-edcf929f bash -c cd /work && export REPO=\"${GITHUB_REPOSITORY,,}\"\nbash scripts/deploy/run-ticketing-migrations.sh\n",
+      "exit_code": 0,
+      "duration_s": 6.5,
+      "output_tail": "Docker server version: 29.10.1 (replicated-job needs >= 20.10)\nn79pzalo22cs2vdbtxybpta9m\n--- migrate output ---\nOperations to perform:\n  Apply all migrations: audit, auth, contenttypes, outbox, purchases, ticket_types, tickets\nRunning migrations:\n  Applying audit.0001_initial... OK\n  Applying contenttypes.0001_initial... OK\n  Applying contenttypes.0002_remove_content_type_name... OK\n  Applying auth.0001_initial... OK\n  Applying auth.0002_alter_permission_name_max_length... OK\n  Applying auth.0003_alter_user_email_max_length... OK\n  Applying auth.0004_alter_user_username_opts... OK\n  Applying auth.0005_alter_user_last_login_null... OK\n  Applying auth.0006_require_contenttypes_0002... OK\n  Applying auth.0007_alter_validators_add_error_messages... OK\n  Applying auth.0008_alter_user_username_max_length... OK\n  Applying auth.0009_alter_user_last_name_max_length... OK\n  Applying auth.0010_alter_group_name_max_length... OK\n  Applying auth.0011_update_proxy_permissions... OK\n  Applying auth.0012_alter_user_first_name_max_length... OK\n  Applying outbox.0001_initial... OK\n  Applying ticket_types.0001_initial... OK\n  Applying purchases.0001_initial... OK\n  Applying tickets.0001_initial... OK\nTask state: Complete 2 seconds ago \nticketing-service migrations applied."
+    },
+    {
+      "step": "deploy-dev step: Check dev environment after deploy",
+      "command": "docker exec -e TAG=A -e GITHUB_REPOSITORY=example/metroisjustabus -e GITHUB_RUN_ID=1 -e GITHUB_RUN_ATTEMPT=1 -e POST_TIMEOUT_SECONDS=600 met146-dind-edcf929f bash -c cd /work && bash scripts/deploy/check-dev-environment.sh post",
+      "exit_code": 0,
+      "duration_s": 10.2,
+      "output_tail": "== Waiting up to 600s for stack metro: replicas, updates, health, readiness\nok       metro_core-backend 1/1\nok       metro_core-db 1/1\nok       metro_core-relay 1/1\nok       metro_notification-consumer 1/1\nok       metro_notification-db 1/1\nok       metro_notification-service 1/1\nok       metro_occupancy-consumer 1/1\nok       metro_occupancy-db 1/1\nok       metro_occupancy-service 1/1\nok       metro_payment-sim 1/1\nok       metro_rabbitmq 1/1\nok       metro_ticketing-db 1/1\nok       metro_ticketing-reconciler 1/1\nok       metro_ticketing-relay 1/1\nok       metro_ticketing-service 1/1\nok       metro_web 1/1\nEvery service of metro is running, healthy and ready."
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908661."
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "policy ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .Spec.UpdateConfig}}|{{json .Spec.RollbackConfig}}' metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"Parallelism\":1,\"Delay\":10000000000,\"FailureAction\":\"rollback\",\"Monitor\":60000000000,\"MaxFailureRatio\":0,\"Order\":\"start-first\"}|{\"Parallelism\":1,\"FailureAction\":\"pause\",\"Monitor\":60000000000,\"MaxFailureRatio\":0,\"Order\":\"start-first\"}"
+    },
+    {
+      "step": "policy core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .Spec.UpdateConfig}}|{{json .Spec.RollbackConfig}}' metro_core-backend",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"Parallelism\":1,\"Delay\":10000000000,\"FailureAction\":\"rollback\",\"Monitor\":60000000000,\"MaxFailureRatio\":0,\"Order\":\"start-first\"}|{\"Parallelism\":1,\"FailureAction\":\"pause\",\"Monitor\":60000000000,\"MaxFailureRatio\":0,\"Order\":\"start-first\"}"
+    },
+    {
+      "step": "write probe",
+      "command": "docker exec met146-dind-edcf929f bash -c cat > /tmp/probe.py <<'PY'\n\nimport json, os, time, urllib.error, urllib.request\ntargets = [\n    (\"ticketing_ready\", \"http://127.0.0.1:8000/health/ready\"),\n    (\"ticketing_ticket_types\", \"http://127.0.0.1:8000/api/ticketing/v1/ticket-types\"),\n    (\"core_ready\", \"http://127.0.0.1:8001/health/ready\"),\n]\nout = open(\"/tmp/probe.jsonl\", \"a\", buffering=1)\nwhile no \u2026",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": ""
+    },
+    {
+      "step": "start probe",
+      "command": "docker exec -d met146-dind-edcf929f python3 /tmp/probe.py",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": ""
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908668."
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908669."
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908669."
+    },
+    {
+      "step": "(b) roll ticketing-service to B",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service update --detach=false --no-resolve-image --image ghcr.io/example/metroisjustabus/ticketing-service:B metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 66.8,
+      "output_tail": "asks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_ticketing-service converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796908736."
+    },
+    {
+      "step": "tasks ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for t in $(docker service ps -q metro_ticketing-service); do docker inspect --format '{{json .ID}}|{{json .Spec.ContainerSpec.Image}}|{{json .Status.State}}|{{json .DesiredState}}|{{json .CreatedAt}}|{{json .Status.Timestamp}}|{{json .Status.Err}}' $t; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "\"l4g3l8nx5uwqiq4hedhaz18me\"|\"ghcr.io/example/metroisjustabus/ticketing-service:B\"|\"running\"|\"running\"|\"2026-12-10T13:17:49.513076173Z\"|\"2026-12-10T13:17:55.875750967Z\"|\"\"\n\"7m88om0loybotqo5u63q8aqr3\"|\"ghcr.io/example/metroisjustabus/ticketing-service:A\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:17:07.694429346Z\"|\"2026-12-10T13:17:59.827278974Z\"|\"\""
+    },
+    {
+      "step": "UpdateStatus ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"updating\",\"StartedAt\":\"2026-12-10T13:17:49.512171485Z\",\"Message\":\"update in progress\"}"
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "B"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908737."
+    },
+    {
+      "step": "(b) roll core-backend to B",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service update --detach=false --no-resolve-image --image ghcr.io/example/metroisjustabus/core-backend:B metro_core-backend",
+      "exit_code": 0,
+      "duration_s": 66.9,
+      "output_tail": "hat tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_core-backend converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796908804."
+    },
+    {
+      "step": "tasks core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for t in $(docker service ps -q metro_core-backend); do docker inspect --format '{{json .ID}}|{{json .Spec.ContainerSpec.Image}}|{{json .Status.State}}|{{json .DesiredState}}|{{json .CreatedAt}}|{{json .Status.Timestamp}}|{{json .Status.Err}}' $t; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "\"obxppbyr5d8rofivqprertcrq\"|\"ghcr.io/example/metroisjustabus/core-backend:B\"|\"running\"|\"running\"|\"2026-12-10T13:18:57.961976393Z\"|\"2026-12-10T13:19:04.34607638Z\"|\"\"\n\"nmeahcp9m2nuuw2fx264z6u48\"|\"ghcr.io/example/metroisjustabus/core-backend:A\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:17:22.186923712Z\"|\"2026-12-10T13:19:08.209260926Z\"|\"\"\n\"8pnm8mvqmo1a20swosu9tpha8\"|\"ghcr.io/example/metroisjustabus/core-backend:A\"|\"failed\"|\"shutdown\"|\"2026-12-10T13:17:07.691021927Z\"|\"2026-12-10T13:17:22.154681624Z\"|\"task: non-zero exit (1)\""
+    },
+    {
+      "step": "UpdateStatus core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_core-backend",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"updating\",\"StartedAt\":\"2026-12-10T13:18:57.96006108Z\",\"Message\":\"update in progress\"}"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908809."
+    },
+    {
+      "step": "(c) roll ticketing-service to broken C",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service update --detach=false --no-resolve-image --image ghcr.io/example/metroisjustabus/ticketing-service:C metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 73.2,
+      "output_tail": "asks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_ticketing-service converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796908882."
+    },
+    {
+      "step": "UpdateStatus ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"rollback_completed\",\"StartedAt\":\"2026-12-10T13:20:09.552745757Z\",\"CompletedAt\":\"2026-12-10T13:21:22.340480465Z\",\"Message\":\"rollback completed\"}"
+    },
+    {
+      "step": "tasks ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for t in $(docker service ps -q metro_ticketing-service); do docker inspect --format '{{json .ID}}|{{json .Spec.ContainerSpec.Image}}|{{json .Status.State}}|{{json .DesiredState}}|{{json .CreatedAt}}|{{json .Status.Timestamp}}|{{json .Status.Err}}' $t; done",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "\"ym28q8gs4ht520aozaprqek8a\"|\"ghcr.io/example/metroisjustabus/ticketing-service:C\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:20:19.48296776Z\"|\"2026-12-10T13:20:24.442722189Z\"|\"\"\n\"56flhq0yairztyfnofcodvkt3\"|\"ghcr.io/example/metroisjustabus/ticketing-service:C\"|\"failed\"|\"shutdown\"|\"2026-12-10T13:20:12.330374888Z\"|\"2026-12-10T13:20:19.466401547Z\"|\"task: non-zero exit (1)\"\n\"pa2cae4s4rbap46c4ng4vjaad\"|\"ghcr.io/example/metroisjustabus/ticketing-service:C\"|\"failed\"|\"shutdown\"|\"2026-12-10T13:20:09.553545884Z\"|\"2026-12-10T13:20:12.253737614Z\"|\"task: non-zero exit (1)\"\n\"l4g3l8nx5uwqiq4hedhaz18me\"|\"ghcr.io/example/metroisjustabus/ticketing-service:B\"|\"running\"|\"running\"|\"2026-12-10T13:17:49.513076173Z\"|\"2026-12-10T13:17:55.875750967Z\"|\"\"\n\"7m88om0loybotqo5u63q8aqr3\"|\"ghcr.io/example/metroisjustabus/ticketing-service:A\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:17:07.694429346Z\"|\"2026-12-10T13:17:59.827278974Z\"|\"\""
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908887."
+    },
+    {
+      "step": "(d) docker service rollback core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service rollback --detach=false metro_core-backend",
+      "exit_code": 0,
+      "duration_s": 67.0,
+      "output_tail": "...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_core-backend converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796908954."
+    },
+    {
+      "step": "UpdateStatus core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_core-backend",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"rollback_completed\",\"StartedAt\":\"2026-12-10T13:21:27.591116599Z\",\"CompletedAt\":\"2026-12-10T13:22:34.055623378Z\",\"Message\":\"rollback completed\"}"
+    },
+    {
+      "step": "tasks core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for t in $(docker service ps -q metro_core-backend); do docker inspect --format '{{json .ID}}|{{json .Spec.ContainerSpec.Image}}|{{json .Status.State}}|{{json .DesiredState}}|{{json .CreatedAt}}|{{json .Status.Timestamp}}|{{json .Status.Err}}' $t; done",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "output_tail": "\"qcrljavwt951uxojesi1tjrod\"|\"ghcr.io/example/metroisjustabus/core-backend:A\"|\"running\"|\"running\"|\"2026-12-10T13:21:27.594200446Z\"|\"2026-12-10T13:21:33.98955681Z\"|\"\"\n\"obxppbyr5d8rofivqprertcrq\"|\"ghcr.io/example/metroisjustabus/core-backend:B\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:18:57.961976393Z\"|\"2026-12-10T13:21:37.850562681Z\"|\"\"\n\"nmeahcp9m2nuuw2fx264z6u48\"|\"ghcr.io/example/metroisjustabus/core-backend:A\"|\"shutdown\"|\"shutdown\"|\"2026-12-10T13:17:22.186923712Z\"|\"2026-12-10T13:19:08.209260926Z\"|\"\"\n\"8pnm8mvqmo1a20swosu9tpha8\"|\"ghcr.io/example/metroisjustabus/core-backend:A\"|\"failed\"|\"shutdown\"|\"2026-12-10T13:17:07.691021927Z\"|\"2026-12-10T13:17:22.154681624Z\"|\"task: non-zero exit (1)\""
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796908959."
+    },
+    {
+      "step": "(e) ticketing-service with an unreachable database host",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service update --detach=false --no-resolve-image --env-add POSTGRES_HOST=nfr098-no-such-db metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 66.8,
+      "output_tail": "asks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 10 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 9 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 8 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_ticketing-service converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796909026."
+    },
+    {
+      "step": "UpdateStatus ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"updating\",\"StartedAt\":\"2026-12-10T13:22:39.236389375Z\",\"Message\":\"update in progress\"}"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.2,
+      "output_tail": "1796909036."
+    },
+    {
+      "step": "(e) docker service rollback ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service rollback --detach=false metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 68.0,
+      "output_tail": "erify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 7 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 6 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 5 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 4 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 3 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 2 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Waiting 1 seconds to verify that tasks are stable...\nverify: Service metro_ticketing-service converged"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796909104."
+    },
+    {
+      "step": "UpdateStatus ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c docker service inspect --format '{{json .UpdateStatus}}' metro_ticketing-service",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "{\"State\":\"rollback_completed\",\"StartedAt\":\"2026-12-10T13:23:56.881627298Z\",\"CompletedAt\":\"2026-12-10T13:25:04.444340901Z\",\"Message\":\"rollback completed\"}"
+    },
+    {
+      "step": "clock",
+      "command": "docker exec met146-dind-edcf929f bash -c date +%s.%N",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "1796909113."
+    },
+    {
+      "step": "stop probe",
+      "command": "docker exec met146-dind-edcf929f bash -c touch /tmp/probe.stop; sleep 1",
+      "exit_code": 0,
+      "duration_s": 1.3,
+      "output_tail": ""
+    },
+    {
+      "step": "read probe",
+      "command": "docker exec met146-dind-edcf929f bash -c cat /tmp/probe.jsonl",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "}"
+    },
+    {
+      "step": "running version ticketing-service",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_ticketing-service); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "B"
+    },
+    {
+      "step": "running version core-backend",
+      "command": "docker exec met146-dind-edcf929f bash -c for c in $(docker ps -q --filter label=com.docker.swarm.service.name=metro_core-backend); do docker inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' \"$(docker inspect --format '{{.Image}}' $c)\"; done",
+      "exit_code": 0,
+      "duration_s": 0.3,
+      "output_tail": "A"
+    }
+  ]
+}
