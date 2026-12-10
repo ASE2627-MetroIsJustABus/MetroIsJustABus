@@ -44,7 +44,7 @@
     "HistoricalDemandWeight": {"owner": "occupancy-service", "in_design": false, "models": ["occupancy.HistoricalDemandWeight"], "write": "manage.py refresh_historical_demand_weights"},
     "occupancy StaffAudit": {"owner": "occupancy-service", "in_design": false, "models": ["occupancy.StaffAuditLog"], "write": "with each occupancy staff change"},
     "Subscription": {"owner": "notification-service", "in_design": true, "models": ["subscriptions.Subscription"], "write": "/api/notifications/v1/subscriptions"},
-    "SubscriptionRevision": {"owner": "notification-service", "in_design": true, "models": [], "write": "not implemented as a stored entity"},
+    "SubscriptionRevision": {"owner": "notification-service", "in_design": true, "models": ["subscriptions.SubscriptionHistory"], "write": "with each subscription create, cancel or re-activation"},
     "NotificationPreference": {"owner": "notification-service", "in_design": true, "models": ["preferences.NotificationPreference"], "write": "/api/notifications/v1/preferences"},
     "PreferenceRevision": {"owner": "notification-service", "in_design": true, "models": ["preferences.PreferenceHistory"], "write": "with each preference change"},
     "Notification": {"owner": "notification-service", "in_design": true, "models": ["notifications.NotificationRecord", "inbox.InboxNotification"], "write": "change events (consumer); read state via /api/notifications/v1/inbox"},

@@ -58,5 +58,36 @@
       "Subscription",
       "Notification"
     ]
+  },
+  "retention": {
+    "description": "FR-103 (MET-80): retained history per FR-103 term, keyed by ownership-map entity. Retention is enforced by not deleting; no expiry runs (disposal after the A-09 window is follow-up work). Checked by tests/architecture/test_fr103_history_retention.py.",
+    "policy": ".ai/steering/decisions/A-09-history-retention.md",
+    "closedHistoryMonths": 12,
+    "backupDays": 30,
+    "expiry": "not implemented; retained at least closedHistoryMonths after closure",
+    "fr103": {
+      "schedules": ["Schedule", "ScheduleVariant", "ScheduledTrip", "StopTime"],
+      "trips": ["ScheduledTrip", "StopTime", "TripOperationalState"],
+      "disruptions": ["Disruption", "DisruptionScope", "DisruptionChange"],
+      "tickets": ["Purchase", "Ticket", "TicketStateChange"],
+      "validations": ["ValidationAttempt"],
+      "subscriptions": ["Subscription", "SubscriptionRevision"],
+      "notifications": ["Notification"]
+    },
+    "derived": {
+      "TripOperationalState": "not stored; rebuilt at read time from retained disruptions and their change history"
+    },
+    "hardDeleteAllowlist": [
+      {
+        "model": "disruptions.DisruptionScope",
+        "file": "apps/core-backend/disruptions/services.py",
+        "reason": "current-scope index replaced on a scope edit; every scope version stays in append-only DisruptionChange.snapshot.scope"
+      },
+      {
+        "model": "schedules.StopTime",
+        "file": "apps/core-backend/schedules/services.py",
+        "reason": "stop times are replaced only while the schedule is a draft; published stop times are never deleted"
+      }
+    ]
   }
 }
