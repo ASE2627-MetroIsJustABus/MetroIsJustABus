@@ -12,6 +12,7 @@ required_jobs:
   - secret-scan
   - security
   - quality-gate-selftest
+  - verification-policy
   - pipeline-guards
   - containerisation
   - architecture
