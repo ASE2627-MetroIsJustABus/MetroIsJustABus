@@ -1,0 +1,8 @@
+[run]
+omit =
+    */tests/*
+    */migrations/*
+    */__pycache__/*
+    manage.py
+    config/wsgi.py
+    config/gunicorn.py

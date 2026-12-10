@@ -23,7 +23,10 @@ def test_images_match_ci_build_matrix() -> None:
     ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     matrix = ci["jobs"]["build-images"]["strategy"]["matrix"]["include"]
     expected = {entry["name"]: (entry["dockerfile"], entry.get("target")) for entry in matrix}
-    assert dind_exercise.IMAGES == expected
+    # ci.yml builds all 8 component images (NFR-096), whereas dind_exercise builds the 6 images in deploy/stack/dev.yml.
+    assert set(dind_exercise.IMAGES) <= set(expected)
+    for name, spec in dind_exercise.IMAGES.items():
+        assert expected[name] == spec
 
 
 def test_stack_app_images_are_all_built() -> None:
