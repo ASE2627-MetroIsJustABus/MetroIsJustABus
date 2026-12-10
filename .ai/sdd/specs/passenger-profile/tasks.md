@@ -15,8 +15,8 @@ proposed with MET-21 (approval in PR review).
 
 FR-023 (Should): a passenger deletes their own account. NFR-056 (Must): personal data is minimised and protected, and
 passengers can access, correct and delete it. Policy: [A-09](../../../steering/decisions/A-09-history-retention.md).
-Access and correction are PP-T1 and PP-T2. Linear: MET-22, MET-119. Status: proposed with MET-119 (approval in PR
-review).
+Access and correction are PP-T1 and PP-T2. Linear: MET-22, MET-119. Status: proposed with MET-119; PP-T5 to
+PP-T11 approved by xia on 2026-12-10 in the PR #147 review.
 
 | Task | Requirements | Done when |
 |---|---|---|
