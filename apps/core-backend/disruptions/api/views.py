@@ -69,6 +69,7 @@ def _paginated_disruption_list(view: APIView, request: Request, *, include_close
         at=filters.get("at"),
         period_from=filters.get("periodFrom"),
         period_to=filters.get("periodTo"),
+        match_all=filters.get("match") == "all",
         clock=default_clock,
     )
     paginator = NewestFirstCursorPagination()

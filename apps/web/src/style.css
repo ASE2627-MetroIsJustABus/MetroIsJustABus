@@ -52,3 +52,10 @@ select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6
 .board .time { font-size: 1.25rem; font-weight: 650; }
 .status { font-weight: 600; } .status-delayed { color: #8a4b00; } .status-cancelled, .status-diverted { color: #8d2418; }
 @media (min-width: 640px) { .window { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; } .window button { margin-bottom: .9rem; } }
+/* FR-008 / FR-014: search and disruption filters, mobile-first (one column, then a row). */
+.search, .filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; max-width: none; }
+.kind { display: inline-block; min-width: 3.2rem; padding: .05rem .45rem; border-radius: 6px; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
+.kind-line { background: #dcefe6; color: #0b5e44; } .kind-stop { background: #e3ecf7; color: #1f4b7a; }
+.reset { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 640px) { .search { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } .search button { margin-bottom: .9rem; }
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; } }

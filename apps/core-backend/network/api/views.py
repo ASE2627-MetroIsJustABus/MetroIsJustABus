@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView
@@ -21,6 +21,7 @@ from network import selectors, services
 from network.api.serializers import (
     LineOrderedStopsResponseSerializer,
     LineResponseSerializer,
+    NetworkListQuerySerializer,
     NetworkPeriodQuerySerializer,
     StaffLineCreateRequestSerializer,
     StaffLinePatternUpdateRequestSerializer,
@@ -55,6 +56,16 @@ def _parse_period_query(request: Request) -> tuple[datetime | None, datetime | N
     return params.get("at"), params.get("periodFrom"), params.get("periodTo")
 
 
+def _search(queryset: QuerySet[Any], request: Request) -> QuerySet[Any]:
+    """FR-008: name contains or code starts with `q`, case-insensitive; one filter on the same query, no extra round trip."""
+    query = NetworkListQuerySerializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    text = query.validated_data.get("q")
+    if not text:
+        return queryset
+    return queryset.filter(Q(name__icontains=text) | Q(code__istartswith=text))
+
+
 def _list_with_disruptions(
     view: ListAPIView,  # type: ignore[type-arg]
     request: Request,
@@ -62,7 +73,7 @@ def _list_with_disruptions(
     target: Literal["line", "stop"],
 ) -> Response:
     at, period_from, period_to = _parse_period_query(request)
-    queryset = view.filter_queryset(view.get_queryset())
+    queryset = _search(view.filter_queryset(view.get_queryset()), request)
     page = view.paginate_queryset(queryset)
     items = list(page) if page is not None else list(queryset)
     ids = [item.id for item in items]
@@ -90,7 +101,10 @@ def _list_with_disruptions(
     return Response(serializer.data)
 
 
-@extend_schema(summary="List all active lines (FR-001, FR-010)", parameters=[NetworkPeriodQuerySerializer])
+@extend_schema(
+    summary="List all active lines, optionally searched (FR-001, FR-008, FR-010)",
+    parameters=[NetworkListQuerySerializer],
+)
 class LineListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
     permission_classes = [AllowAny]  # public on purpose: any visitor can list lines (FR-001, FR-024)
     authentication_classes = []
@@ -136,7 +150,10 @@ class LineOrderedStopsView(APIView):
         )
 
 
-@extend_schema(summary="List all active stops (FR-001, FR-010)", parameters=[NetworkPeriodQuerySerializer])
+@extend_schema(
+    summary="List all active stops, optionally searched (FR-001, FR-008, FR-010)",
+    parameters=[NetworkListQuerySerializer],
+)
 class StopListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
     permission_classes = [AllowAny]  # public on purpose: any visitor can list stops (FR-001, FR-024)
     authentication_classes = []

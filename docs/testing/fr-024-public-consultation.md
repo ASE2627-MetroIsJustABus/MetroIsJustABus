@@ -1,5 +1,9 @@
 # FR-024: public network consultation without an account (MET-23)
 
+> **FR-008 and FR-014** (search, and filtered active disruptions) build on these screens: see
+> [fr-008-fr-014-search-and-filters.md](fr-008-fr-014-search-and-filters.md). The screenshots in
+> `fr-024-public-consultation/` were refreshed by that run.
+
 Requirement: FR-024 (Should), "Consulting network information (FR-001 to FR-014) shall not require an account."
 Tasks: [.ai/sdd/specs/public-consultation/tasks.md](../../.ai/sdd/specs/public-consultation/tasks.md) (PC-T1 to PC-T8).
 

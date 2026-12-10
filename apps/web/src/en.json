@@ -101,5 +101,19 @@
   "wholeNetwork": "Scope: not limited to a line or stop",
   "consultError": "Network information could not be loaded. Please try again.",
   "signInForAccount": "Sign in or create an account to buy tickets and see your notifications.",
-  "affectedTrips": "Trips affected: {{count}}"
+  "affectedTrips": "Trips affected: {{count}}",
+  "search": "Find a line or stop",
+  "searchLabel": "Name or code",
+  "searchButton": "Search",
+  "noMatches": "No lines or stops match.",
+  "type_line": "Line",
+  "type_stop": "Stop",
+  "filterLine": "Line",
+  "filterStop": "Stop",
+  "anyLine": "All lines",
+  "anyStop": "All stops",
+  "filterFrom": "From date",
+  "filterTo": "To date",
+  "resetFilters": "Clear filters",
+  "noFilteredDisruptions": "No disruptions match these filters."
 }

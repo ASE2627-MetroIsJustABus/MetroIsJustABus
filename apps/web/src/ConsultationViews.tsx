@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { clients } from "./api/client";
 import type { components } from "./api/generated/core";
-import { defaultWindow, departureState, viewHash, type DepartureWindow } from "./consultation";
+import { defaultWindow, departureState, disruptionQuery, parseView, searchResults, viewHash, type DepartureWindow, type DisruptionFilters } from "./consultation";
 
 type Summary = components["schemas"]["NetworkDisruptionSummary"];
 const api = () => clients();
@@ -131,21 +131,79 @@ export function StopView({ id }: { id: string }) {
   </div>;
 }
 
-export function DisruptionsView() {
+// FR-008: one search box finds lines and stops by name or code; each result says what it is.
+export function SearchBox() {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<"ACTIVE" | "PLANNED">("ACTIVE");
-  const list = useQuery({ queryKey: ["disruptions", status], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/disruptions", { params: { query: { status, limit: 200 } }, signal });
+  const [draft, setDraft] = useState("");
+  const [term, setTerm] = useState("");
+  const results = useQuery({ queryKey: ["search", term], enabled: term.length >= 2, queryFn: async ({ signal }) => {
+    const query = { q: term, limit: 20 };
+    const [lines, stops] = await Promise.all([
+      api().core.GET("/api/core/v1/lines", { params: { query }, signal }),
+      api().core.GET("/api/core/v1/stops", { params: { query }, signal }),
+    ]);
+    if (!lines.data || !stops.data) throw new Error("consultError");
+    return searchResults(lines.data.results, stops.data.results);
+  } });
+  function onSubmit(event: FormEvent) { event.preventDefault(); setTerm(draft.trim()); }
+  return <section className="card" aria-labelledby="search-title"><h2 id="search-title">{t("search")}</h2>
+    <form className="search" role="search" onSubmit={onSubmit}>
+      <label>{t("searchLabel")}<input type="search" minLength={2} maxLength={100} required value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
+      <button>{t("searchButton")}</button>
+    </form>
+    {term.length >= 2 && <Status pending={results.isPending} error={results.isError} empty={results.data?.length === 0} emptyKey="noMatches" />}
+    <ul className="plain" aria-live="polite">{results.data?.map((item) => <li key={`${item.type}-${item.id}`} data-testid="search-result" data-type={item.type}>
+      <a className="row-link" href={item.href}><span className={`kind kind-${item.type}`}>{t(`type_${item.type}`)}</span> <strong>{item.code}</strong> {item.name}</a>
+    </li>)}</ul>
+  </section>;
+}
+
+// FR-014: active (or planned) disruptions, narrowed by line, stop and a period of local days; the filters live in
+// the address, so a filtered list can be shared, and every filter narrows the others (match=all).
+export function DisruptionsView({ filters }: { filters: DisruptionFilters }) {
+  const { t } = useTranslation();
+  const lines = useQuery({ queryKey: ["lines"], queryFn: async ({ signal }) => {
+    const result = await api().core.GET("/api/core/v1/lines", { params: { query: { limit: 200 } }, signal });
     if (!result.data) throw new Error("consultError");
     return result.data.results;
   } });
+  const stops = useQuery({ queryKey: ["stops"], queryFn: async ({ signal }) => {
+    const result = await api().core.GET("/api/core/v1/stops", { params: { query: { limit: 200 } }, signal });
+    if (!result.data) throw new Error("consultError");
+    return result.data.results;
+  } });
+  const list = useQuery({ queryKey: ["disruptions", filters], queryFn: async ({ signal }) => {
+    const result = await api().core.GET("/api/core/v1/disruptions", { params: { query: disruptionQuery(filters) }, signal });
+    if (!result.data) throw new Error("consultError");
+    return result.data.results;
+  } });
+  // Each change starts from the address, not from this render's props: two quick changes (status, then a date)
+  // must not lose the first one before the view re-renders.
+  function set(key: keyof DisruptionFilters, value: string) {
+    const current = parseView(window.location.hash);
+    const base = current.name === "disruptions" ? (current.filters ?? {}) : {};
+    window.location.hash = viewHash({ name: "disruptions", filters: { ...base, [key]: value || undefined } });
+  }
+  const filtered = Object.keys(filters).length > 0;
   return <section className="card" aria-labelledby="disruptions-title"><h2 id="disruptions-title">{t("disruptions")}</h2>
-    <label>{t("disruptionStatus")}<select value={status} onChange={(e) => setStatus(e.target.value as "ACTIVE" | "PLANNED")}>
-      <option value="ACTIVE">{t("dstatus_ACTIVE")}</option><option value="PLANNED">{t("dstatus_PLANNED")}</option>
-    </select></label>
-    <Status pending={list.isPending} error={list.isError} empty={list.data?.length === 0} emptyKey="noDisruptions" />
-    {list.data?.map((item) => <article key={item.id} data-testid="disruption">
-      <h3>{item.title}</h3>
+    <form className="filters" onSubmit={(e) => e.preventDefault()}>
+      <label>{t("disruptionStatus")}<select aria-label={t("disruptionStatus")} value={filters.status ?? "ACTIVE"} onChange={(e) => set("status", e.target.value === "ACTIVE" ? "" : e.target.value)}>
+        <option value="ACTIVE">{t("dstatus_ACTIVE")}</option><option value="PLANNED">{t("dstatus_PLANNED")}</option>
+      </select></label>
+      <label>{t("filterLine")}<select aria-label={t("filterLine")} value={filters.line ?? ""} onChange={(e) => set("line", e.target.value)}>
+        <option value="">{t("anyLine")}</option>
+        {lines.data?.map((line) => <option key={line.id} value={line.id}>{line.code} · {line.name}</option>)}
+      </select></label>
+      <label>{t("filterStop")}<select aria-label={t("filterStop")} value={filters.stop ?? ""} onChange={(e) => set("stop", e.target.value)}>
+        <option value="">{t("anyStop")}</option>
+        {stops.data?.map((stop) => <option key={stop.id} value={stop.id}>{stop.name} ({stop.code})</option>)}
+      </select></label>
+      <label>{t("filterFrom")}<input type="date" value={filters.from ?? ""} onChange={(e) => set("from", e.target.value)} /></label>
+      <label>{t("filterTo")}<input type="date" value={filters.to ?? ""} onChange={(e) => set("to", e.target.value)} /></label>
+      {filtered && <a className="reset" href={viewHash({ name: "disruptions" })}>{t("resetFilters")}</a>}
+    </form>
+    <Status pending={list.isPending} error={list.isError} empty={list.data?.length === 0} emptyKey={filtered ? "noFilteredDisruptions" : "noDisruptions"} />
+    {list.data?.map((item) => <article key={item.id} data-testid="disruption">      <h3>{item.title}</h3>
       <p className="muted">{t("disruptionMeta", { type: t(`dtype_${item.type}`), status: t(`dstatus_${item.status}`) })}</p>
       <p>{item.effectiveTo ? t("periodTo", { from: new Date(item.effectiveFrom), to: new Date(item.effectiveTo) }) : t("period", { from: new Date(item.effectiveFrom) })}</p>
       {item.delayMinutes !== null && <p>{t("delayOf", { count: item.delayMinutes })}</p>}
