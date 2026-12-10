@@ -141,6 +141,11 @@ gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python
 gate "architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
   --with pyyaml python -m pytest tests/architecture -q
 
+if changed "^scripts/release/|^tests/release/|$SHARED"; then
+  gate "tests: release (DEL-01, REL-01)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/release -o pythonpath=. -q
+fi
+
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
   trailer_of() { git log -1 --format="%(trailers:key=$1,valueonly=true,unfold=true)" "$2" | sed '/^[[:space:]]*$/d'; }

@@ -762,6 +762,20 @@ jobs:
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
         run: uv run --locked --group dev pytest --no-migrations -m "not system"
 
+  test-release:
+    name: Tests (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run release packager and reviewer tests
+        run: uv run --no-project --python 3.13 --with pytest python -m pytest tests/release -o pythonpath=. -q
+
   # NFR-091: no deployable artefact is created before every quality gate passed. `needs` lists every gate job
   # except commit-trailers, which runs on pull requests only (a skipped need would skip the build on push);
   # it still blocks the PR. tests/pipeline fails when a new gate job is not listed here.
@@ -790,6 +804,7 @@ jobs:
       - test-core
       - test-notification
       - test-occupancy
+      - test-release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -928,6 +943,7 @@ jobs:
       - test-core
       - test-notification
       - test-occupancy
+      - test-release
       - build-images
       - artefact-manifest
     runs-on: ubuntu-latest
