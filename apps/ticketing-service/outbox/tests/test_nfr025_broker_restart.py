@@ -12,7 +12,9 @@ rolled back; a restarted relay publishes B once; a further pass publishes nothin
 Needs PostgreSQL, RabbitMQ and FAILURE_RECOVERY_RABBITMQ_CONTAINER (the broker's container name), all provided by
 scripts/test/run-failure-recovery.sh --all, scripts/ci/run-dev-integration.sh and scripts/ci-check.sh. Without a
 reachable broker it skips with the reason (CI test-ticketing has none); those runners fail on any skip. A reachable
-broker without the container name fails.
+broker without the container name skips too (the
+ticketing suite also runs inside the deployed-contracts stacks, whose broker this test must not restart); a container
+name without docker fails.
 """
 
 import json
@@ -61,8 +63,12 @@ def _broker_container() -> str:
     except OSError as exc:  # CI test-ticketing has no broker; the runner and the integration gates fail on a skip
         pytest.skip(f"RabbitMQ not reachable at {settings.RABBITMQ_HOST}:{settings.RABBITMQ_PORT}: {exc}")
     container = os.environ.get("FAILURE_RECOVERY_RABBITMQ_CONTAINER", "")
-    if not container or shutil.which("docker") is None:
-        pytest.fail("a broker is reachable but FAILURE_RECOVERY_RABBITMQ_CONTAINER (or docker) is missing")
+    if not container:
+        # A broker this test may not restart (e.g. the ticketing suite run inside the deployed-contracts stacks).
+        # The environments that own a throw-away broker set the variable and fail on any skip.
+        pytest.skip("FAILURE_RECOVERY_RABBITMQ_CONTAINER not set: no restartable broker container")
+    if shutil.which("docker") is None:
+        pytest.fail("FAILURE_RECOVERY_RABBITMQ_CONTAINER is set but docker is not on PATH")
     return container
 
 
