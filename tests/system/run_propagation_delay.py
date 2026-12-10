@@ -4,7 +4,7 @@
 # ///
 """NFR-031 / MET-105: measure cross-component propagation delay with the real service processes.
 
-Bounds (.ai/sdd/specs/eventual-consistency/requirements.md, proposed 2026-12-09): normal path 30 s from the source
+Bounds (.ai/sdd/specs/eventual-consistency/requirements.md, team-approved 2026-12-10): normal path 30 s from the source
 commit (EC-02); recovery path 60 s from consumer start until the retained backlog is visible (EC-03).
 
 The runner starts throw-away postgres:17 and rabbitmq:4 containers and runs the services' own code with uv, as

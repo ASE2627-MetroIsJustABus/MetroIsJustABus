@@ -58,7 +58,7 @@ MetroIsJustABus is a distributed software system for an urban bus network. It gi
 - Native mobile apps
 
 ## Success Metrics
-Targets are proposed. The project statement gives none, and the team must confirm them (see the requirements specification, section 3.5).
+Targets are proposed. The project statement gives none, and the team must confirm them (see the requirements specification, section 3.5). The [A-10 academic dataset and offered-load profile](decisions/A-10-network-size-and-performance-load.md) was approved on 2026-12-08; that approval excludes latency/error thresholds and performance compliance. Environment and acceptance decisions below remain prerequisites.
 Before these become acceptance criteria, the team must approve the workload (data volume, concurrent users and request/event rates), test environment, warm/cold-cache conditions and measurement window. API latency is measured from ingress receipt to response completion, including synchronous dependencies; notification latency is measured from the triggering transaction's commit to inbox visibility or SMTP acceptance, separately by channel. Availability is measured for consultation and validation separately by external probes over the calendar month, with probe frequency, success criteria and maintenance exclusions agreed in advance. SMTP acceptance does not measure recipient delivery. The deployment does not promise uninterrupted service through loss of its single production host.
 - Availability of the production core (consultation and validation) of at least 99.5% per month
 - Read requests for lines, stops, schedules and departures: p95 under 500 ms
@@ -66,3 +66,7 @@ Before these become acceptance criteria, the team must approve the workload (dat
 - Notification visible in the inbox or accepted by sandbox SMTP within 30 s of the triggering transaction's commit under the agreed nominal load
 - Zero duplicate tickets, validations or notification records in failure-injection tests; e-mail retry and uncertain-send scenarios are reported separately
 - Consultation and unrelated functions keep working when the notification service is down
+
+## A-11 public crowding policy
+
+[ADR A-11](decisions/A-11-public-expected-crowding.md) records human approval on 2026-12-09 of the same coarse historical-estimate view for visitors/passengers, with operational numbers staff-only and no personal records exposed. Missing/insufficient data is UNKNOWN; stale is explicit, never zero/LOW. This does not claim live occupancy, guaranteed capacity or FR-053 completion. Historical algorithm, sample/window/freshness/classification rules and public API/UI implementation remain prerequisites.

@@ -16,8 +16,8 @@
 - **Estimation honesty (`FR-056` / `MET-47`):** Explicitly mark every response with `isEstimated: true`, `alightingTracked: false`, `estimationNote`, `allocationModes`, `asOf`, `ruleVersion`, and `completeness`; never claim measured onboard counts or legal over-capacity detection.
 - **Staff usage & historical analytics (`FR-052` / `MET-43`, `FR-083` / `MET-68`):** Query boardings per stop and period (breaking down attributed vs. unattributed entrance observations), boardings grouped by stop and local operating hour (`GET /api/occupancy/v1/staff/usage/stop-hours`, `Europe/Lisbon`), busiest trips with reconciled capacity and estimated available capacity, and peak hours in `OPERATING_TIMEZONE` (`Europe/Lisbon`). Ticket-sales aggregation (`FR-083`) is owned by `ticketing-service` (see `.ai/sdd/specs/staff-usage-indicators/`).
 
-### Pending assumption-gated scope
-- **Public historical expected crowding (`FR-053` / `MET-44`):** Gated by open assumption **`A-11` (`MET-164`)** — do not expose unapproved public crowding endpoints until `A-11` is resolved.
+### Assumption-gated & split public scope
+- **Public historical expected crowding (`FR-053` / `MET-44`):** Access/data policy approved by the human requester on 2026-12-09 in [ADR A-11](../../../steering/decisions/A-11-public-expected-crowding.md): visitors/passengers share coarse historical estimates; operational numbers remain staff-only, without personal records. Missing/insufficient -> `UNKNOWN`; stale -> `STALE`, never zero/`LOW`. `apps/occupancy-service` exposes `GET /api/occupancy/v1/trips/{trip_id}/expected-crowding?serviceDate=YYYY-MM-DD` (`AllowAny`) using provisional grouping/threshold defaults (`28d`, `min_samples=3`, `<0.50`/`<0.80`); `apps/web` UI integration and formal numerical threshold sign-off remain follow-up.
 
 ## 2. Functional requirements & rules
 
@@ -29,7 +29,7 @@
 | OCC-REQ-04 | Process `TicketValidated`, `ScheduleChanged`, and `Trip*` events idempotently inside `transaction.atomic()`, locking `OccupancyEstimate` before reading capacities or summing attributions, ignoring out-of-order older `Trip*` versions, retrying transient errors via bounded retry queues, and dead-lettering poison/exhausted messages exclusively to `occupancy-service.events.dlq` | FR-055, NFR-013, NFR-014, NFR-016, NFR-022 | M | MET-46 |
 | OCC-REQ-05 | Label all occupancy figures as estimates (`isEstimated: true`, `alightingTracked: false`, `estimationNote`, `allocationModes`, `asOf`, `ruleVersion`) and never claim real-time onboard load or over-capacity | FR-056, A-03 | M | MET-47 |
 | OCC-REQ-06 | Expose staff analytics for boardings per stop & period, boardings per stop & local operating hour (`Europe/Lisbon`), busiest trips with capacity/estimates, and peak hours (`Europe/Lisbon`) reconciling against the underlying boarding dataset | FR-052, FR-083, FR-101, NFR-033 | M/S | MET-43, MET-68 |
-| OCC-REQ-07 | Public historical crowding levels (`LOW`/`MEDIUM`/`HIGH`) for upcoming trips | FR-053, FR-009 | S/M | MET-44, MET-13 (gated on A-11 / MET-164) |
+| OCC-REQ-07 | Same coarse historical upcoming-trip view (`LOW`/`MEDIUM`/`HIGH`/`UNKNOWN`/`STALE`) for visitors/passengers via `GET /api/occupancy/v1/trips/{trip_id}/expected-crowding`; no public operational or personal records; explicit `UNKNOWN`/`STALE` per ADR A-11; `apps/web` UI and formal numerical threshold sign-off remain follow-up | FR-053, FR-009 | S/M | MET-44, MET-13 |
 
 ## 3. Freshness & validation rules
 

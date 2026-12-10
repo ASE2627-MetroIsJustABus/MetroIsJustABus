@@ -5,7 +5,7 @@ boarding (observation points t1 -> t2 in .ai/sdd/specs/eventual-consistency/desi
 (validation commit -> publish) is measured with the real service processes by
 tests/system/run_propagation_delay.py.
 
-Bounds (requirements EC-02, EC-03, proposed 2026-12-09):
+Bounds (requirements EC-02, EC-03, proposed 2026-12-09, team-approved 2026-12-10):
 - normal path: visible within 30 s;
 - recovery path: a backlog retained while the consumer was stopped is fully visible within 60 s of consumer start.
 

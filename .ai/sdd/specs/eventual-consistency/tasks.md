@@ -1,6 +1,6 @@
 # Tasks — Bounded eventual consistency of derived data (NFR-031, MET-105)
 
-**Status:** EC-T1..T4 implemented on branch `claude/admiring-babbage-osnxyq`. The bound values and the go-ahead for EC-T2..T4 came from the answers of 2026-12-09. The spec still needs team review before merge (EC-T1). EC-T5..T7 are proposed follow-ups and are **not** approved.
+**Status:** EC-T1..T4 implemented and team-approved on branch `claude/admiring-babbage-osnxyq` (D-EC-1, D-EC-2, and EC-04 observation points approved 2026-12-10 during PR #117 review). EC-T5..T7 are proposed follow-ups and are **not** approved.
 
 | ID | Task | Where | Covers | Depends on | Done when |
 |---|---|---|---|---|---|

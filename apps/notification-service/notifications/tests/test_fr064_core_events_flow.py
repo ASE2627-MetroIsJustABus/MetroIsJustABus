@@ -52,6 +52,7 @@ def _setup_subscriber(
 
 @pytest.mark.django_db
 @pytest.mark.req("FR-064")
+@pytest.mark.req("NFR-014")
 def test_all_core_relevant_change_events_match_subscribers_through_notification_flow() -> None:
     """Exercise all 7 FR-064 change types end-to-end through notification-service event handling."""
     line_id = str(uuid.uuid4())
@@ -258,18 +259,25 @@ def test_all_core_relevant_change_events_match_subscribers_through_notification_
         ),
     ]
 
-    for idx, (payload_model, expected_recipients) in enumerate(events_and_expectations, start=1):
+    delivered_envelopes = []
+    # Reverse business-version order from the outset; historical alerts are not a current-state projection.
+    for idx, (payload_model, expected_recipients) in reversed(list(enumerate(events_and_expectations, start=1))):
         envelope = build_core_event_envelope(
             payload_model,
             event_key=f"flow-test:{idx}:{payload_model.TYPE}",
             occurred_at=t0 + timedelta(seconds=idx),
             correlation_id=f"corr-flow-{idx}",
         )
-        ok, status, records = handle_event_message(envelope.model_dump(mode="json", by_alias=True))
+        message = envelope.model_dump(mode="json", by_alias=True)
+        delivered_envelopes.append(message)
+        ok, status, records = handle_event_message(message)
         assert ok is True
         assert status == "processed"
         delivered_passengers = {record.passenger_id for record in records}
         assert delivered_passengers == expected_recipients
+
+    for message in reversed(delivered_envelopes):
+        assert handle_event_message(message) == (True, "already_processed", [])
 
     assert list_passenger_notifications(p_line_disruption).count() == 3
     assert list_passenger_notifications(p_stop_all).count() == len(events_and_expectations)

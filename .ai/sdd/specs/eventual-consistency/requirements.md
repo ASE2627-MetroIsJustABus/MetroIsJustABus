@@ -1,7 +1,7 @@
 # Requirements — Bounded eventual consistency of derived data (NFR-031)
 
 **Component:** cross-cutting (`apps/ticketing-service` → `apps/occupancy-service`; `apps/core-backend` → `apps/notification-service`)
-**Status:** DRAFT for team review (MET-105). The bound values come from the answers of 2026-12-09 (§3) and stay proposals until the team approves this spec.
+**Status:** Approved (MET-105). Team-approved on 2026-12-10 (`D-EC-1`, `D-EC-2`, and observation points `EC-04`, confirming the 2026-12-09 proposals in §3).
 **Baseline:** Requirements Specification v0.2, NFR-031 (Must, source (A)): "Cross-component data (for example occupancy derived from validations, notifications derived from disruptions) may be eventually consistent, with a documented and bounded delay."
 **Linear:** [MET-105](https://linear.app/metroisjustabus-ase/issue/MET-105)
 
@@ -27,7 +27,7 @@ consistency mechanism and **no** delay value. NFR-031 and every number below are
 | **EC-05** | Outage behaviour is documented: source operations keep working (NFR-020), events are retained (NFR-021), duplicates have no second effect (NFR-013, FR-055, FR-066), and the cases where **no** bound holds (dead-lettered events, broker or storage loss) are listed with their recovery path. | Must | NFR-031, NFR-020, NFR-021, principle 5 |
 | **EC-06** | A measured result that exceeds a bound is reported as a failure, never hidden. | Must | principle 10, AGENTS.md hard rules |
 
-## 3. Decisions taken for this spec (2026-12-09, pending team review)
+## 3. Decisions taken for this spec (proposed 2026-12-09, team-approved 2026-12-10)
 
 | ID | Decision | Why | Rejected alternatives |
 |---|---|---|---|

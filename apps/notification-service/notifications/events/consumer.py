@@ -172,7 +172,7 @@ class NotificationEventConsumer:
             success, status, records = handle_event_message(
                 raw_message=body,
                 dispatchers=self.dispatchers,
-                raise_on_failure=self.raise_on_error,
+                raise_on_failure=True,  # Failure must roll back inbox state even when the worker keeps running.
                 topology_resolver=self.topology_resolver,
                 routing_key=getattr(method, "routing_key", None),
             )

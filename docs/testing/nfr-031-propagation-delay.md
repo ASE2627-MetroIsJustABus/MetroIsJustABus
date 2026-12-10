@@ -2,7 +2,7 @@
 
 - **Requirement:** NFR-031 (Must, source (A)): cross-component data may be eventually consistent, with a documented and bounded delay.
 - **Spec:** [requirements](../../.ai/sdd/specs/eventual-consistency/requirements.md), [design](../../.ai/sdd/specs/eventual-consistency/design.md), [tasks](../../.ai/sdd/specs/eventual-consistency/tasks.md)
-- **Bounds (proposed 2026-12-09, pending team review):** normal path ≤ **30 s** from the source commit (EC-02); recovery path: retained backlog visible ≤ **60 s** after the consumer starts (EC-03). The brief prescribes neither the bounds nor a mechanism; both are team refinements.
+- **Bounds (proposed 2026-12-09, team-approved 2026-12-10):** normal path ≤ **30 s** from the source commit (EC-02); recovery path: retained backlog visible ≤ **60 s** after the consumer starts (EC-03). The brief prescribes neither the bounds nor a mechanism; both are team refinements.
 - **Measured on:** 2026-12-09, base commit `2ac2715` plus this change, a 4-CPU x86_64 Linux container with Docker and uv. One run per method. These are not the "agreed nominal load" of product.md, which is still open.
 
 ## 1. Results
