@@ -7,7 +7,7 @@ import structlog
 from django.db import IntegrityError, transaction
 
 from inbox.services import create_inbox_notification
-from notifications.models import DeliveryStatus, NotificationRecord
+from notifications.models import DeletedPassenger, DeliveryStatus, NotificationRecord
 from preferences.models import NotificationChannel
 from preferences.selectors import is_channel_enabled_for_passenger
 from subscriptions.models import EntityType
@@ -120,6 +120,10 @@ def process_relevant_change(
     entities = expand_affected_entities(event, topology_resolver=topology_resolver)
     active_subscriptions = find_active_subscriptions_for_entities(list(entities), at_time=event.occurred_at)
     affected_passengers = set(active_subscriptions.values_list("passenger_id", flat=True))
+    # NFR-056 / A-09: never deliver to a deleted account, even for a delayed event from before the deletion.
+    affected_passengers -= set(
+        DeletedPassenger.objects.filter(passenger_id__in=affected_passengers).values_list("passenger_id", flat=True)
+    )
 
     logger.info(
         "processing_relevant_change",

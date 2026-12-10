@@ -6,10 +6,11 @@ from typing import Any
 
 import structlog
 from django.db import transaction
-from metro_common.events import TicketPurchasedV1
+from metro_common.events import PassengerAccountDeletedV1, TicketPurchasedV1
 
 from inbox.selectors import is_event_processed
 from inbox.services import record_inbox_event
+from notifications.events.account_deleted import handle_passenger_account_deleted
 from notifications.events.ticket_purchased import handle_ticket_purchased
 from notifications.models import NotificationRecord
 from notifications.services import RelevantChangeEvent, process_relevant_change
@@ -69,6 +70,11 @@ def handle_event_message(
         isinstance(data, dict) and data.get("type") == TicketPurchasedV1.TYPE
     ):
         return handle_ticket_purchased(data)
+
+    if routing_key == PassengerAccountDeletedV1.ROUTING_KEY or (
+        isinstance(data, dict) and data.get("type") == PassengerAccountDeletedV1.TYPE
+    ):
+        return handle_passenger_account_deleted(data)
 
     event_id_raw = data.get("eventId") or data.get("event_id")
     if not event_id_raw:

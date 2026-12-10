@@ -14,6 +14,8 @@ const slices = {
     "/api/core/v1/auth/register", "/api/core/v1/auth/login", "/api/core/v1/auth/logout",
     // FR-022: the passenger's own profile (A-14: identity read-only, contact data editable).
     "/api/core/v1/me/profile",
+    // FR-023 / NFR-056: the passenger deletes their own account (password-confirmed).
+    "/api/core/v1/me/account",
     // FR-024: public consultation, no account (FR-001/002/003/005/007/010/011/012/013).
     "/api/core/v1/lines", "/api/core/v1/lines/{line_id}/stops", "/api/core/v1/stops", "/api/core/v1/stops/{stop_id}/lines",
     "/api/core/v1/stops/{stop_id}/departures", "/api/core/v1/disruptions",

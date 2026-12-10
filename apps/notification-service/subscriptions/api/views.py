@@ -4,10 +4,10 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from common.permissions import IsPassenger
 from common.schema import ErrorResponseSerializer
+from common.views import PassengerAPIView
 from subscriptions import selectors, services
 from subscriptions.api.serializers import (
     SubscriptionCreateRequestSerializer,
@@ -17,7 +17,7 @@ from subscriptions.api.serializers import (
 )
 
 
-class SubscriptionsView(APIView):
+class SubscriptionsView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(
@@ -66,7 +66,7 @@ class SubscriptionsView(APIView):
         return Response({"items": SubscriptionResponseSerializer(subscriptions, many=True).data})
 
 
-class SubscriptionDetailView(APIView):
+class SubscriptionDetailView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(

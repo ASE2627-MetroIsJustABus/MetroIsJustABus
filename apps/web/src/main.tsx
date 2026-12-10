@@ -7,7 +7,7 @@ import { clients, errorKey, requestId, type Session } from "./api/client";
 import { messageKey } from "./api/errors";
 import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
-import { contactChanges, contactErrors, type Contact } from "./profile";
+import { contactChanges, contactErrors, deletionProblems, deletionResultKey, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
 import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView, TripView } from "./ConsultationViews";
 import "./style.css";
@@ -42,7 +42,7 @@ function Auth({ signedIn }: { signedIn: (session: Session) => void }) {
 }
 
 // FR-022 / A-14: the passenger's own profile. Login email and full name are read-only; contact data is editable.
-function Profile({ token, userId }: { token: string; userId: string }) {
+function Profile({ token, userId, onDeleted }: { token: string; userId: string; onDeleted: () => void }) {
   const { t } = useTranslation();
   const api = useMemo(() => clients(token), [token]);
   const cache = useQueryClient();
@@ -88,11 +88,46 @@ function Profile({ token, userId }: { token: string; userId: string }) {
         {save.isSuccess && <p role="status">{t("profileSaved")}</p>}
         <button disabled={save.isPending}>{t(save.isPending ? "saving" : "saveProfile")}</button>
       </form>
+      <DeleteAccount token={token} onDeleted={onDeleted} />
     </>}
   </section>;
 }
 
-function Passenger({ session, signOut }: { session: Session; signOut: () => Promise<void> }) {
+// FR-023 / NFR-056 / A-09: delete my own account, confirmed with my password, after a clear warning.
+function DeleteAccount({ token, onDeleted }: { token: string; onDeleted: () => void }) {
+  const { t } = useTranslation();
+  const api = useMemo(() => clients(token), [token]);
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [understood, setUnderstood] = useState(false);
+  const [problems, setProblems] = useState<string[]>([]);
+  const remove = useMutation({ mutationFn: async () => {
+    const result = await api.core.DELETE("/api/core/v1/me/account", { body: { password } });
+    const key = deletionResultKey(result.response.status);
+    if (key !== "accountDeleted") throw new Error(key);
+  }, onSuccess: onDeleted });
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const found = deletionProblems(password, understood);
+    setProblems(found);
+    if (!found.length) remove.mutate();
+  }
+  if (!open) return <button className="danger" onClick={() => setOpen(true)}>{t("deleteAccount")}</button>;
+  return <form className="danger-zone" onSubmit={onSubmit} noValidate aria-labelledby="delete-title">
+    <h3 id="delete-title">{t("deleteAccount")}</h3>
+    <p>{t("deleteRemoved")}</p>
+    <p>{t("deleteKept")}</p>
+    <label>{t("deletePassword")}<input type="password" autoComplete="current-password" value={password}
+      onChange={(e) => { setPassword(e.target.value); remove.reset(); }} /></label>
+    <label className="check"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />{t("deleteUnderstood")}</label>
+    {problems.map((key) => <p key={key} role="alert">{t(key)}</p>)}
+    {remove.isError && <p role="alert">{t(remove.error.message)}</p>}
+    <button className="danger" disabled={remove.isPending}>{t(remove.isPending ? "deleting" : "deleteConfirm")}</button>
+    <button type="button" className="secondary" onClick={() => { setOpen(false); setPassword(""); setUnderstood(false); setProblems([]); remove.reset(); }}>{t("cancel")}</button>
+  </form>;
+}
+
+function Passenger({ session, signOut, onDeleted }: { session: Session; signOut: () => Promise<void>; onDeleted: () => void }) {
   const { t } = useTranslation();
   const api = useMemo(() => clients(session.accessToken), [session.accessToken]);
   const cache = useQueryClient();
@@ -127,7 +162,7 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
   } });
   return <>
     <div className="session"><p>{t("signedIn", { name: session.user.fullName })}</p><button className="secondary" onClick={() => void signOut()}>{t("logout")}</button></div>
-    <Profile token={session.accessToken} userId={session.user.id} />
+    <Profile token={session.accessToken} userId={session.user.id} onDeleted={onDeleted} />
     <div className="columns"><section className="card"><h2>{t("catalogue")}</h2><p>{t("paymentNote")}</p>
       {catalogue.isPending && <p role="status">{t("loading")}</p>}
       {catalogue.isError && <p role="alert">{t("stale")}</p>}
@@ -193,6 +228,7 @@ function App() {
   const { t } = useTranslation();
   const view = useView();
   const [session, setSession] = useState<Session | null>(null);
+  const [deleted, setDeleted] = useState(false);
   async function signOut() {
     try { if (session) await clients(session.accessToken).core.POST("/api/core/v1/auth/logout"); }
     finally {
@@ -213,8 +249,9 @@ function App() {
     {view.name === "disruptions" && <DisruptionsView filters={view.filters ?? {}} />}
     {view.name === "trip" && <TripView key={`${view.id}-${view.date ?? ""}`} id={view.id} date={view.date} />}
     {view.name === "account" && (session
-      ? <Passenger key={session.user.id} session={session} signOut={signOut} />
-      : <><p className="muted">{t("signInForAccount")}</p><Auth signedIn={setSession} /></>)}
+      ? <Passenger key={session.user.id} session={session} signOut={signOut} onDeleted={() => { setDeleted(true); void signOut(); }} />
+      : <>{deleted && <p role="status" className="card">{t("accountDeleted")}</p>}
+        <p className="muted">{t("signInForAccount")}</p><Auth signedIn={(next) => { setDeleted(false); setSession(next); }} /></>)}
     <footer>{t("footer")}</footer></main>;
 }
 

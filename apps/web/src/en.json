@@ -145,5 +145,18 @@
   "crowdingUnavailable": "Crowding unavailable right now. The rest of the trip is up to date.",
   "crowdingNote": "Based on past boardings for this trip, not live counts.",
   "tripsToday": "Trips today",
-  "noTripsToday": "No trips run today on this line."
+  "noTripsToday": "No trips run today on this line.",
+  "deleteAccount": "Delete account",
+  "deleteRemoved": "This removes your name, login email, contact email and phone, signs you out everywhere, and ends your notification subscriptions. You can't undo it.",
+  "deleteKept": "Your tickets, validations and notification history are kept as required records, linked only to an anonymous account number.",
+  "deletePassword": "Current password",
+  "deleteUnderstood": "I understand this can't be undone.",
+  "deleteConfirm": "Delete my account",
+  "deleting": "Deleting…",
+  "cancel": "Cancel",
+  "deletePasswordRequired": "Enter your current password to confirm.",
+  "deleteConfirmRequired": "Tick the box to confirm you understand.",
+  "deleteWrongPassword": "That password is not right, or your session ended. Nothing was deleted.",
+  "deleteFailed": "Your account could not be deleted right now. Nothing was deleted; try again later.",
+  "accountDeleted": "Your account was deleted and you are signed out."
 }

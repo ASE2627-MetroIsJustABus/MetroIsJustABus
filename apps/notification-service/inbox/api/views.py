@@ -4,10 +4,10 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from common.permissions import IsPassenger
 from common.schema import ErrorResponseSerializer
+from common.views import PassengerAPIView
 from inbox import selectors, services
 from inbox.api.serializers import (
     InboxListResponseSerializer,
@@ -16,7 +16,7 @@ from inbox.api.serializers import (
 )
 
 
-class InboxListView(APIView):
+class InboxListView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(
@@ -53,7 +53,7 @@ class InboxListView(APIView):
         )
 
 
-class InboxMarkReadView(APIView):
+class InboxMarkReadView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(
@@ -71,7 +71,7 @@ class InboxMarkReadView(APIView):
     patch = post
 
 
-class InboxMarkAllReadView(APIView):
+class InboxMarkAllReadView(PassengerAPIView):
     permission_classes = [IsPassenger]
 
     @extend_schema(

@@ -18,6 +18,7 @@ existence is not confirmed).
 | core | public consultation: `lines`, `stops`, schedules, departures, `disruptions` (GET) | 200 | 200 | 200 | `common/tests/test_role_enforcement.py::test_visitor_access_matrix`, inventory `PUBLIC` |
 | core | `auth/register`, `auth/login` (POST), `auth/jwks` (GET) | allowed | allowed | allowed | `accounts/tests/test_registration_api.py`, `test_session_api.py` |
 | core | `auth/session` (GET), `auth/logout` (POST) | 401 | 200 / 204 | 200 / 204 | `test_role_enforcement.py::test_passenger_access_matrix`, `::test_staff_access_matrix` |
+| core | `me/account` (DELETE, own account only, password-confirmed; FR-023) | 401 | 204 (own account; wrong password 401) | 403 | `accounts/tests/test_fr023_account_deletion.py::test_staff_and_visitors_cannot_use_the_route`, `::test_a_passenger_only_ever_deletes_their_own_account` |
 | core | every `staff/*` route (lines, stops, holidays, schedules, variants, trips, disruptions) | 401 | 403 | allowed | `common/tests/test_staff_boundary.py` (walks every staff route), `test_e2e_auth_isolation.py::test_e2e_07_visitor_passenger_staff_core_operations` |
 | core | forged, mismatched or revoked role claims | 401 | 401 | 401 | `test_role_enforcement.py::test_unrecognized_or_mismatched_role_claim_is_rejected`, `::test_revoking_role_assignment_blocks_active_session_and_login` |
 | ticketing | `ticket-types` (GET) | 200 | 200 | 200 | inventory `PUBLIC` |

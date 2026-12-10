@@ -9,8 +9,8 @@
     "payment-sim": {"path": "simulators/payment-sim", "database": "SQLite file (SIM_DB_PATH)"}
   },
   "entities": {
-    "User": {"owner": "core-backend", "in_design": true, "models": ["accounts.User"], "write": "POST /api/core/v1/auth/register"},
-    "AccountProfile": {"owner": "core-backend", "in_design": true, "models": ["accounts.AccountProfile"], "write": "registration (profile edits: MET-21)"},
+    "User": {"owner": "core-backend", "in_design": true, "models": ["accounts.User"], "write": "POST /api/core/v1/auth/register; deletion: DELETE /api/core/v1/me/account (FR-023)"},
+    "AccountProfile": {"owner": "core-backend", "in_design": true, "models": ["accounts.AccountProfile"], "write": "registration (profile edits: MET-21; removed on account deletion, FR-023)"},
     "RoleAssignment": {"owner": "core-backend", "in_design": true, "models": ["accounts.RoleAssignment"], "write": "registration (passenger); server-side provisioning (staff, A-07)"},
     "AuthSession": {"owner": "core-backend", "in_design": false, "models": ["accounts.AuthSession"], "write": "POST /api/core/v1/auth/login, /auth/logout"},
     "Line": {"owner": "core-backend", "in_design": true, "models": ["network.Line"], "write": "/api/core/v1/staff/lines"},
@@ -52,6 +52,9 @@
     "SimulatedPayment": {"owner": "payment-sim", "in_design": true, "models": ["payments.Payment"], "write": "POST /api/payment-sim/v1/payments"}
   },
   "projections": {
+    "notification-service": {
+      "notifications.DeletedPassenger": {"projection_of": "User", "owner": "core-backend", "fed_by": "PassengerAccountDeleted v1 (FR-023, NFR-056)"}
+    },
     "occupancy-service": {
       "occupancy.TripScheduleProjection": {"projection_of": "ScheduledTrip", "owner": "core-backend", "fed_by": "core schedule/trip change events"},
       "occupancy.TripStopProjection": {"projection_of": "StopTime", "owner": "core-backend", "fed_by": "core schedule/trip change events"}

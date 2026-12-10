@@ -1,0 +1,12 @@
+{
+  "eventId": "61000000-0000-4000-8000-000000000001",
+  "type": "PassengerAccountDeleted",
+  "version": 1,
+  "producer": "core-backend",
+  "occurredAt": "2026-12-10T10:00:00Z",
+  "correlationId": "met-119-contract-example",
+  "payload": {
+    "passengerId": "71000000-0000-4000-8000-000000000001",
+    "deletedAt": "2026-12-10T10:00:00Z"
+  }
+}

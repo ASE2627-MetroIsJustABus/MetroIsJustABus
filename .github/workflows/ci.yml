@@ -81,6 +81,7 @@ jobs:
         run: |
           uv run --locked --project packages/metro_common python contracts/generate_events.py --check
           uv run --locked --project packages/metro_common python contracts/generate_events.py --event ticket-validated --check
+          uv run --locked --project packages/metro_common python contracts/generate_events.py --event passenger-account-deleted --check
           uv run --locked --project packages/metro_common python contracts/generate_events.py --asyncapi --check
           uv run --locked --project apps/ticketing-service python contracts/generate_openapi.py --check
           uv run --locked --project apps/occupancy-service python contracts/generate_openapi.py --service occupancy --check

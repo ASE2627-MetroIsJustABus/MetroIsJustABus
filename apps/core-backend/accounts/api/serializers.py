@@ -109,3 +109,9 @@ class ProfileUpdateRequestSerializer(serializers.Serializer):  # type: ignore[ty
         if not attrs:
             raise serializers.ValidationError("Give contactEmail, phone or both.")
         return attrs
+
+
+class AccountDeleteRequestSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    """Confirms an account deletion with the current password (FR-023)."""
+
+    password = serializers.CharField(max_length=256, trim_whitespace=False, write_only=True)
