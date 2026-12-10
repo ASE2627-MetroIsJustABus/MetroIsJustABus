@@ -944,7 +944,7 @@ jobs:
 
   deploy-dev:
     name: Deploy to dev
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: "!failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
     needs: [build-images, artefact-manifest, pipeline-gate]
     runs-on: [self-hosted, dev]
     # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
@@ -984,7 +984,7 @@ jobs:
       - name: Run ticketing-service migrations (new image, before the update)
         env:
           TAG: ${{ github.sha }}
-          MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]'
+          MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           bash scripts/deploy/run-ticketing-migrations.sh
@@ -1030,7 +1030,7 @@ jobs:
 
   verify-dev:
     name: Verify dev deployment (NFR-093)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: "!failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
     needs: [deploy-dev]
     runs-on: [self-hosted, dev]
     # Automatic (NFR-093): the `dev` environment must have no required reviewers.
