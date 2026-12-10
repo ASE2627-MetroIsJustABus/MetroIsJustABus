@@ -29,17 +29,17 @@ The source review distinguishes ticket acquisition required by the course brief 
 
 ### Details the original brief does not specify
 
-Brief v1.0 pages 7-9 (Technical Description; Application and Architecture) were checked for each payment detail A-04 depends on. None of the following is specified there:
+The brief PDFs were not available for the MET-157 completion review, so brief v1.0 pages 7-9 were not re-read for it. The findings below rest on two recorded reviews: the 19 November 2026 source review in this record (see Context and source review and the source hashes above), and the [A-12 source review](../../../docs/testing/a12-ticket-scope-review.md), which inspected brief v1.1 pages 7-9 and found their extracted text identical to v1.0.
 
-| Detail | Brief v1.0 pp7-9 |
-| --- | --- |
-| Whether a ticket purchase requires a payment at all | Not specified. Only ticket acquisition and account-associated consultation are required (p7) |
-| Real versus simulated payment provider | Not specified |
-| Payment methods, card data, banking or merchant integration | Not specified |
-| Payment outcomes (approval, decline, timeout) and their effect on issuance | Not specified. The general obligations on temporary failures, retries, duplicate operations and multi-component consistency (pp8-9) apply to whatever payment step is chosen |
-| Refunds or reversals of payments | Not specified (scope excluded separately by [A-12](A-12-ticket-transfers-and-refunds.md)) |
+| Detail | What the recorded reviews state | Source |
+| --- | --- | --- |
+| Whether a ticket purchase requires a payment at all | Not specified. Ticket acquisition and account-associated consultation are required (p7) | 19 November 2026 record |
+| Real versus simulated payment provider | Not specified ("a real payment provider unspecified") | 19 November 2026 record |
+| Payment mechanism (methods, card data, banking or merchant integration) | Not specified ("the payment mechanism ... unspecified") | 19 November 2026 record |
+| Payment outcomes (approval, decline, timeout) and their effect on issuance | Not recorded as a separate finding. The general obligations on temporary failures, retries, duplicate operations and consistency (pp8-9) apply to whatever payment step is chosen | 19 November 2026 record; A-12 review (v1.1 pp8-9) |
+| Refunds or reversals of payments | Refund categories and procedures not specified; scope excluded separately by [A-12](A-12-ticket-transfers-and-refunds.md) | A-12 review (v1.1 pp7-9) |
 
-Brief v1.1 (17 November 2026) was not re-read for this record. The [A-12 source review](../../../docs/testing/a12-ticket-scope-review.md) recorded that v1.1 pages 7-9 have extracted text identical to v1.0, so the findings above are expected to hold for v1.1. That expectation rests on the A-12 comparison, not on an independent inspection for A-04.
+No new inspection of the brief is claimed. MET-157 completion criterion 5 stays open until a team member re-reads brief v1.0 pages 7-9 against this table and records the result here.
 
 ## Decision
 
@@ -119,7 +119,7 @@ Review date: 10 December 2026. The decision itself is unchanged: payment stays s
 | Record decision, rationale, date and affected requirement IDs | Decision, Rationale and alternatives, the field table (baseline 1 October 2026, record 19 November 2026) and Impact on components and requirements | Done |
 | Update requirements, design and tests if the decision changes the working assumption | The decision equals the working assumption, so no requirement, design or test change follows. Existing references: [purchase requirements](../../sdd/specs/ticket-purchase/requirements.md) (§2.1, FR-037, PUR-NFR-09, AMB-01, AMB-13), [assumptions register](../../sdd/specs/domain-data-ownership/assumptions.md), [component boundaries](../../sdd/specs/component-boundaries/design.md), [E2E-02 account tickets](../../sdd/specs/e2e-account-tickets/requirements.md) | No change needed |
 | Link the decision record and supporting evidence | This file, the source hashes above, the linked tests and [ticketing acceptance planning](../../sdd/specs/ticketing-tests.md) (MET-157 row) | Done; the Linear link to this file is added by a human when the issue is closed |
-| Check against brief v1.0 pp7-9; record what is not specified | Details the original brief does not specify (above) | Done |
+| Check against brief v1.0 pp7-9; record what is not specified | Details the original brief does not specify (above), based on the 19 November 2026 record and the A-12 review; the brief was not re-read for MET-157 | Open: a team member re-reads brief v1.0 pp7-9 |
 | Assess impacts on requirements, component mapping, acceptance tests and delivery evidence | Impact table; Implementation and verification evidence; open limits below | Done; limits below stay open under other issues |
 
 Verification re-run on 10 December 2026 with Python 3.13.18, locked dependencies and throw-away local secrets:
