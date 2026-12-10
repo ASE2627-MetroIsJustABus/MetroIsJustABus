@@ -59,3 +59,7 @@ select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6
 .reset { display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 640px) { .search { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } .search button { margin-bottom: .9rem; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; } }
+/* FR-022: read-only identity shown as a definition list above the contact form. */
+.readonly { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem 1rem; margin: 0 0 .5rem; }
+.readonly dt { font-weight: 600; } .readonly dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .readonly { grid-template-columns: max-content minmax(0, 1fr); } .readonly dd { margin: 0; } }

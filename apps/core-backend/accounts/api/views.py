@@ -11,13 +11,15 @@ from accounts.api.serializers import (
     LoginRequestSerializer,
     LoginResponseSerializer,
     PassengerAccountResponseSerializer,
+    ProfileResponseSerializer,
+    ProfileUpdateRequestSerializer,
     RegisterRequestSerializer,
     SessionResponseSerializer,
 )
-from accounts.models import RoleAssignment
+from accounts.models import AccountProfile, RoleAssignment
 from accounts.tokens import jwks_body
 from common.clock import default_clock, to_iso
-from common.permissions import IsAuthenticatedRole
+from common.permissions import IsAuthenticatedRole, IsPassenger
 from common.schema import ErrorResponseSerializer
 
 
@@ -143,3 +145,40 @@ class JWKSView(APIView):
     )
     def get(self, request: Request) -> Response:
         return Response(jwks_body())
+
+
+class ProfileView(APIView):
+    """The caller's own profile (FR-022). Only contact data is editable; identity is read-only (A-14)."""
+
+    permission_classes = [IsPassenger]  # owner only: the profile is always the caller's (FR-102)
+
+    @extend_schema(
+        summary="View my profile (FR-022)",
+        responses={200: ProfileResponseSerializer, 401: ErrorResponseSerializer, 403: ErrorResponseSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        return Response(selectors.profile_body(_own_profile(request)))
+
+    @extend_schema(
+        summary="Update my contact data: contactEmail, phone (FR-022, A-14)",
+        request=ProfileUpdateRequestSerializer,
+        responses={
+            200: ProfileResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+        },
+    )
+    def patch(self, request: Request) -> Response:
+        serializer = ProfileUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile = services.update_contact_data(
+            user_id=request.user.id,
+            contact_email=serializer.validated_data.get("contactEmail"),
+            phone=serializer.validated_data.get("phone"),
+        )
+        return Response(selectors.profile_body(profile))
+
+
+def _own_profile(request: Request) -> AccountProfile:
+    return AccountProfile.objects.select_related("user").get(user_id=request.user.id)

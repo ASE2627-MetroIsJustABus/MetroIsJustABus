@@ -7,6 +7,7 @@ import { clients, errorKey, requestId, type Session } from "./api/client";
 import { messageKey } from "./api/errors";
 import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
+import { contactChanges, contactErrors, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
 import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView } from "./ConsultationViews";
 import "./style.css";
@@ -38,6 +39,57 @@ function Auth({ signedIn }: { signedIn: (session: Session) => void }) {
     {submit.isError && <p role="alert">{t(messageKey(submit.error, en))}</p>}
     <button disabled={submit.isPending}>{t(submit.isPending ? "busy" : register ? "register" : "login")}</button>
   </form><button className="secondary" onClick={() => { setRegister(!register); submit.reset(); }}>{t(register ? "loginMode" : "registerMode")}</button></section>;
+}
+
+// FR-022 / A-14: the passenger's own profile. Login email and full name are read-only; contact data is editable.
+function Profile({ token, userId }: { token: string; userId: string }) {
+  const { t } = useTranslation();
+  const api = useMemo(() => clients(token), [token]);
+  const cache = useQueryClient();
+  const profile = useQuery({ queryKey: ["profile", userId], queryFn: async ({ signal }) => {
+    const result = await api.core.GET("/api/core/v1/me/profile", { signal });
+    if (!result.data) throw new Error("error");
+    return result.data;
+  } });
+  const [draft, setDraft] = useState<Contact | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const current = draft ?? (profile.data ? { contactEmail: profile.data.contactEmail, phone: profile.data.phone } : null);
+  const save = useMutation({ mutationFn: async (body: Partial<Contact>) => {
+    const result = await api.core.PATCH("/api/core/v1/me/profile", { body });
+    if (!result.data) throw new Error(errorKey(result.response.status));
+    return result.data;
+  }, onSuccess: (data) => { cache.setQueryData(["profile", userId], data); setDraft(null); } });
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!current || !profile.data) return;
+    const errors = contactErrors(current);
+    setProblems(errors);
+    if (errors.length) return;
+    const changes = contactChanges({ contactEmail: profile.data.contactEmail, phone: profile.data.phone }, current);
+    if (Object.keys(changes).length === 0) { setProblems(["profileUnchanged"]); return; }
+    save.mutate(changes);
+  }
+  return <section className="card" aria-labelledby="profile-title"><h2 id="profile-title">{t("profile")}</h2>
+    {profile.isPending && <p role="status">{t("loading")}</p>}
+    {profile.isError && <p role="alert">{t("stale")}</p>}
+    {profile.data && current && <>
+      <dl className="readonly">
+        <dt>{t("profileEmail")}</dt><dd data-testid="profile-email">{profile.data.email}</dd>
+        <dt>{t("profileName")}</dt><dd data-testid="profile-name">{profile.data.fullName}</dd>
+      </dl>
+      <p className="muted">{t("profileReadOnly")}</p>
+      <form onSubmit={onSubmit} noValidate>
+        <label>{t("contactEmail")}<input type="email" autoComplete="email" value={current.contactEmail}
+          onChange={(e) => { setDraft({ ...current, contactEmail: e.target.value }); save.reset(); }} /></label>
+        <label>{t("phone")}<input type="tel" autoComplete="tel" maxLength={32} value={current.phone}
+          onChange={(e) => { setDraft({ ...current, phone: e.target.value }); save.reset(); }} /></label>
+        {problems.map((key) => <p key={key} role={key === "profileUnchanged" ? "status" : "alert"}>{t(key)}</p>)}
+        {save.isError && <p role="alert">{t(messageKey(save.error, en))}</p>}
+        {save.isSuccess && <p role="status">{t("profileSaved")}</p>}
+        <button disabled={save.isPending}>{t(save.isPending ? "saving" : "saveProfile")}</button>
+      </form>
+    </>}
+  </section>;
 }
 
 function Passenger({ session, signOut }: { session: Session; signOut: () => Promise<void> }) {
@@ -75,6 +127,7 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
   } });
   return <>
     <div className="session"><p>{t("signedIn", { name: session.user.fullName })}</p><button className="secondary" onClick={() => void signOut()}>{t("logout")}</button></div>
+    <Profile token={session.accessToken} userId={session.user.id} />
     <div className="columns"><section className="card"><h2>{t("catalogue")}</h2><p>{t("paymentNote")}</p>
       {catalogue.isPending && <p role="status">{t("loading")}</p>}
       {catalogue.isError && <p role="alert">{t("stale")}</p>}
@@ -145,7 +198,7 @@ function App() {
     finally {
       // Only the private account data is dropped; public network data needs no session.
       await queryClient.cancelQueries();
-      queryClient.removeQueries({ predicate: ({ queryKey }) => ["catalogue", "tickets", "inbox"].includes(String(queryKey[0])) });
+      queryClient.removeQueries({ predicate: ({ queryKey }) => ["catalogue", "tickets", "inbox", "profile"].includes(String(queryKey[0])) });
       setSession(null);
     }
   }

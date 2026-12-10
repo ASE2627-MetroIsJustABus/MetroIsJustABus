@@ -115,5 +115,17 @@
   "filterFrom": "From date",
   "filterTo": "To date",
   "resetFilters": "Clear filters",
-  "noFilteredDisruptions": "No disruptions match these filters."
+  "noFilteredDisruptions": "No disruptions match these filters.",
+  "profile": "Your profile",
+  "profileEmail": "Login email",
+  "profileName": "Full name",
+  "profileReadOnly": "Your login email and name can't be changed here.",
+  "contactEmail": "Email for notifications",
+  "phone": "Phone (optional)",
+  "saveProfile": "Save contact details",
+  "saving": "Saving…",
+  "profileSaved": "Contact details saved.",
+  "profileUnchanged": "Nothing to save: the contact details are unchanged.",
+  "profileEmailInvalid": "Enter a valid email address for notifications.",
+  "profilePhoneInvalid": "Use at most 32 characters: digits, spaces and + - ( ) ."
 }
