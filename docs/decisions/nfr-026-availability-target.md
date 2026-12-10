@@ -5,7 +5,8 @@
 | Issue | MET-102 (`NFR-026`, Pri S, Source (A)) |
 | Status | **Proposed: awaiting team confirmation.** Not approved by the team or the teaching staff |
 | Draft date | 2026-12-10 |
-| Approver / approval date | none yet |
+| Approver / approval date | none yet (the **target**; criterion 1 of MET-102 stays open) |
+| Merge acceptance | 2026-12-10, Xia (`@jpx2026`, code owner, not the PR author), in the PR #140 review: this record, the method and the tool may merge with the target **labelled as a proposal** (`PROPOSED_TARGET`, `target_status: "proposed, not approved"`). That is not a confirmation of 99.5 %; the team decides it (principle 11, section 7) |
 | Affected components | core-backend (consultation), ticketing-service (validation) |
 | Blocked by | MET-127 (NFR-072, failure detection): evidenced in [nfr-072-failure-detection.md](../testing/nfr-072-failure-detection.md) |
 | Related | MET-189 (DEL-02, production operations evidence), MET-143 (prod VM), MET-146 ([NFR-098 deployment strategy](nfr-098-deployment-strategy.md)) |
@@ -144,7 +145,7 @@ runbook and alerts name the cause; the probe records the time it cost.
   `python:3.13` container) and `report`; 30 unit tests in
   [test_nfr026_availability.py](../../tests/system/tests/test_nfr026_availability.py), run in CI with the
   deployed-contracts guards.
-- A short monitoring exercise on a disposable local stack:
+- A short monitoring exercise on a disposable local stack, last run on `ae7febf` (9/9 checks):
   [docs/testing/nfr-026-availability.md](../testing/nfr-026-availability.md). It checks detection, attribution and
   the maintenance rule. It is **not** a monthly availability result and is never compared with the target.
 
