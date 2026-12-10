@@ -47,6 +47,15 @@ def _dlq_depth(channel: Any, dlq: str) -> int:
     return int(channel.queue_declare(queue=dlq, passive=True).method.message_count)
 
 
+def _depth_settles(channel: Any, queue: str, expected: int) -> bool:
+    """Read the queue depth until it reaches ``expected``.
+
+    Acks and requeues (``basic_nack``) sent on another channel or connection have no broker reply, and RabbitMQ
+    orders operations only within one channel, so a single passive declare on ``channel`` can run before they land.
+    """
+    return _wait_for(lambda: _dlq_depth(channel, queue) == expected, lambda: None)
+
+
 def _command_lines(*args: str) -> list[dict[str, Any]]:
     out = StringIO()
     call_command("dead_letters", *args, stdout=out, stderr=StringIO())
@@ -110,7 +119,7 @@ def test_exhausted_event_is_retained_with_context_and_replayed_once_without_dupl
         # 1. Retries exhaust (1 attempt + 2 retries) and both failures are retained; nothing is applied.
         assert _wait_for(lambda: _dlq_depth(admin, dlq) == 2, lambda: consumer.drain_available(10))
         assert store["attempts"] == 3
-        assert _dlq_depth(admin, queue) == 0
+        assert _depth_settles(admin, queue, 0)
         assert OccupancyEstimate.objects.get(trip_id=trip_a).estimated_boardings == before
         assert not BoardingObservation.objects.filter(event_id=event_id).exists()
 
@@ -119,7 +128,7 @@ def test_exhausted_event_is_retained_with_context_and_replayed_once_without_dupl
             consumer.channel, dlq, properties_factory=pika.BasicProperties, confirm_mode_enabled=True
         )
         entries = {e.event_id: e for e in inspector.inspect(limit=10)}
-        assert _dlq_depth(admin, dlq) == 2
+        assert _depth_settles(admin, dlq, 2)
         failed: DeadLetterEntry = entries[str(event_id)]
         assert failed.body == body
         assert failed.error_type == "RuntimeError"
@@ -138,13 +147,13 @@ def test_exhausted_event_is_retained_with_context_and_replayed_once_without_dupl
         listed = _command_lines("--queue", queue, "list", "--limit", "10")
         assert {row["eventId"] for row in listed} == {str(event_id), None}
         assert all("body" not in row for row in listed)
-        assert _dlq_depth(admin, dlq) == 2
+        assert _depth_settles(admin, dlq, 2)
 
         # 3. Cause fixed: replay only the selected event. It is applied once; the poison message stays retained.
         store["available"] = True
         replayed = _command_lines("--queue", queue, "replay", "--event-id", str(event_id))
         assert [row["replayed"]["eventId"] for row in replayed] == [str(event_id)]
-        assert _dlq_depth(admin, dlq) == 1
+        assert _depth_settles(admin, dlq, 1)
         assert _wait_for(
             lambda: OccupancyEstimate.objects.get(trip_id=trip_a).estimated_boardings == Decimal("0.7500"),
             lambda: consumer.drain_available(10),
@@ -166,7 +175,7 @@ def test_exhausted_event_is_retained_with_context_and_replayed_once_without_dupl
         assert again.body == poison
         assert again.replay_count == 1
         assert again.error_type == "PoisonEventError"
-        assert _dlq_depth(admin, queue) == 0
+        assert _depth_settles(admin, queue, 0)
     finally:
         consumer.close()
         for name in (queue, dlq, f"{queue}.retry.1", f"{queue}.retry.2"):
