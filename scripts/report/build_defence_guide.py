@@ -98,7 +98,10 @@ def build_cross_component_topic_matrix() -> list[DefenceTopic]:
         DefenceTopic(
             topic="Consistency",
             key_takeaway="Strong row-locked validation/purchase transactions + cross-component outbox/inbox.",
-            evidence_paths=("docs/decisions/nfr-030-ticket-validation-consistency.md", "docs/testing/nfr-013-retry-safety.md"),
+            evidence_paths=(
+                "docs/decisions/nfr-030-ticket-validation-consistency.md",
+                "docs/testing/nfr-013-retry-safety.md",
+            ),
         ),
         DefenceTopic(
             topic="Tests",
@@ -118,7 +121,10 @@ def build_cross_component_topic_matrix() -> list[DefenceTopic]:
         DefenceTopic(
             topic="Failure Recovery",
             key_takeaway="Outbox/inbox deduplication, payment reconciler, DLQ handling, and 503 degradation.",
-            evidence_paths=("docs/testing/nfr-022-duplicate-effects.md", "docs/testing/e2e-06-notification-outage-recovery.md"),
+            evidence_paths=(
+                "docs/testing/nfr-022-duplicate-effects.md",
+                "docs/testing/e2e-06-notification-outage-recovery.md",
+            ),
         ),
     ]
 
@@ -135,7 +141,10 @@ def build_core_defence_qa() -> list[DefenceQAItem]:
                 "with DB UniqueConstraint + payload hash, FR-045/NFR-013) ensures safe network retries replay the "
                 "first terminal outcome without re-charging or re-validating."
             ),
-            evidence_paths=("docs/decisions/nfr-030-ticket-validation-consistency.md", "docs/testing/nfr-013-retry-safety.md"),
+            evidence_paths=(
+                "docs/decisions/nfr-030-ticket-validation-consistency.md",
+                "docs/testing/nfr-013-retry-safety.md",
+            ),
         ),
         DefenceQAItem(
             theme="Estimated Occupancy Limitations",
@@ -145,7 +154,10 @@ def build_core_defence_qa() -> list[DefenceQAItem]:
                 "attributes boardings probabilistically across candidate departures (A-03). Per Principle 9, occupancy "
                 "is always presented as an estimate—never real-time telemetry or proof of over-capacity."
             ),
-            evidence_paths=(".ai/steering/decisions/A-03-boarding-attribution.md", "docs/decisions/a05-a13-validation-input-context.md"),
+            evidence_paths=(
+                ".ai/steering/decisions/A-03-boarding-attribution.md",
+                "docs/decisions/a05-a13-validation-input-context.md",
+            ),
         ),
         DefenceQAItem(
             theme="Source-Mandated vs Team-Derived Requirements",
@@ -166,7 +178,11 @@ def build_core_defence_qa() -> list[DefenceQAItem]:
                 "unrun gates (addressed by scripts/ci-check.sh). CI gates (ruff, gitleaks, commit-trailers) and "
                 "planted-fault tests caught regressions; human_minutes remains unknown across log.csv."
             ),
-            evidence_paths=("docs/ai-evidence/lifecycle.md", "docs/ai-evidence/human-intervention.md", "docs/ai-evidence/log.csv"),
+            evidence_paths=(
+                "docs/ai-evidence/lifecycle.md",
+                "docs/ai-evidence/human-intervention.md",
+                "docs/ai-evidence/log.csv",
+            ),
         ),
     ]
 

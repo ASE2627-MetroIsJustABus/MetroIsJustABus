@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from scripts.report.build_defence_guide import (
     REQUIRED_QA_THEMES,
     REQUIRED_TOPICS,
