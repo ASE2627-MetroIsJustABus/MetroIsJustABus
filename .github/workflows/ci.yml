@@ -115,6 +115,11 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Check the availability calculation and probe classification (NFR-026)
+        run: >-
+          uv run --no-project --python 3.13 --with pytest
+          python -m pytest tests/system/tests/test_nfr026_availability.py -o pythonpath=tests/system
+          -o 'markers=req: Requirement traceability' -q
       - name: Check dev/prod separation and self-hosted runner guards (NFR-095)
         run: >-
           uv run --no-project --python 3.13 --with pytest --with 'pyyaml>=6,<7'
@@ -1279,6 +1284,29 @@ jobs:
           path: ${{ runner.temp }}/promotion/promotion-manifest.txt
           if-no-files-found: error
           retention-days: 30
+      # NFR-073 (MET-128): essential functions, read-only, and every published component on this commit.
+      - name: Smoke check essential functions (NFR-073)
+        env:
+          TAG: ${{ github.sha }}
+        run: >-
+          python3 scripts/deploy/smoke_check.py --expected-revision "$TAG"
+          --out "$RUNNER_TEMP/smoke/smoke-dev.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the smoke check result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-check-dev
+          path: ${{ runner.temp }}/smoke/
+          if-no-files-found: warn
+          retention-days: 90
+      # Only after a passed smoke check: the target of a manual rollback (docs/deploy/smoke-checks-and-rollback.md).
+      - name: Record dev last known good (NFR-073)
+        env:
+          TAG: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          bash scripts/deploy/rollback.sh record
 
   # Integration and system tests on the self-hosted runner (dev VM), NFR-095 / MET-143.
   # NEVER run this on pull requests: a PR could execute arbitrary code on the VM. It runs only after a merge to

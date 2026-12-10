@@ -1,0 +1,232 @@
+{
+  "requirement": "NFR-026",
+  "ticket": "MET-102",
+  "label": "short monitoring exercise; NOT a measured monthly availability result",
+  "environment": "disposable local Docker Compose (deploy/compose/compose.yml), own project; NOT dev or prod",
+  "project": "metro-nfr026-9c44a75f",
+  "base_revision": "b079736",
+  "git_dirty": true,
+  "started_at": "2026-12-10T16:05:41.729Z",
+  "finished_at": "2026-12-10T16:14:43.449Z",
+  "method": {
+    "decision_record": "docs/decisions/nfr-026-availability-target.md",
+    "probe_interval_seconds": 5,
+    "probe_timeout_seconds": 5.0,
+    "maintenance_min_notice_seconds": 60.0,
+    "exercise_parameters_differ_from_proposal": "interval 5 s (proposal 60 s), notice 60 s (proposal 24 h)",
+    "consultation_probe": "GET http://127.0.0.1:8001/api/core/v1/lines?limit=1",
+    "validation_probe": "POST http://127.0.0.1:8000/api/ticketing/v1/validations for never-issued ticket 3bb6f524-112c-5461-ad17-26ce55187282"
+  },
+  "seed": {
+    "validator": "a3e02c1a-2963-4108-9af3-102b94048f7c",
+    "line": "3688c294-54ef-44b3-9f7a-9f8ebfe49c52"
+  },
+  "maintenance": [
+    {
+      "start": "2026-12-10T16:08:38.639Z",
+      "end": "2026-12-10T16:09:38.639Z",
+      "declared_at": "2026-12-10T16:06:08.639Z",
+      "slis": [
+        "validation"
+      ],
+      "reason": "exercise: ticketing-api restart"
+    }
+  ],
+  "timeline": [
+    {
+      "at": "2026-12-10T16:06:08.639Z",
+      "event": "probe started"
+    },
+    {
+      "at": "2026-12-10T16:08:38.639Z",
+      "event": "maintenance: stop ticketing-api"
+    },
+    {
+      "at": "2026-12-10T16:09:28.639Z",
+      "event": "maintenance: start ticketing-api"
+    },
+    {
+      "at": "2026-12-10T16:09:34.478Z",
+      "event": "ticketing-api ready"
+    },
+    {
+      "at": "2026-12-10T16:10:38.639Z",
+      "event": "unplanned: stop core-db"
+    },
+    {
+      "at": "2026-12-10T16:11:38.639Z",
+      "event": "unplanned: start core-db"
+    },
+    {
+      "at": "2026-12-10T16:11:40.036Z",
+      "event": "core-api ready"
+    },
+    {
+      "at": "2026-12-10T16:12:38.639Z",
+      "event": "unplanned: stop ticketing-api"
+    },
+    {
+      "at": "2026-12-10T16:13:08.639Z",
+      "event": "unplanned: start ticketing-api"
+    },
+    {
+      "at": "2026-12-10T16:13:15.817Z",
+      "event": "ticketing-api ready"
+    },
+    {
+      "at": "2026-12-10T16:14:39.027Z",
+      "event": "probe finished"
+    }
+  ],
+  "reports": {
+    "consultation": {
+      "sli": "consultation",
+      "kind": "exercise",
+      "verdict": "not_assessed",
+      "window": {
+        "start": "2026-12-10T16:06:08.639Z",
+        "end": "2026-12-10T16:14:38.639Z"
+      },
+      "interval_seconds": 5,
+      "slots": {
+        "total": 102,
+        "good": 89,
+        "bad": 13,
+        "unobserved": 0,
+        "excluded_maintenance": 0
+      },
+      "availability": 0.8725490196078431,
+      "coverage": 1.0,
+      "downtime_seconds": 65,
+      "excluded_seconds": 0,
+      "bad_periods": [
+        {
+          "start": "2026-12-10T16:10:38.639Z",
+          "end": "2026-12-10T16:11:43.639Z"
+        }
+      ],
+      "maintenance_not_excluded": [],
+      "proposed_target": 0.995,
+      "target_status": "proposed, not approved"
+    },
+    "validation": {
+      "sli": "validation",
+      "kind": "exercise",
+      "verdict": "not_assessed",
+      "window": {
+        "start": "2026-12-10T16:06:08.639Z",
+        "end": "2026-12-10T16:14:38.639Z"
+      },
+      "interval_seconds": 5,
+      "slots": {
+        "total": 102,
+        "good": 82,
+        "bad": 8,
+        "unobserved": 0,
+        "excluded_maintenance": 12
+      },
+      "availability": 0.9111111111111111,
+      "coverage": 1.0,
+      "downtime_seconds": 40,
+      "excluded_seconds": 60,
+      "bad_periods": [
+        {
+          "start": "2026-12-10T16:12:38.639Z",
+          "end": "2026-12-10T16:13:18.639Z"
+        }
+      ],
+      "maintenance_not_excluded": [],
+      "proposed_target": 0.995,
+      "target_status": "proposed, not approved"
+    }
+  },
+  "checks": [
+    {
+      "check": "both SLIs are labelled as an exercise, never compared with the proposed target",
+      "result": "pass",
+      "observed": {
+        "consultation": [
+          "exercise",
+          "not_assessed"
+        ],
+        "validation": [
+          "exercise",
+          "not_assessed"
+        ]
+      }
+    },
+    {
+      "check": "probe coverage of each SLI is at least the proposed 95 %",
+      "result": "pass",
+      "observed": {
+        "consultation": 1.0,
+        "validation": 1.0
+      }
+    },
+    {
+      "check": "consultation: every bad period overlaps the core-db outage",
+      "result": "pass",
+      "observed": [
+        {
+          "start": "2026-12-10T16:10:38.639Z",
+          "end": "2026-12-10T16:11:43.639Z"
+        }
+      ]
+    },
+    {
+      "check": "consultation: the ticketing-api stops (planned and unplanned) cost it nothing",
+      "result": "pass",
+      "observed": [
+        {
+          "start": "2026-12-10T16:10:38.639Z",
+          "end": "2026-12-10T16:11:43.639Z"
+        }
+      ]
+    },
+    {
+      "check": "validation: the declared maintenance window is excluded",
+      "result": "pass",
+      "observed": {
+        "total": 102,
+        "good": 82,
+        "bad": 8,
+        "unobserved": 0,
+        "excluded_maintenance": 12
+      }
+    },
+    {
+      "check": "validation: the unplanned ticketing-api stop is counted and is its only bad period",
+      "result": "pass",
+      "observed": [
+        {
+          "start": "2026-12-10T16:12:38.639Z",
+          "end": "2026-12-10T16:13:18.639Z"
+        }
+      ]
+    },
+    {
+      "check": "validation: the core-db outage costs it nothing (no synchronous dependency on core)",
+      "result": "pass",
+      "observed": [
+        {
+          "start": "2026-12-10T16:12:38.639Z",
+          "end": "2026-12-10T16:13:18.639Z"
+        }
+      ]
+    },
+    {
+      "check": "failure detection: first failed consultation probe within one interval plus the probe timeout",
+      "result": "pass",
+      "observed": {
+        "seconds_after_core_db_stop": 0.325735
+      }
+    },
+    {
+      "check": "no probe-side faults (rejected credential or request)",
+      "result": "pass",
+      "observed": []
+    }
+  ],
+  "error": null,
+  "result": "pass"
+}
