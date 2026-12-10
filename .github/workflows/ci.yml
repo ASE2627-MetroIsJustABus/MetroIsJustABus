@@ -552,7 +552,8 @@ jobs:
       RABBITMQ_HOST: 127.0.0.1
       RABBITMQ_PORT: "5672"
       RABBITMQ_USER: metro_ci
-      RABBITMQ_PASSWORD_FILE: ${{ github.workspace }}/../ci-secrets/rabbitmq_password
+      # RABBITMQ_PASSWORD_FILE is set in "Create throw-away test secrets" ($RUNNER_TEMP/secrets, like the other
+      # jobs): the runner context is not available in job-level env.
     services:
       postgres:
         image: postgres:17
@@ -593,8 +594,8 @@ jobs:
           echo "ci-only-not-a-secret-key" > "$d/secret_key"
           echo "ci-only-password" > "$d/db_password"
           echo "ci-only-service-token" > "$d/payment_sim_token"
-          mkdir -p "$(dirname "$RABBITMQ_PASSWORD_FILE")"
-          echo "ci-only-password" > "$RABBITMQ_PASSWORD_FILE"
+          echo "ci-only-password" > "$d/rabbitmq_password"
+          echo "RABBITMQ_PASSWORD_FILE=$d/rabbitmq_password" >> "$GITHUB_ENV"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/jwt_private.pem"
           openssl pkey -in "$d/jwt_private.pem" -pubout -out "$d/jwt_public.pem"
       - name: Check for model changes without a migration (NFR-088)
