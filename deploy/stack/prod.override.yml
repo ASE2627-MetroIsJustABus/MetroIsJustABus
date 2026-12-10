@@ -6,6 +6,11 @@
 # in dev.yml and are created on the prod VM with their own values (docs/deploy/production-promotion.md).
 # PROD_PUBLIC_HOST comes from the variable of the GitHub environment `production`.
 # Replica counts and rollout settings stay as in dev.yml until the deployment strategy is decided (MET-146).
+# NFR-052 (MET-115): external traffic enters through the web nginx over TLS (8443; 8080 answers 308), with the
+# web_tls_cert / web_tls_key secrets of the prod VM. This file publishes no ports. It cannot remove the direct API
+# ports dev.yml publishes (8000-8003): an override merges port lists, `ports: []` and `!reset` included (checked with
+# Docker CLI 29.9.3: docs/testing/nfr-052-tls/stack-override-ports.txt). Keep them unreachable from outside the
+# internal network at the host firewall; tests/deployment/test_nfr052_tls.py pins the published set.
 
 services:
   core-backend:
