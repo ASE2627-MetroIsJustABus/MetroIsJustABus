@@ -1,0 +1,46 @@
+{
+  "requirement": "NFR-086",
+  "issue": "MET-135",
+  "min_line_coverage_percent": 80,
+  "target_status": "provisional",
+  "course_brief_imposed": false,
+  "rationale": "80% line coverage is a team-agreed provisional floor for Python service/package code (excluding tests, migrations, and WSGI entrypoints) to prevent untested branches without claiming the course brief mandates a specific percentage.",
+  "additional_verification_techniques": [
+    {
+      "name": "Line coverage enforcement (pytest-cov)",
+      "requirements": ["NFR-080", "NFR-086"],
+      "rationale": "Measures executed production lines during unit and integration runs and prevents silent coverage regressions in CI.",
+      "entrypoint": ".github/workflows/ci.yml"
+    },
+    {
+      "name": "Planted-fault / mutation checks",
+      "requirements": ["FR-041", "NFR-080", "NFR-086"],
+      "rationale": "Verifies that unit tests actually detect broken business rules (e.g., ticket validity, auth boundaries, deduplication) rather than achieving coverage with weak assertions.",
+      "entrypoint": "docs/testing/nfr-080-unit-tests.md"
+    },
+    {
+      "name": "Performance & latency benchmarking",
+      "requirements": ["NFR-042", "NFR-086"],
+      "rationale": "Measures p95/p99 latency and throughput under nominal load for time-sensitive notification issuance.",
+      "entrypoint": "docs/benchmarks/notification-latency.md"
+    },
+    {
+      "name": "Security static analysis, secret scanning & DAST (bandit, Trivy, gitleaks, OWASP ZAP)",
+      "requirements": ["NFR-054", "NFR-055", "NFR-086"],
+      "rationale": "Detects injection/input-validation flaws, vulnerable dependencies, and leaked secrets across source, containers, and running APIs.",
+      "entrypoint": "docs/testing/nfr-055-security.md"
+    },
+    {
+      "name": "Versioned & deployed interface contract verification",
+      "requirements": ["NFR-006", "NFR-083", "NFR-086"],
+      "rationale": "Ensures OpenAPI and AsyncAPI contracts match generated schemas and deployed service boundaries remain compatible.",
+      "entrypoint": "contracts/validate_events.py"
+    },
+    {
+      "name": "Failure, recovery & duplicate-effect system verification",
+      "requirements": ["NFR-013", "NFR-022", "NFR-085", "NFR-086"],
+      "rationale": "Exercises retries, idempotency, and dependency outages to confirm zero duplicate side effects and clean recovery.",
+      "entrypoint": "tests/system/run_duplicate_effects.py"
+    }
+  ]
+}

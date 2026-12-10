@@ -1,0 +1,157 @@
+{
+  "headSha": "e4be531",
+  "logMetrics": {
+    "totalRows": 107,
+    "minDate": "2026-12-06",
+    "maxDate": "2026-12-10",
+    "autonomyCounts": {
+      "L3": 90,
+      "unknown": 17
+    },
+    "interventionCounts": {
+      "edited": 14,
+      "none": 85,
+      "unknown": 8
+    },
+    "validationResultCounts": {
+      "partial": 67,
+      "pass": 32,
+      "unknown": 8
+    },
+    "toolCounts": {
+      "Codex": 4,
+      "antigravity": 61,
+      "claude-code": 31,
+      "codex": 10,
+      "copilot": 1
+    },
+    "knownDefectsRows": 81,
+    "unknownDefectsRows": 26,
+    "totalDefectsFound": 72,
+    "knownReworkRows": 79,
+    "unknownReworkRows": 28,
+    "totalReworkIterations": 36,
+    "knownHumanMinutesRows": 1,
+    "unknownHumanMinutesRows": 106,
+    "totalHumanMinutes": 62
+  },
+  "gitMetrics": {
+    "totalCommits": 210,
+    "agentTraileredCommits": 112,
+    "noTrailerCommits": 98,
+    "firstDate": "2026-10-13",
+    "lastDate": "2026-12-10",
+    "interventionCounts": {
+      "checked and edited": 1,
+      "edited": 34,
+      "missing": 1,
+      "none": 76
+    }
+  },
+  "representativeCases": [
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-42",
+      "reqIds": "FR-051;NFR-006;NFR-014;NFR-015;NFR-016;NFR-022;NFR-056",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 11,
+      "reworkIterations": 3,
+      "prOrCommit": "PR #59"
+    },
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-46",
+      "reqIds": "FR-055;NFR-013;NFR-014;NFR-016;NFR-022",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 8,
+      "reworkIterations": 2,
+      "prOrCommit": "PR #60"
+    },
+    {
+      "date": "2026-12-07",
+      "taskId": "MET-45",
+      "reqIds": "FR-054;FR-101;FR-103;NFR-057",
+      "toolModel": "antigravity/gemini-4-carbon",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+review",
+      "validationResult": "partial",
+      "defectsFound": 5,
+      "reworkIterations": 1,
+      "prOrCommit": "PR #58"
+    },
+    {
+      "date": "2026-12-09",
+      "taskId": "unknown",
+      "reqIds": "NFR-083",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 3,
+      "reworkIterations": 1,
+      "prOrCommit": "unknown"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "MET-195",
+      "reqIds": "FR-045;NFR-013",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "unknown",
+      "humanIntervention": "none",
+      "validation": "review",
+      "validationResult": "partial",
+      "defectsFound": 2,
+      "reworkIterations": 1,
+      "prOrCommit": "d782f095f17de439c5b4ffc1652267b0a6f83fb3"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "ci-local-check",
+      "reqIds": "NFR-080;NFR-081;NFR-083;NFR-084;NFR-054;NFR-055",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": 1,
+      "prOrCommit": "PR #69"
+    },
+    {
+      "date": "2026-12-08",
+      "taskId": "MET-92",
+      "reqIds": "NFR-013",
+      "toolModel": "claude-code/claude-opus-5-5",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+ci-check",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": null,
+      "prOrCommit": "unknown"
+    },
+    {
+      "date": "2026-12-09",
+      "taskId": "MET-144",
+      "reqIds": "NFR-096;NFR-054;NFR-004;NFR-032",
+      "toolModel": "claude-code/claude-opus-5-5",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 1,
+      "reworkIterations": 1,
+      "prOrCommit": "commit dde6d14 (evidence fce78eb; 318d6ff) on branch MET-144-containerisation"
+    }
+  ]
+}
