@@ -13,8 +13,9 @@
 # given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
 # so nothing leaks between components. ticketing-service runs on a throw-away postgres:17 container and
-# occupancy-service runs on throw-away postgres:17 and rabbitmq:4 containers, like CI. Secrets are dummy values,
-# generated per run in a temp folder and deleted at the end. Keep commands in sync with ci.yml.
+# occupancy-service runs on throw-away postgres:17 and rabbitmq:4.3-management containers (the dev images, NFR-081),
+# like CI. Secrets are dummy values, generated per run in a temp folder and deleted at the end. Keep commands in sync
+# with ci.yml.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -39,6 +40,7 @@ SKIPPED=()
 WORK="$(mktemp -d)"
 PG_CONTAINER=""
 RMQ_CONTAINER=""
+PAYSIM_PID=""
 # Projects without a committed uv.lock get one from `uv run` (as in CI); remove those afterwards.
 NEW_LOCKS=()
 for d in packages/metro_common simulators/disruption-sim simulators/payment-sim apps/core-backend \
@@ -48,6 +50,7 @@ done
 cleanup() {
   [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1
   [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1
+  stop_payment_sim
   [ "${#NEW_LOCKS[@]}" -gt 0 ] && rm -f "${NEW_LOCKS[@]}"
   rm -rf "$WORK"
 }
@@ -218,6 +221,7 @@ echo "ci-only-password" > "$SECRETS/db_password"
 echo "ci-only-service-token" > "$SECRETS/payment_sim_token"
 echo "ci-only-service-token" > "$SECRETS/service_token"
 echo "guest" > "$SECRETS/rabbitmq_password"
+echo "ci-only-password" > "$SECRETS/broker_password" # non-guest broker user (NFR-081 gates)
 S="$(native "$SECRETS")"
 
 ensure_jwt_keys() {
@@ -265,11 +269,14 @@ start_postgres() {
   PG_PORT="$(docker port "$PG_CONTAINER" 5432/tcp | head -1 | sed 's/.*://')"
   [ -n "$PG_PORT" ]
 }
+# start_rabbitmq [user]: with a user, that non-guest user is created with the throw-away password (NFR-081 gates).
 start_rabbitmq() {
-  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; occupancy needs RabbitMQ 4 like CI." >&2; return 1; }
+  command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not running; the tests need RabbitMQ like CI." >&2; return 1; }
   RMQ_CONTAINER="ci-check-rmq-$$"
   docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
-  docker run -d --rm --name "$RMQ_CONTAINER" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
+  local -a user_env=()
+  [ -n "${1:-}" ] && user_env=(-e "RABBITMQ_DEFAULT_USER=$1" -e RABBITMQ_DEFAULT_PASS=ci-only-password)
+  docker run -d --rm --name "$RMQ_CONTAINER" "${user_env[@]}" -p 127.0.0.1::5672 rabbitmq:4.3-management >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
     docker exec --user rabbitmq "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
@@ -278,26 +285,116 @@ start_rabbitmq() {
   RMQ_PORT="$(docker port "$RMQ_CONTAINER" 5672/tcp | head -1 | sed 's/.*://')"
   [ -n "$RMQ_PORT" ]
 }
+# NFR-081: payment-sim from source on 127.0.0.1:8001 (ticketing's real HTTP dependency; PAYMENT_SIM_URL), throw-away
+# SQLite and the dummy service token. Django's dev server here (gunicorn does not run on Windows); CI uses gunicorn.
+start_payment_sim() {
+  local dir="$ROOT/simulators/payment-sim" py
+  (cd "$dir" && uv sync -q --locked) || return 1
+  py="$dir/.venv/bin/python"; [ -x "$py" ] || py="$dir/.venv/Scripts/python.exe"
+  local -a env_vars=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
+    SERVICE_TOKEN_FILE="$S/payment_sim_token" SIM_DB_PATH="$(native "$WORK")/payment_sim_it.sqlite3"
+    ALLOWED_HOSTS='["localhost","127.0.0.1"]')
+  (cd "$dir" && clean_env "${env_vars[@]}" "$py" manage.py migrate --noinput >/dev/null) || return 1
+  (
+    cd "$dir" || exit 1
+    keep=()
+    for v in "${OS_VARS[@]}"; do [ -n "${!v-}" ] && keep+=("$v=${!v}"); done
+    exec env -i "${keep[@]}" "${env_vars[@]}" "$py" manage.py runserver 127.0.0.1:8001 --noreload
+  ) >"$WORK/payment-sim.log" 2>&1 &
+  PAYSIM_PID=$!
+  local i
+  for i in $(seq 1 60); do
+    curl -fsS http://127.0.0.1:8001/health/ready >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  echo "payment-sim did not become ready on 127.0.0.1:8001; see the log below" >&2
+  tail -20 "$WORK/payment-sim.log" >&2
+  return 1
+}
+stop_payment_sim() {
+  [ -n "$PAYSIM_PID" ] && kill "$PAYSIM_PID" >/dev/null 2>&1
+  PAYSIM_PID=""
+  # Windows: a native python.exe can outlive the shell's kill; free the port by its listening PID.
+  if command -v taskkill >/dev/null 2>&1; then
+    local pid
+    for pid in $(netstat -ano 2>/dev/null | awk '$2 == "127.0.0.1:8001" && $4 == "LISTENING" {print $5}' | sort -u); do
+      taskkill //F //PID "$pid" >/dev/null 2>&1
+    done
+  fi
+  return 0
+}
+
+# NFR-081: `pytest -m integration` with a JUnit report; the gate fails on any failure, error or skip (a skipped
+# integration test means a real dependency was missing), like the CI integration steps.
+integration_gate() {
+  local name="$1" dir="$2"; shift 2
+  local report
+  report="$(native "$WORK")/${name}-integration.xml"
+  run_in "$dir" "$@" -q -m integration -rs --junitxml "$report" &&
+    clean_env uv run --no-project --python 3.13 python scripts/ci/junit_gate.py "$report"
+}
+if changed "^apps/core-backend/|$SHARED"; then
+  echo; echo "=== integration: core-backend (starting postgres:17 + rabbitmq:4.3-management)"
+  if start_postgres core core && start_rabbitmq metro_ci && ensure_jwt_keys; then
+    gate "integration: core-backend (NFR-081, no skips)" integration_gate core-backend apps/core-backend \
+      DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key" ALLOWED_HOSTS='["localhost","testserver"]' \
+      POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT" POSTGRES_DB=core POSTGRES_USER=core \
+      POSTGRES_PASSWORD_FILE="$S/db_password" JWT_PRIVATE_KEY_FILE="$S/jwt_private.pem" \
+      JWT_PUBLIC_KEY_FILE="$S/jwt_public.pem" RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="$RMQ_PORT" \
+      RABBITMQ_USER=metro_ci RABBITMQ_PASSWORD_FILE="$S/broker_password" uv run --group dev pytest
+  else
+    record "integration: core-backend (NFR-081, no skips)" FAIL 0
+  fi
+  [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+  [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
+  PG_CONTAINER=""; RMQ_CONTAINER=""
+fi
+if changed "^apps/notification-service/|$SHARED"; then
+  echo; echo "=== integration: notification-service (starting postgres:17 + rabbitmq:4.3-management)"
+  if start_postgres notifications notifications && start_rabbitmq notification_ci && ensure_jwt_keys; then
+    gate "integration: notification-service (NFR-081, no skips)" integration_gate notification-service \
+      apps/notification-service DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key" \
+      ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT" \
+      POSTGRES_DB=notifications POSTGRES_USER=notifications POSTGRES_PASSWORD_FILE="$S/db_password" \
+      JWT_PUBLIC_KEY_FILE="$S/jwt_public.pem" PAYMENT_SIM_URL=http://localhost:8001 \
+      PAYMENT_SIM_TOKEN_FILE="$S/payment_sim_token" RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="$RMQ_PORT" \
+      RABBITMQ_USER=notification_ci RABBITMQ_PASSWORD_FILE="$S/broker_password" uv run --group dev pytest --no-migrations
+  else
+    record "integration: notification-service (NFR-081, no skips)" FAIL 0
+  fi
+  [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+  [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
+  PG_CONTAINER=""; RMQ_CONTAINER=""
+fi
 if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
-  echo; echo "=== tests: ticketing-service (starting postgres:17)"
-  if start_postgres ticketing ticketing && ensure_jwt_keys; then
+  echo; echo "=== tests: ticketing-service (starting postgres:17 + rabbitmq:4.3-management)"
+  if start_postgres ticketing ticketing && start_rabbitmq metro_ci && ensure_jwt_keys; then
     TICKETING_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
       ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"
       POSTGRES_DB=ticketing POSTGRES_USER=ticketing POSTGRES_PASSWORD_FILE="$S/db_password"
       JWT_PUBLIC_KEY_FILE="$S/jwt_public.pem" PAYMENT_SIM_URL=http://localhost:8001
-      PAYMENT_SIM_TOKEN_FILE="$S/payment_sim_token")
+      PAYMENT_SIM_TOKEN_FILE="$S/payment_sim_token" RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="$RMQ_PORT"
+      RABBITMQ_USER=metro_ci RABBITMQ_PASSWORD_FILE="$S/broker_password")
     gate "ticketing: makemigrations --check" run_in apps/ticketing-service "${TICKETING_ENV[@]}" \
       uv run --locked --group contracts python manage.py makemigrations --check --dry-run
     gate "tests: ticketing-service" run_in apps/ticketing-service "${TICKETING_ENV[@]}" \
       uv run --locked --group contracts --with pytest --with pytest-django pytest -q --no-migrations -m "not system"
+    if start_payment_sim; then
+      gate "integration: ticketing-service (NFR-081, no skips)" integration_gate ticketing-service apps/ticketing-service \
+        "${TICKETING_ENV[@]}" uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations
+    else
+      record "integration: ticketing-service (NFR-081, no skips)" FAIL 0
+    fi
+    stop_payment_sim
   else
     record "tests: ticketing-service" FAIL 0
   fi
   [ -n "$PG_CONTAINER" ] && docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
-  PG_CONTAINER=""
+  [ -n "$RMQ_CONTAINER" ] && docker rm -f "$RMQ_CONTAINER" >/dev/null 2>&1 || true
+  PG_CONTAINER=""; RMQ_CONTAINER=""
 fi
 if changed "^apps/occupancy-service/|^contracts/|$SHARED"; then
-  echo; echo "=== tests: occupancy-service (starting postgres:17 + rabbitmq:4)"
+  echo; echo "=== tests: occupancy-service (starting postgres:17 + rabbitmq:4.3-management)"
   if start_postgres occupancy occupancy && start_rabbitmq && ensure_jwt_keys; then
     OCCUPANCY_ENV=(DJANGO_SETTINGS_MODULE=config.settings SECRET_KEY_FILE="$S/secret_key"
       ALLOWED_HOSTS='["localhost","testserver"]' POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PG_PORT"
