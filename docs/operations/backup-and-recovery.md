@@ -70,14 +70,18 @@ Production gets the same procedure; the schedule below is a recommendation and i
 - **Also before every deploy that runs migrations** and before any manual data repair.
 - **Copy each folder off the host** after it is written, because a backup on the same disk does not survive the
   loss of the host. The destination is not decided; see the limitations in the testing document.
-- **Retention:** how long backups are kept is **pending A-09** (MET-162, data retention). Until it is decided,
-  keep the backups by hand and do not delete them automatically. They contain personal data, so A-09 also governs
-  them.
+- **Retention:** [A-09](../../.ai/steering/decisions/A-09-history-retention.md) sets a 30-day window from
+  backup creation for local and off-host copies. The backup script does not enforce this window. Record
+  the backup creation time and expiry for both locations when putting the policy into operation.
 
 ## Restore
 
 Run `--dry-run` first. It checks the checksums, finds the containers, and checks that each target database is
 empty, without changing anything.
+
+A-09 requires completed account deletions to be reconciled before restored data is exposed or delivery resumes.
+The current restore script does not perform that reconciliation. A restore that could reintroduce deleted data
+must stay isolated until the affected records have been reconciled.
 
 `restore-dev.sh` refuses (exit 3) to write into a database that holds user rows unless `--force` is given. With
 `--force`, the database's objects are dropped and replaced by the backup's.

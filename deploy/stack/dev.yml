@@ -18,6 +18,10 @@
 # NFR-098 deployment strategy: health-gated rolling update with automatic rollback
 # (docs/decisions/nfr-098-deployment-strategy.md). Values that were Swarm defaults are written out so the policy is
 # visible in one place; the changes are monitor 30s -> 60s and an explicit rollback_config.
+# Known limit (NFR-098 decision record, constraint 1): core-backend, notification-service and occupancy-service
+# still run `migrate` at task start, contrary to conventions.md (Database), and are start-first: the new task migrates
+# while the old one serves. Until MET-197 moves them to pipeline jobs, every migration they ship must be
+# expand-only (backward compatible with the running image); a contract step needs its own release.
 x-app-deploy: &app-deploy
   replicas: ${API_REPLICAS:-1}
   restart_policy:
@@ -237,6 +241,7 @@ services:
 
   payment-sim:
     image: ghcr.io/${REPO}/payment-sim:${TAG}
+    # Migrates at start (stop-first, so no old task runs alongside); see the NFR-098 known limit at the top.
     command:
       - sh
       - -c
@@ -272,6 +277,7 @@ services:
 
   core-backend:
     image: ghcr.io/${REPO}/core-backend:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c
@@ -365,6 +371,7 @@ services:
 
   notification-service:
     image: ghcr.io/${REPO}/notification-service:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c
@@ -402,6 +409,7 @@ services:
 
   occupancy-service:
     image: ghcr.io/${REPO}/occupancy-service:${TAG}
+    # Migrates at start with start-first: expand-only migrations until moved to a pipeline job (NFR-098 limit).
     command:
       - sh
       - -c

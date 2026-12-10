@@ -38,4 +38,17 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
 
 # Prometheus multiprocess mode for the 2 gunicorn workers (NFR-071)
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-multiproc
+
+# NFR-094: the build identifies itself at run time (/health/version, build_info) and in the image label.
+# Declared last so new values do not invalidate the dependency layers. CI passes them; local builds say "unknown".
+ARG GIT_SHA=unknown
+ARG BUILD_RUN_ID=unknown
+ARG BUILD_TIME=unknown
+ARG IMAGE_REF=unknown
+ENV GIT_SHA=$GIT_SHA \
+    BUILD_RUN_ID=$BUILD_RUN_ID \
+    BUILD_TIME=$BUILD_TIME \
+    IMAGE_REF=$IMAGE_REF
+LABEL org.opencontainers.image.revision=$GIT_SHA
+
 CMD ["gunicorn", "config.wsgi:application", "--config", "config/gunicorn.py", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]

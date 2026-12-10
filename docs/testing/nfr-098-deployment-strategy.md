@@ -101,6 +101,14 @@ The command returns when the service converges; Swarm keeps the state until its 
 
 ## Limitations
 
+- **The evidence is from an uncommitted tree, not from a PR commit, and was not re-run on the PR head.**
+  - `rolling-update.json` records `revision` `54bf5d3` (the base) with `git_dirty: true`. The run used this change
+    before it was committed as `7ca3f12`. There is no record of which uncommitted edits were present.
+  - What can be checked: the `UpdateConfig` and `RollbackConfig` that Swarm read back during the run (parallelism 1,
+    delay 10 s, `start-first`, `rollback`, monitor 60 s, max_failure_ratio 0; rollback `start-first`, `pause`,
+    monitor 60 s) match `x-app-deploy` in `deploy/stack/dev.yml` at the PR head. The review follow-up only added
+    comments to `dev.yml` and merged `main`, which did not change `dev.yml` or the demo script.
+  - Not re-run after the review (PR #135). A re-run on a committed head would give `git_dirty: false`.
 - **Single node, dind, not the VM.** A rolling update protects against a bad version, not against the loss of the host.
 - **Migrations not exercised as part of the update.** A and B have the same schema, so expand/contract across a
   rolling update was not demonstrated.

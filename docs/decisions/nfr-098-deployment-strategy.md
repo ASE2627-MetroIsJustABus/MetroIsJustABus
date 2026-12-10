@@ -63,7 +63,19 @@ All rolling roles use `parallelism: 1` and `max_failure_ratio: 0`. A rollback th
        in the task command, at start-up ([dev.yml](../../deploy/stack/dev.yml)).
    - **Consequence:** with `start-first`, the new task migrates while the old task still serves, so expand/contract is
      mandatory there.
-   - This record does not change the commands; moving those migrations to pipeline jobs is a follow-up, not decided
+   - **Decision (limit on start-first, PR #135 review):** the start-up migrations are a known deviation from
+     conventions.md, recorded here and next to each command in [dev.yml](../../deploy/stack/dev.yml). Until a
+     follow-up moves them to pipeline jobs like ticketing's, start-first for core-backend, notification-service and
+     occupancy-service holds only under these rules:
+     - A release of one of these services ships only **expand** migrations: additive, and backward compatible with
+       the image that is still serving (new nullable or defaulted columns, new tables, new indexes).
+     - A **contract** step (drop or rename a column or table, tighten a constraint, change a type) goes in a later
+       release, after every running task uses the new schema. A release that cannot follow this must not use the
+       rolling update: an operator deploys it stop-first by hand, with the outage that implies.
+     - A failed start-up migration makes the new task exit. Swarm rolls back to the old image, which keeps working
+       only because the migration was expand-only. Migrations are not reversed (section 4).
+     - payment-sim also migrates at start, but it is stop-first, so no old task runs alongside the new one.
+   - This record does not change the commands. Moving those migrations to pipeline jobs is follow-up MET-197, not decided
      here.
 2. **Workers are stop-first, but the code does not strictly require it.**
    - Both relays claim rows with `select_for_update(skip_locked=True)`

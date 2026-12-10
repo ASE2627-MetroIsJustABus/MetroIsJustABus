@@ -1,0 +1,180 @@
+{
+  "requirement": "NFR-094",
+  "ticket": "MET-142",
+  "environment": "MET-83 disposable Docker Compose stack; NOT the dev VM",
+  "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+  "commit_subject": "feat(release): add modular REL-01 release candidate reviewer (MET-187)",
+  "git_dirty": true,
+  "started_at": "2026-12-10T02:58:51.007130Z",
+  "checks": [
+    {
+      "check": "core-api /health/version names the built revision",
+      "result": "pass",
+      "observed": {
+        "service": "core-backend",
+        "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+        "runId": "unknown",
+        "builtAt": "2026-12-10T03:00:15Z",
+        "image": "unknown"
+      }
+    },
+    {
+      "check": "ticketing-api /health/version names the built revision",
+      "result": "pass",
+      "observed": {
+        "service": "ticketing-service",
+        "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+        "runId": "unknown",
+        "builtAt": "2026-12-10T03:00:15Z",
+        "image": "unknown"
+      }
+    },
+    {
+      "check": "notification-api /health/version names the built revision",
+      "result": "pass",
+      "observed": {
+        "service": "notification-service",
+        "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+        "runId": "unknown",
+        "builtAt": "2026-12-10T03:00:15Z",
+        "image": "unknown"
+      }
+    },
+    {
+      "check": "payment-sim /health/version names the built revision",
+      "result": "pass",
+      "observed": {
+        "service": "payment-sim",
+        "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+        "runId": "unknown",
+        "builtAt": "2026-12-10T03:00:15Z",
+        "image": "unknown"
+      }
+    },
+    {
+      "check": "web /version.json names the built revision",
+      "result": "pass",
+      "observed": {
+        "service": "web",
+        "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+        "runId": "unknown",
+        "builtAt": "2026-12-10T03:00:15Z",
+        "image": "unknown"
+      }
+    },
+    {
+      "check": "whats-running.sh reconciles every service with no mismatch",
+      "result": "pass",
+      "observed": 0
+    },
+    {
+      "check": "record-deployment.sh writes the record with every HTTP role's /health/version",
+      "result": "pass",
+      "observed": {
+        "exit_code": 0,
+        "services": 12,
+        "with_version": [
+          "core-api",
+          "notification-api",
+          "payment-sim",
+          "ticketing-api",
+          "web"
+        ]
+      }
+    },
+    {
+      "check": "drill: payment-sim on another revision is flagged as a mismatch",
+      "result": "pass",
+      "observed": 2
+    }
+  ],
+  "project": "met83-d215cc30a16e",
+  "versions": {
+    "core-api": {
+      "service": "core-backend",
+      "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+      "runId": "unknown",
+      "builtAt": "2026-12-10T03:00:15Z",
+      "image": "unknown"
+    },
+    "ticketing-api": {
+      "service": "ticketing-service",
+      "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+      "runId": "unknown",
+      "builtAt": "2026-12-10T03:00:15Z",
+      "image": "unknown"
+    },
+    "notification-api": {
+      "service": "notification-service",
+      "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+      "runId": "unknown",
+      "builtAt": "2026-12-10T03:00:15Z",
+      "image": "unknown"
+    },
+    "payment-sim": {
+      "service": "payment-sim",
+      "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+      "runId": "unknown",
+      "builtAt": "2026-12-10T03:00:15Z",
+      "image": "unknown"
+    },
+    "web": {
+      "service": "web",
+      "revision": "e4be531219514b7c4c62c5d503279508fb9899f3",
+      "runId": "unknown",
+      "builtAt": "2026-12-10T03:00:15Z",
+      "image": "unknown"
+    }
+  },
+  "whats_running": {
+    "exit_code": 0,
+    "output": [
+      "What is running in compose project met83-d215cc30a16e",
+      "",
+      "SERVICE                  DIGEST         LABEL-REV      VERSION-REV    COMMIT                                           CI RUN",
+      "core-api                 f31f3b7abc9e   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "core-db                  97fb53376be3   -              -                                                               -",
+      "core-relay               f31f3b7abc9e   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "notification-api         fa9db0ab5d49   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "notification-consumer    fa9db0ab5d49   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "notification-db          97fb53376be3   -              -                                                               -",
+      "payment-sim              e5c3f9781530   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "rabbitmq                 188a8aa3939d   -              -                                                               -",
+      "relay                    ff3af2ec427c   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "ticketing-api            ff3af2ec427c   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "ticketing-db             97fb53376be3   -              -                                                               -",
+      "web                      c390e9a371a3   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "",
+      "OK: 1 revision(s) across the application services: e4be531219514b7c4c62c5d503279508fb9899f3"
+    ]
+  },
+  "mismatch_drill": {
+    "exit_code": 2,
+    "output": [
+      "What is running in compose project met83-d215cc30a16e",
+      "",
+      "SERVICE                  DIGEST         LABEL-REV      VERSION-REV    COMMIT                                           CI RUN",
+      "core-api                 f31f3b7abc9e   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "core-db                  97fb53376be3   -              -                                                               -",
+      "core-relay               f31f3b7abc9e   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "notification-api         fa9db0ab5d49   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "notification-consumer    fa9db0ab5d49   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "notification-db          97fb53376be3   -              -                                                               -",
+      "payment-sim              1387da4a74d7   000000000000   000000000000   (commit not in this checkout)                    -",
+      "rabbitmq                 188a8aa3939d   -              -                                                               -",
+      "relay                    ff3af2ec427c   e4be53121951   -              feat(release): add modular REL-01 release candid -",
+      "ticketing-api            ff3af2ec427c   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "ticketing-db             97fb53376be3   -              -                                                               -",
+      "web                      c390e9a371a3   e4be53121951   e4be53121951   feat(release): add modular REL-01 release candid -",
+      "",
+      "MISMATCH:",
+      "  - payment-sim: running 0000000000000000000000000000000000000000, expected e4be531219514b7c4c62c5d503279508fb9899f3",
+      "  - revision 0000000000000000000000000000000000000000 runs on: payment-sim ",
+      "  - revision e4be531219514b7c4c62c5d503279508fb9899f3 runs on: core-api core-relay notification-api notification-consumer relay ticketing-api web ",
+      "  - services run 2 different revisions"
+    ]
+  },
+  "finished_at": "2026-12-10T03:02:36.465372Z",
+  "error": null,
+  "result": "pass"
+}

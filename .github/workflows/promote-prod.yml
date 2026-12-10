@@ -129,6 +129,35 @@ jobs:
         run: ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh post
       - name: Smoke check prod through the published ports
         run: bash scripts/deploy/promotion-check.sh smoke
+      # NFR-094 (MET-142): every application service in prod must run the promoted commit, by its image label and
+      # by its own /health/version answer. Exit 2 on any mismatch fails this job. Read-only, no secret is read.
+      - name: Reconcile running production version with the promoted commit (NFR-094)
+        run: |
+          status=0
+          report="$(bash scripts/deploy/whats-running.sh --stack metro --expect "$TAG" 2>&1)" || status=$?
+          printf '%s\n' "$report"
+          {
+            echo "### What is running in production (NFR-094)"
+            echo '```'
+            printf '%s\n' "$report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Record deployment (NFR-094)
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          bash scripts/deploy/record-deployment.sh --stack metro --environment prod --run-id "$GITHUB_RUN_ID"
+          --run-url "$RUN_URL" --out "$RUNNER_TEMP/deployment-record" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep deployment record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-record-prod
+          path: ${{ runner.temp }}/deployment-record/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Record what was deployed (source -> artefact -> deployment)
         env:
           CI_RUN_URL: ${{ github.event.workflow_run.html_url }}
