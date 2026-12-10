@@ -13,6 +13,12 @@
 
 What performs validation (a fixed device, a driver app, a QR scan)?
 
+### Alignment with the Original Project Brief (v1.0, 29 September 2026)
+
+Checking pages 7–9 (*Technical Description* and *Application and Architecture*):
+- **Explicitly required by the brief:** Tickets must be validated when used (`FR-040`–`FR-043`), MetroIsJustABus must determine whether a ticket is valid for the attempted use and record successful validations, communication failures must be handled without unintended effects such as recording the same validation multiple times (`FR-045`), and interfaces between components must be explicit with retries and duplicates handled.
+- **Not specified by the brief (team-derived choices):** What performs validation (whether a fixed entrance device, a driver app, or a QR scan), the HTTP validation endpoint and payload (`POST /api/ticketing/v1/validations` with `ticketId`, `validatorId`, `usedAt`), per-device bearer-token authentication (`NFR-053`), deriving the stop from the registered validator record, and providing a validator simulator (`simulators/validator-sim`) for tests and demos. Those details come from Requirements Specification v0.2 (section 5, page 16, assumption A-05) and the team's implementation design.
+
 ## Decision
 
 A validator is a **fixed device at the stop or station entrance**. It calls `POST /api/ticketing/v1/validations` with the ticket id, its own validator id and its device time, authenticated as a validator device (bearer token per device, NFR-053). The system provides this API and a **validator simulator** (`simulators/validator-sim`) for tests, load runs and the demo. No driver app or QR-scanning client is built in this release.

@@ -13,6 +13,12 @@
 
 Are tickets tied to a route or zone?
 
+### Alignment with the Original Project Brief (v1.0, 29 September 2026)
+
+Checking pages 7–9 (*Technical Description* and *Application and Architecture*):
+- **Explicitly required by the brief:** Ticket types may differ in their price, period of validity, conditions of use, or number of permitted journeys (`FR-030`, `FR-048`), and ticket validity may depend on the type of ticket, its current state, previous validations, and the time at which it is used (`FR-041`).
+- **Not specified by the brief (team-derived choices):** Whether tickets are valid network-wide by default or bound to a specific route, line, or geographic zone, and whether route/stop restrictions are modelled through a zone hierarchy or optional per-type `terms` data (`allowed_stop_ids`). Those details come from Requirements Specification v0.2 (section 5, page 16, assumption A-08) and the team's implementation design.
+
 ## Decision
 
 Tickets are **valid on the whole network** by default. A ticket type may restrict validity through data in its `terms` (today: `allowed_stop_ids`); no zone model is built. Restrictions are copied into the ticket's immutable terms snapshot at purchase (FR-081) and evaluated by the same validity rules as every other term (FR-048).

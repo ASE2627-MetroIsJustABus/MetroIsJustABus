@@ -13,6 +13,12 @@
 
 Where and how does validation happen?
 
+### Alignment with the Original Project Brief (v1.0, 29 September 2026)
+
+Checking pages 7–9 (*Technical Description* and *Application and Architecture*):
+- **Explicitly required by the brief:** Tickets must be validated when used (`FR-040`), passenger activity including ticket validations may affect the occupancy information associated with a trip (`FR-051`), operational staff should be able to obtain information about ticket usage and validation activity (`FR-083`), and interfaces between components must be explicit.
+- **Not specified by the brief (team-derived choices):** Where and how validation happens (at a stop or station entrance before boarding vs. onboard a vehicle), whether validation requests include a `lineId` or `tripId`, and whether per-line/per-trip validation statistics are counted directly or replaced by derived occupancy estimates (`A-03`, `FR-056`). Those details come from Requirements Specification v0.2 (section 5, page 17, assumption A-13) and the team's implementation design.
+
 ## Decision
 
 Validation happens **at the stop or station entrance before boarding**. Requests carry **no line or trip identifier**; the ticket is valid on all lines (A-08). Therefore exact per-line or per-trip validation statistics are not provided; occupancy attributes boardings to scheduled trips by the A-03 rule and presents them as **estimates** (FR-056).
