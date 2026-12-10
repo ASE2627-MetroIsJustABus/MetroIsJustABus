@@ -36,6 +36,7 @@ class LogMetricsSummary:
     total_rework_iterations: int
     known_human_minutes_rows: int
     unknown_human_minutes_rows: int
+    total_human_minutes: int
 
 
 @dataclass(frozen=True)
@@ -70,9 +71,12 @@ class RepresentativeCase:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for the ANALYSIS-01 evidence synthesis script."""
-    parser = argparse.ArgumentParser(description="Synthesize AI effectiveness and pipeline metrics (ANALYSIS-01).")
+    parser = argparse.ArgumentParser(
+        description="Synthesize AI effectiveness and pipeline metrics (ANALYSIS-01).",
+    )
     parser.add_argument("--repo-root", type=Path, default=Path("."), help="Repository root path.")
     parser.add_argument("--log-csv", type=Path, default=None, help="Path to docs/ai-evidence/log.csv.")
+    parser.add_argument("--git-ref", default="HEAD", help="Git ref to scan for commit trailers.")
     parser.add_argument("--head-sha", default=None, help="Explicit HEAD commit SHA label.")
     parser.add_argument("--skip-git", action="store_true", help="Skip git log trailer scanning (for unit tests).")
     parser.add_argument("--out-md", type=Path, default=None, help="Output Markdown path for analysis-01.md.")
@@ -110,6 +114,7 @@ def summarize_log_metrics(rows: Sequence[Mapping[str, str]]) -> LogMetricsSummar
     total_rework = 0
     known_minutes = 0
     unknown_minutes = 0
+    total_minutes = 0
 
     for row in rows:
         autonomy[row.get("autonomy", "").strip() or "unknown"] += 1
@@ -136,6 +141,7 @@ def summarize_log_metrics(rows: Sequence[Mapping[str, str]]) -> LogMetricsSummar
             unknown_minutes += 1
         else:
             known_minutes += 1
+            total_minutes += minutes
 
     return LogMetricsSummary(
         total_rows=len(rows),
@@ -153,15 +159,16 @@ def summarize_log_metrics(rows: Sequence[Mapping[str, str]]) -> LogMetricsSummar
         total_rework_iterations=total_rework,
         known_human_minutes_rows=known_minutes,
         unknown_human_minutes_rows=unknown_minutes,
+        total_human_minutes=total_minutes,
     )
 
 
-def resolve_head_sha(repo_root: Path, explicit_sha: str | None) -> str:
-    """Resolve the current git short SHA or return the provided label."""
+def resolve_head_sha(repo_root: Path, explicit_sha: str | None, ref: str = "HEAD") -> str:
+    """Resolve the git short SHA for ref or return the provided label."""
     if explicit_sha:
         return explicit_sha
     proc = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"],
+        ["git", "rev-parse", "--short", ref],
         cwd=repo_root,
         capture_output=True,
         text=True,
@@ -211,7 +218,11 @@ def scan_git_trailer_metrics(repo_root: Path, ref: str = "HEAD") -> GitTrailerSu
     )
 
 
-def select_representative_cases(rows: Sequence[Mapping[str, str]], *, limit: int = 8) -> list[RepresentativeCase]:
+def select_representative_cases(
+    rows: Sequence[Mapping[str, str]],
+    *,
+    limit: int = 8,
+) -> list[RepresentativeCase]:
     """Select representative cases highlighting defects caught, partial runs, and clean passes."""
     parsed: list[RepresentativeCase] = []
     for row in rows:
@@ -256,7 +267,7 @@ def format_analysis_markdown(
     *,
     head_sha: str,
 ) -> str:
-    """Synthesize quantitative metrics, linked cases, pipeline outcomes, and limitations into Markdown."""
+    """Synthesize quantitative metrics, linked cases, pipeline outcomes, and limitations."""
     mean_defects = (
         f"{log_summary.total_defects_found / log_summary.known_defects_rows:.2f}"
         if log_summary.known_defects_rows > 0
@@ -267,24 +278,58 @@ def format_analysis_markdown(
         if log_summary.known_rework_rows > 0
         else "unknown"
     )
+    total_minutes_str = (
+        str(log_summary.total_human_minutes) if log_summary.known_human_minutes_rows > 0 else "not recorded"
+    )
+    mean_minutes = (
+        f"{log_summary.total_human_minutes / log_summary.known_human_minutes_rows:.2f}"
+        if log_summary.known_human_minutes_rows > 0
+        else "not recorded"
+    )
 
     lines = [
         "# AI Effectiveness, Defects, Effort & Pipeline Analysis (ANALYSIS-01)",
         "",
-        f"- **Linear Issue:** [MET-175](https://linear.app/metroisjustabus-ase/issue/MET-175)",
+        "- **Linear Issue:** [MET-175](https://linear.app/metroisjustabus-ase/issue/MET-175)",
         f"- **Repository Snapshot:** `HEAD` at `{head_sha}`",
-        f"- **Git Commit Observation Period:** `{git_summary.first_date}` to `{git_summary.last_date}` ({git_summary.total_commits} non-merge commits)",
-        f"- **`log.csv` Observation Period:** `{log_summary.min_date}` to `{log_summary.max_date}` ({log_summary.total_rows} delegated task rows)",
-        "- **Related Evidence Pages:** [`lifecycle.md`](lifecycle.md), [`human-intervention.md`](human-intervention.md), [`contributions.md`](contributions.md), [`recording-practice.md`](recording-practice.md)",
+        (
+            f"- **Git Commit Observation Period:** `{git_summary.first_date}` to "
+            f"`{git_summary.last_date}` ({git_summary.total_commits} non-merge commits)"
+        ),
+        (
+            f"- **`log.csv` Observation Period:** `{log_summary.min_date}` to "
+            f"`{log_summary.max_date}` ({log_summary.total_rows} delegated task rows)"
+        ),
+        (
+            "- **Related Evidence Pages:** [`lifecycle.md`](lifecycle.md), "
+            "[`human-intervention.md`](human-intervention.md), "
+            "[`contributions.md`](contributions.md), "
+            "[`recording-practice.md`](recording-practice.md)"
+        ),
         "",
         "---",
         "",
         "## 1. Definitions & Measurement Boundaries",
         "",
-        "- **Autonomy (`L1`/`L2`/`L3`):** `L1` = AI suggested, human wrote; `L2` = AI produced, human edited; `L3` = AI produced end-to-end, human reviewed.",
-        "- **Human Intervention (`none`/`edited`/`rewritten`):** Describes committed output relative to AI output (`none` = kept as produced; `edited` = modified by human; `rewritten` = replaced).",
-        "- **Validation Result (`pass`/`partial`/`fail`):** `pass` = all targeted checks ran and passed; `partial` = subset passed locally while CI/Docker/DB gates remain pending; `fail` = verification failed.",
-        "- **Non-extrapolation rule:** Metrics below report exact counts over **known** rows only (`n` stated explicitly); `unknown` fields are never estimated or used to infer project-wide success rates.",
+        (
+            "- **Autonomy (`L1`/`L2`/`L3`):** `L1` = AI suggested, human wrote; "
+            "`L2` = AI produced, human edited; `L3` = AI produced end-to-end, human reviewed."
+        ),
+        (
+            "- **Human Intervention (`none`/`edited`/`rewritten`):** Describes committed "
+            "output relative to AI output (`none` = kept as produced; `edited` = modified "
+            "by human; `rewritten` = replaced)."
+        ),
+        (
+            "- **Validation Result (`pass`/`partial`/`fail`):** `pass` = all targeted "
+            "checks ran and passed; `partial` = subset passed locally while CI/Docker/DB "
+            "gates remain pending; `fail` = verification failed."
+        ),
+        (
+            "- **Non-extrapolation rule:** Metrics below report exact counts over **known** "
+            "rows only (`n` stated explicitly); `unknown` fields are never estimated or "
+            "used to infer project-wide success rates."
+        ),
         "",
         "---",
         "",
@@ -312,15 +357,27 @@ def format_analysis_markdown(
         "",
         "| Metric | Known Rows (`n`) | Unknown Rows | Total (Known) | Mean (Known) |",
         "|---|---|---|---|---|",
-        f"| `defects_found` | {log_summary.known_defects_rows} | {log_summary.unknown_defects_rows} | {log_summary.total_defects_found} | {mean_defects} |",
-        f"| `rework_iterations` | {log_summary.known_rework_rows} | {log_summary.unknown_rework_rows} | {log_summary.total_rework_iterations} | {mean_rework} |",
-        f"| `human_minutes` | {log_summary.known_human_minutes_rows} | {log_summary.unknown_human_minutes_rows} | not recorded | not recorded |",
+        (
+            f"| `defects_found` | {log_summary.known_defects_rows} | "
+            f"{log_summary.unknown_defects_rows} | {log_summary.total_defects_found} | "
+            f"{mean_defects} |"
+        ),
+        (
+            f"| `rework_iterations` | {log_summary.known_rework_rows} | "
+            f"{log_summary.unknown_rework_rows} | {log_summary.total_rework_iterations} | "
+            f"{mean_rework} |"
+        ),
+        (
+            f"| `human_minutes` | {log_summary.known_human_minutes_rows} | "
+            f"{log_summary.unknown_human_minutes_rows} | {total_minutes_str} | "
+            f"{mean_minutes} |"
+        ),
         "",
         "---",
         "",
         "## 3. Where Agents Helped, Failed, or Required Intervention (Linked Cases)",
         "",
-        "| Date | Task | Reqs | Tool / Model | Autonomy / Intervention | Validation | Defects / Rework | Link |",
+        ("| Date | Task | Reqs | Tool / Model | Autonomy / Intervention | Validation | Defects / Rework | Link |"),
         "|---|---|---|---|---|---|---|---|",
     ]
 
@@ -337,32 +394,79 @@ def format_analysis_markdown(
         [
             "",
             "### Verification Controls That Caught or Prevented Problems",
-            "- **Human PR Review:** Caught multi-defect logic and domain gaps in early whole-service delegations (for example `MET-41` PR #57, `MET-45` PR #58, `MET-46` PR #60) and nginx upstream caching in `MET-84` PR #54.",
-            "- **Automated CI & Security Gates (`ci.yml`, `scripts/ci-check.sh`):** `gitleaks` flagged false-positive credential patterns (`MET-132` PR #65); `commit-trailers` enforced `Req:`/`Agent:`/`Human-Intervention:` attribution; `ruff` and contract checks caught OpenAPI/formatting drift.",
-            "- **Architecture & Planted-Fault Tests:** Ownership and authz inventory checks (`MET-86`, `MET-113`, `MET-129`) verified that planted rule violations fail tests rather than passing silently.",
-            "- **Local Gate Runner (`scripts/ci-check.sh`):** Introduced after repeated push-then-fail cycles so agents run `ruff`, contracts, and unit/integration checks before pushing.",
+            (
+                "- **Human PR Review:** Caught multi-defect logic and domain gaps in early "
+                "whole-service delegations (for example `MET-41` PR #57, `MET-45` PR #58, "
+                "`MET-46` PR #60) and nginx upstream caching in `MET-84` PR #54."
+            ),
+            (
+                "- **Automated CI & Security Gates (`ci.yml`, `scripts/ci-check.sh`):** "
+                "`gitleaks` flagged false-positive credential patterns (`MET-132` PR #65); "
+                "`commit-trailers` enforced `Req:`/`Agent:`/`Human-Intervention:` attribution; "
+                "`ruff` and contract checks caught OpenAPI/formatting drift."
+            ),
+            (
+                "- **Architecture & Planted-Fault Tests:** Ownership and authz inventory "
+                "checks (`MET-86`, `MET-113`, `MET-129`) verified that planted rule "
+                "violations fail tests rather than passing silently."
+            ),
+            (
+                "- **Local Gate Runner (`scripts/ci-check.sh`):** Introduced after repeated "
+                "push-then-fail cycles so agents run `ruff`, contracts, and "
+                "unit/integration checks before pushing."
+            ),
             "",
             "---",
             "",
             "## 4. Pipeline & Deployment Outcomes",
             "",
-            "- **Local & DinD Stack Verification:** `MET-145` (`PR #87`, [`docs/deploy/dev-host-setup.md`](../deploy/dev-host-setup.md)) verified all 16 services (`1/1` converged), 6/6 `/health/ready` 200 responses, 0 unapplied migrations across 5 Django DB services, and idempotent host setup.",
-            "- **Deployment Limitation:** Shared dev/prod VM deployment remains unverified in repo artefacts because the shared VM environment is external to local/CI DinD runs.",
+            (
+                "- **Local & DinD Stack Verification:** `MET-145` (`PR #87`, "
+                "[`docs/deploy/dev-host-setup.md`](../deploy/dev-host-setup.md)) verified "
+                "all 16 services (`1/1` converged), 6/6 `/health/ready` 200 responses, "
+                "0 unapplied migrations across 5 Django DB services, and idempotent host setup."
+            ),
+            (
+                "- **Deployment Limitation:** Shared dev/prod VM deployment remains "
+                "unverified in repo artefacts because the shared VM environment is external "
+                "to local/CI DinD runs."
+            ),
             "",
             "---",
             "",
             "## 5. Missing Data & Methodological Limitations",
             "",
-            f"- **Effort (`human_minutes`):** Unrecorded (`unknown`) in {log_summary.unknown_human_minutes_rows} of {log_summary.total_rows} `log.csv` rows; human time cost cannot be quantified.",
-            f"- **Pre-rule history:** {git_summary.no_trailer_commits} non-merge commits predating the 2026-12-06 trailer rule lack `Agent:` trailers and `log.csv` entries.",
-            "- **Single recorded autonomy level:** All non-unknown `log.csv` rows record `L3` (0 `L1`, 0 `L2`), so autonomy progression must be inferred from task scope and validation rigor rather than L-level.",
-            "- **Partial local runs:** Several rows on Windows/restricted hosts record `validation_result=partial` when `uv`, Docker, or PostgreSQL were unavailable locally and full verification was deferred to GitHub CI.",
+            (
+                f"- **Effort (`human_minutes`):** Unrecorded (`unknown`) in "
+                f"{log_summary.unknown_human_minutes_rows} of {log_summary.total_rows} "
+                f"`log.csv` rows (recorded in {log_summary.known_human_minutes_rows} row(s)); "
+                "overall human time cost cannot be quantified."
+            ),
+            (
+                f"- **Pre-rule history:** {git_summary.no_trailer_commits} non-merge commits "
+                "predating the 2026-12-06 trailer rule lack `Agent:` trailers and `log.csv` entries."
+            ),
+            (
+                "- **Single recorded autonomy level:** All non-unknown `log.csv` rows record "
+                "`L3` (0 `L1`, 0 `L2`), so autonomy progression must be inferred from task "
+                "scope and validation rigor rather than L-level."
+            ),
+            (
+                "- **Partial local runs:** Several rows on Windows/restricted hosts record "
+                "`validation_result=partial` when `uv`, Docker, or PostgreSQL were "
+                "unavailable locally and full verification was deferred to GitHub CI."
+            ),
             "",
             "---",
             "",
             "## 6. Final Contribution & Evidence Snapshot Review (for `DEL-03` & `DEL-06`)",
             "",
-            "- Cross-check [`contributions.md`](contributions.md) (generated by `scripts/evidence/contributions.py`), [`lifecycle.md`](lifecycle.md), and [`human-intervention.md`](human-intervention.md) alongside this analysis for the final report (`DEL-03`) and individual defence (`DEL-06`).",
+            (
+                "- Cross-check [`contributions.md`](contributions.md) (generated by "
+                "`scripts/evidence/contributions.py`), [`lifecycle.md`](lifecycle.md), and "
+                "[`human-intervention.md`](human-intervention.md) alongside this analysis for "
+                "the final report (`DEL-03`) and individual defence (`DEL-06`)."
+            ),
             "",
         ]
     )
@@ -395,6 +499,7 @@ def build_analysis_json(
             "totalReworkIterations": log_summary.total_rework_iterations,
             "knownHumanMinutesRows": log_summary.known_human_minutes_rows,
             "unknownHumanMinutesRows": log_summary.unknown_human_minutes_rows,
+            "totalHumanMinutes": log_summary.total_human_minutes,
         },
         "gitMetrics": {
             "totalCommits": git_summary.total_commits,
@@ -428,14 +533,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     repo_root = args.repo_root.resolve()
     log_csv = args.log_csv or (repo_root / "docs" / "ai-evidence" / "log.csv")
-    head_sha = resolve_head_sha(repo_root, args.head_sha)
+    head_sha = resolve_head_sha(repo_root, args.head_sha, ref=args.git_ref)
 
     rows = load_evidence_rows(log_csv)
     log_summary = summarize_log_metrics(rows)
     git_summary = (
         GitTrailerSummary(0, 0, 0, "unknown", "unknown", {})
         if args.skip_git
-        else scan_git_trailer_metrics(repo_root)
+        else scan_git_trailer_metrics(repo_root, ref=args.git_ref)
     )
     cases = select_representative_cases(rows)
 

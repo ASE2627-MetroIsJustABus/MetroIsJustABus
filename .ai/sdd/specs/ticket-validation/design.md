@@ -155,3 +155,7 @@ The rule evaluation (step 5) is a pure function of the terms, the ticket state a
 ## 7. Unresolved questions
 
 See OQ-01 to OQ-06 in [requirements.md](requirements.md#8-open-questions). OQ-03 (credential issuing) affects implementation; the others do not block PL7.
+
+## A-10 benchmark traceability (2026-12-08)
+
+[A-10 decision](../../../steering/decisions/A-10-network-size-and-performance-load.md) approves only the academic dataset and offered arrivals. Keep the validation transaction and event design unchanged. OQ-06 remains open: no latency threshold or peak-load timing interpretation was approved. Record the test environment and collect actual results before any performance claim.

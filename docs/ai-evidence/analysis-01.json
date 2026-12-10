@@ -1,49 +1,51 @@
 {
-  "headSha": "2ac2715",
+  "headSha": "e4be531",
   "logMetrics": {
-    "totalRows": 69,
+    "totalRows": 107,
     "minDate": "2026-12-06",
-    "maxDate": "2026-12-09",
+    "maxDate": "2026-12-10",
     "autonomyCounts": {
-      "L3": 55,
-      "unknown": 14
+      "L3": 90,
+      "unknown": 17
     },
     "interventionCounts": {
-      "edited": 9,
-      "none": 55,
-      "unknown": 5
+      "edited": 14,
+      "none": 85,
+      "unknown": 8
     },
     "validationResultCounts": {
-      "partial": 39,
-      "pass": 22,
+      "partial": 67,
+      "pass": 32,
       "unknown": 8
     },
     "toolCounts": {
-      "Codex": 1,
-      "antigravity": 37,
-      "claude-code": 20,
+      "Codex": 4,
+      "antigravity": 61,
+      "claude-code": 31,
       "codex": 10,
       "copilot": 1
     },
-    "knownDefectsRows": 47,
-    "unknownDefectsRows": 22,
-    "totalDefectsFound": 61,
-    "knownReworkRows": 44,
-    "unknownReworkRows": 25,
-    "totalReworkIterations": 23,
-    "knownHumanMinutesRows": 0,
-    "unknownHumanMinutesRows": 69
+    "knownDefectsRows": 81,
+    "unknownDefectsRows": 26,
+    "totalDefectsFound": 72,
+    "knownReworkRows": 79,
+    "unknownReworkRows": 28,
+    "totalReworkIterations": 36,
+    "knownHumanMinutesRows": 1,
+    "unknownHumanMinutesRows": 106,
+    "totalHumanMinutes": 62
   },
   "gitMetrics": {
-    "totalCommits": 184,
-    "agentTraileredCommits": 86,
+    "totalCommits": 210,
+    "agentTraileredCommits": 112,
     "noTrailerCommits": 98,
     "firstDate": "2026-10-13",
-    "lastDate": "2026-12-09",
+    "lastDate": "2026-12-10",
     "interventionCounts": {
       "checked and edited": 1,
-      "edited": 28,
-      "none": 57
+      "edited": 34,
+      "missing": 1,
+      "none": 76
     }
   },
   "representativeCases": [
@@ -87,6 +89,19 @@
       "prOrCommit": "PR #58"
     },
     {
+      "date": "2026-12-09",
+      "taskId": "unknown",
+      "reqIds": "NFR-083",
+      "toolModel": "antigravity/gemini-4-hydrogen",
+      "autonomy": "L3",
+      "humanIntervention": "none",
+      "validation": "tests+manual",
+      "validationResult": "partial",
+      "defectsFound": 3,
+      "reworkIterations": 1,
+      "prOrCommit": "unknown"
+    },
+    {
       "date": "2026-12-08",
       "taskId": "MET-195",
       "reqIds": "FR-045;NFR-013",
@@ -127,29 +142,16 @@
     },
     {
       "date": "2026-12-09",
-      "taskId": "MET-145",
-      "reqIds": "NFR-097",
-      "toolModel": "antigravity/gemini-4-hydrogen",
+      "taskId": "MET-144",
+      "reqIds": "NFR-096;NFR-054;NFR-004;NFR-032",
+      "toolModel": "claude-code/claude-opus-5-5",
       "autonomy": "L3",
       "humanIntervention": "none",
       "validation": "tests+manual",
       "validationResult": "partial",
       "defectsFound": 1,
       "reworkIterations": 1,
-      "prOrCommit": "PR #87"
-    },
-    {
-      "date": "2026-12-07",
-      "taskId": "MET-41",
-      "reqIds": "FR-050;NFR-004;NFR-024;NFR-032;NFR-088",
-      "toolModel": "antigravity/gemini-4-carbon",
-      "autonomy": "L3",
-      "humanIntervention": "none",
-      "validation": "tests+ci+review",
-      "validationResult": "pass",
-      "defectsFound": 6,
-      "reworkIterations": 2,
-      "prOrCommit": "PR #57"
+      "prOrCommit": "commit dde6d14 (evidence fce78eb; 318d6ff) on branch MET-144-containerisation"
     }
   ]
 }
