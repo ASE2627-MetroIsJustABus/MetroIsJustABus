@@ -103,6 +103,9 @@ test("NFR-060 purchase: choose a ticket and buy it", async ({ page }, info) => {
     ["Buy ticket", page.getByRole("button", { name: "Buy ticket", exact: true }).first()],
     ["Purchase completed", page.getByRole("heading", { name: "Purchase completed", exact: true }), false],
     ["Ticket id", page.getByText(/^Ticket [0-9a-f-]{36}$/), false],
+    // E2E-02 (MET-179): the My tickets section shows the bought ticket.
+    ["Your tickets", page.getByRole("heading", { name: "Your tickets", exact: true }), false],
+    ["Ticket number", page.getByRole("region", { name: "Your tickets" }).getByTestId("ticket-number").first(), false],
   ]);
   expectUsable(result);
 });

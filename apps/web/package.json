@@ -11,6 +11,7 @@
     "generate:api": "node scripts/generate-api.mjs",
     "test:browser": "playwright test --project=nfr001-purchase",
     "test:responsive": "playwright test --project=desktop-chromium --project=tablet-chromium --project=mobile-chromium --project=mobile-webkit",
+    "test:e2e02": "playwright test --project=e2e02-account-tickets",
     "test:unit": "node --test tests/unit/*.unit.ts"
   },
   "dependencies": {
