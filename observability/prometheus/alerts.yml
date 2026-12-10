@@ -1,0 +1,73 @@
+# Alert rules (NFR-072, MET-127). Each alert names the component it is about; the runbook section with the same name
+# says how to confirm, diagnose and recover: docs/operations/runbook.md.
+# Validate: promtool check rules alerts.yml; unit tests: promtool test rules alerts.test.yml
+groups:
+  - name: metro-components
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: >-
+            Prometheus could not scrape {{ $labels.job }} ({{ $labels.instance }}) for 30 s: the component is not
+            running or not answering. Runbook: docs/operations/runbook.md#servicedown
+
+      - alert: HighErrorRate
+        expr: |
+          sum by (job) (rate(django_http_responses_total_by_status_view_method_total{status=~"5.."}[2m]))
+            / sum by (job) (rate(django_http_responses_total_by_status_view_method_total[2m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} answers more than 5% of requests with 5xx"
+          description: >-
+            {{ $labels.job }}: {{ $value | humanizePercentage }} of responses in the last 2 minutes were 5xx.
+            Runbook: docs/operations/runbook.md#higherrorrate
+
+      - alert: OutboxBacklog
+        expr: outbox_oldest_pending_age_seconds > 120
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} outbox has events pending for more than 2 minutes"
+          description: >-
+            The oldest PENDING outbox event of {{ $labels.job }} is {{ $value | humanizeDuration }} old: its relay is
+            not publishing (relay down or RabbitMQ unavailable). Runbook: docs/operations/runbook.md#outboxbacklog
+
+      - alert: OutboxMetricsUnavailable
+        expr: '{__name__=~"outbox_metrics_available|notification_metrics_available"} == 0'
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} cannot read its database"
+          description: >-
+            {{ $labels.job }} is running but its metrics query failed for 30 s ({{ $labels.__name__ }} = 0): its
+            database is unavailable. Runbook: docs/operations/runbook.md#outboxmetricsunavailable
+
+      - alert: NotificationFailures
+        # Rise since the lowest value in the last 10 minutes (exact; delta() would extrapolate the gauge).
+        expr: notification_records{status="FAILED"} - min_over_time(notification_records{status="FAILED"}[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "notification-service has new FAILED deliveries ({{ $labels.channel }})"
+          description: >-
+            FAILED notification records ({{ $labels.channel }}) rose by {{ $value }} in the last 10 minutes.
+            Runbook: docs/operations/runbook.md#notificationfailures
+
+      - alert: QueueBacklog
+        expr: rabbitmq_detailed_queue_messages{queue!~".*\\.dlq"} > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "RabbitMQ queue {{ $labels.queue }} is not being drained"
+          description: >-
+            Queue {{ $labels.queue }} has held {{ $value }} message(s) for 30 s: its consumer is stopped or failing.
+            Runbook: docs/operations/runbook.md#queuebacklog

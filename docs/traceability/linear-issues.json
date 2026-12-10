@@ -1,0 +1,2371 @@
+{
+ "_comment": "Snapshot of the Linear issues of project ASE — MetroIsJustABus, exported 2026-12-08 for the traceability generator. Assignees as GitHub handles; no e-mail addresses.",
+ "exported": "2026-12-08",
+ "issues": [
+  {
+   "id": "MET-5",
+   "title": "FR-001 · List all lines and stops",
+   "status": "Done",
+   "labels": [
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-5/fr-001-list-all-lines-and-stops"
+  },
+  {
+   "id": "MET-6",
+   "title": "FR-002 · Show the ordered stops of a line",
+   "status": "Done",
+   "labels": [
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-6/fr-002-show-the-ordered-stops-of-a-line"
+  },
+  {
+   "id": "MET-7",
+   "title": "FR-003 · Show the lines serving a stop",
+   "status": "Done",
+   "labels": [
+    "(A)",
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-7/fr-003-show-the-lines-serving-a-stop"
+  },
+  {
+   "id": "MET-8",
+   "title": "FR-004 · Show published schedules, trips and stop times",
+   "status": "Done",
+   "labels": [
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-8/fr-004-show-published-schedules-trips-and-stop-times"
+  },
+  {
+   "id": "MET-9",
+   "title": "FR-005 · Show a departure board for each stop",
+   "status": "Done",
+   "labels": [
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-9/fr-005-show-a-departure-board-for-each-stop"
+  },
+  {
+   "id": "MET-10",
+   "title": "FR-006 · Apply the correct schedule variant for a date",
+   "status": "Done",
+   "labels": [
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-10/fr-006-apply-the-correct-schedule-variant-for-a-date"
+  },
+  {
+   "id": "MET-11",
+   "title": "FR-007 · Filter schedules by date and time range",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-11/fr-007-filter-schedules-by-date-and-time-range"
+  },
+  {
+   "id": "MET-12",
+   "title": "FR-008 · Search lines and stops by name or identifier",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-12/fr-008-search-lines-and-stops-by-name-or-identifier"
+  },
+  {
+   "id": "MET-13",
+   "title": "FR-009 · Show scheduled trip details and estimated crowding",
+   "status": "Backlog",
+   "labels": [
+    "M",
+    "Network",
+    "Occupancy Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-13/fr-009-show-scheduled-trip-details-and-estimated-crowding"
+  },
+  {
+   "id": "MET-14",
+   "title": "FR-010 · Reflect active and planned disruptions in passenger information",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-14/fr-010-reflect-active-and-planned-disruptions-in-passenger-information"
+  },
+  {
+   "id": "MET-15",
+   "title": "FR-011 · Show trip operational status and delay duration",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-15/fr-011-show-trip-operational-status-and-delay-duration"
+  },
+  {
+   "id": "MET-16",
+   "title": "FR-012 · Identify the scope of disruptions",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-16/fr-012-identify-the-scope-of-disruptions"
+  },
+  {
+   "id": "MET-17",
+   "title": "FR-013 · Adjust schedules and departures for disruptions",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-17/fr-013-adjust-schedules-and-departures-for-disruptions"
+  },
+  {
+   "id": "MET-18",
+   "title": "FR-014 · List and filter active disruptions",
+   "status": "Backlog",
+   "labels": [
+    "Disruptions",
+    "S",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-18/fr-014-list-and-filter-active-disruptions"
+  },
+  {
+   "id": "MET-19",
+   "title": "FR-020 · Create a passenger account",
+   "status": "Done",
+   "labels": [
+    "Accounts",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-19/fr-020-create-a-passenger-account"
+  },
+  {
+   "id": "MET-20",
+   "title": "FR-021 · Sign in and end a passenger session",
+   "status": "Done",
+   "labels": [
+    "Accounts",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-20/fr-021-sign-in-and-end-a-passenger-session"
+  },
+  {
+   "id": "MET-21",
+   "title": "FR-022 · View profiles and edit contact details",
+   "status": "Backlog",
+   "labels": [
+    "Notifications",
+    "S",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-21/fr-022-view-profiles-and-edit-contact-details"
+  },
+  {
+   "id": "MET-22",
+   "title": "FR-023 · Delete a passenger account and handle associated data",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-22/fr-023-delete-a-passenger-account-and-handle-associated-data"
+  },
+  {
+   "id": "MET-23",
+   "title": "FR-024 · Allow public network consultation without an account",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-23/fr-024-allow-public-network-consultation-without-an-account"
+  },
+  {
+   "id": "MET-24",
+   "title": "FR-030 · Support ticket types with different usage conditions",
+   "status": "Done",
+   "labels": [
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-24/fr-030-support-ticket-types-with-different-usage-conditions"
+  },
+  {
+   "id": "MET-25",
+   "title": "FR-031 · Show available ticket types, prices and conditions",
+   "status": "Done",
+   "labels": [
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-25/fr-031-show-available-ticket-types-prices-and-conditions"
+  },
+  {
+   "id": "MET-26",
+   "title": "FR-032 · Purchase an available ticket type",
+   "status": "Done",
+   "labels": [
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-26/fr-032-purchase-an-available-ticket-type"
+  },
+  {
+   "id": "MET-27",
+   "title": "FR-033 · Issue each purchased ticket at most once",
+   "status": "Done",
+   "labels": [
+    "Resilience",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-27/fr-033-issue-each-purchased-ticket-at-most-once"
+  },
+  {
+   "id": "MET-28",
+   "title": "FR-034 · List passenger tickets and validation history",
+   "status": "Done",
+   "labels": [
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-28/fr-034-list-passenger-tickets-and-validation-history"
+  },
+  {
+   "id": "MET-29",
+   "title": "FR-035 · Record ticket lifecycle states and transitions",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "(A)",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-29/fr-035-record-ticket-lifecycle-states-and-transitions"
+  },
+  {
+   "id": "MET-30",
+   "title": "FR-036 · Confirm purchases, including asynchronous completion",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Notification Service",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-30/fr-036-confirm-purchases-including-asynchronous-completion"
+  },
+  {
+   "id": "MET-31",
+   "title": "FR-037 · Integrate a simulated payment step",
+   "status": "In Review",
+   "labels": [
+    "S",
+    "(A)",
+    "Simulators",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-31/fr-037-integrate-a-simulated-payment-step"
+  },
+  {
+   "id": "MET-32",
+   "title": "FR-040 · Accept validation requests with ticket, validator and time",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "(A)",
+    "M",
+    "Simulators",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-32/fr-040-accept-validation-requests-with-ticket-validator-and-time"
+  },
+  {
+   "id": "MET-33",
+   "title": "FR-041 · Determine ticket validity from rules, state and history",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-33/fr-041-determine-ticket-validity-from-rules-state-and-history"
+  },
+  {
+   "id": "MET-34",
+   "title": "FR-042 · Reject invalid validations with a reason",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-34/fr-042-reject-invalid-validations-with-a-reason"
+  },
+  {
+   "id": "MET-35",
+   "title": "FR-043 · Record every successful ticket validation",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-35/fr-043-record-every-successful-ticket-validation"
+  },
+  {
+   "id": "MET-36",
+   "title": "FR-044 · Update ticket state after successful validation",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-36/fr-044-update-ticket-state-after-successful-validation"
+  },
+  {
+   "id": "MET-37",
+   "title": "FR-045 · Record a validation at most once",
+   "status": "Done",
+   "labels": [
+    "Resilience",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-37/fr-045-record-a-validation-at-most-once"
+  },
+  {
+   "id": "MET-38",
+   "title": "FR-046 · Enforce ticket limits under concurrent validation",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "Resilience",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-38/fr-046-enforce-ticket-limits-under-concurrent-validation"
+  },
+  {
+   "id": "MET-39",
+   "title": "FR-047 · Record failed validation attempts for audit",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "S",
+    "(A)",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-39/fr-047-record-failed-validation-attempts-for-audit"
+  },
+  {
+   "id": "MET-40",
+   "title": "FR-048 · Configure validity rules by ticket type",
+   "status": "Backlog",
+   "labels": [
+    "Tickets",
+    "S",
+    "(A)",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-40/fr-048-configure-validity-rules-by-ticket-type"
+  },
+  {
+   "id": "MET-41",
+   "title": "FR-050 · Maintain capacity and estimated occupancy per trip",
+   "status": "Done",
+   "labels": [
+    "Occupancy",
+    "(A)",
+    "M",
+    "Occupancy Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-41/fr-050-maintain-capacity-and-estimated-occupancy-per-trip"
+  },
+  {
+   "id": "MET-42",
+   "title": "FR-051 · Attribute validated boardings to scheduled trips",
+   "status": "Done",
+   "labels": [
+    "Occupancy",
+    "(A)",
+    "M",
+    "Occupancy Service",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-42/fr-051-attribute-validated-boardings-to-scheduled-trips"
+  },
+  {
+   "id": "MET-43",
+   "title": "FR-052 · Show staff occupancy and historical usage statistics",
+   "status": "Done",
+   "labels": [
+    "Occupancy",
+    "M",
+    "Occupancy Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-43/fr-052-show-staff-occupancy-and-historical-usage-statistics"
+  },
+  {
+   "id": "MET-44",
+   "title": "FR-053 · Show expected crowding based on historical boardings",
+   "status": "Backlog",
+   "labels": [
+    "Occupancy",
+    "S",
+    "(A)",
+    "Occupancy Service",
+    "Web Application"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-44/fr-053-show-expected-crowding-based-on-historical-boardings"
+  },
+  {
+   "id": "MET-45",
+   "title": "FR-054 · Configure trip or vehicle-type capacity",
+   "status": "Done",
+   "labels": [
+    "Occupancy",
+    "(A)",
+    "M",
+    "Occupancy Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-45/fr-054-configure-trip-or-vehicle-type-capacity"
+  },
+  {
+   "id": "MET-46",
+   "title": "FR-055 · Process occupancy updates idempotently",
+   "status": "Done",
+   "labels": [
+    "Resilience",
+    "M",
+    "Occupancy Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-46/fr-055-process-occupancy-updates-idempotently"
+  },
+  {
+   "id": "MET-47",
+   "title": "FR-056 · Present occupancy as an estimate",
+   "status": "Done",
+   "labels": [
+    "Occupancy",
+    "(A)",
+    "M",
+    "Occupancy Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-47/fr-056-present-occupancy-as-an-estimate"
+  },
+  {
+   "id": "MET-48",
+   "title": "FR-060 · Subscribe to lines, stops or scheduled trips",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "M",
+    "Notification Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-48/fr-060-subscribe-to-lines-stops-or-scheduled-trips"
+  },
+  {
+   "id": "MET-49",
+   "title": "FR-061 · List, change and cancel subscriptions",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "M",
+    "Notification Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-49/fr-061-list-change-and-cancel-subscriptions"
+  },
+  {
+   "id": "MET-50",
+   "title": "FR-062 · Configure notification channels and change types",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "M",
+    "Notification Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-50/fr-062-configure-notification-channels-and-change-types"
+  },
+  {
+   "id": "MET-51",
+   "title": "FR-063 · Identify and notify passengers affected by changes",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "M",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-51/fr-063-identify-and-notify-passengers-affected-by-changes"
+  },
+  {
+   "id": "MET-52",
+   "title": "FR-064 · Generate relevant disruption, trip and schedule events",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "Notifications",
+    "M",
+    "Notification Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-52/fr-064-generate-relevant-disruption-trip-and-schedule-events"
+  },
+  {
+   "id": "MET-53",
+   "title": "FR-065 · Expand subscriptions and deduplicate overlapping matches",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "S",
+    "(A)",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-53/fr-065-expand-subscriptions-and-deduplicate-overlapping-matches"
+  },
+  {
+   "id": "MET-54",
+   "title": "FR-066 · Prevent duplicate notification delivery",
+   "status": "Done",
+   "labels": [
+    "Resilience",
+    "M",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-54/fr-066-prevent-duplicate-notification-delivery"
+  },
+  {
+   "id": "MET-55",
+   "title": "FR-067 · Provide a passenger notification inbox and history",
+   "status": "Done",
+   "labels": [
+    "Lifecycle",
+    "S",
+    "(A)",
+    "Notification Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-55/fr-067-provide-a-passenger-notification-inbox-and-history"
+  },
+  {
+   "id": "MET-56",
+   "title": "FR-068 · Use preferences and subscriptions valid at event time",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "M",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-56/fr-068-use-preferences-and-subscriptions-valid-at-event-time"
+  },
+  {
+   "id": "MET-57",
+   "title": "FR-069 · Generate notifications from relevant staff changes",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Notification Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-57/fr-069-generate-notifications-from-relevant-staff-changes"
+  },
+  {
+   "id": "MET-58",
+   "title": "FR-070 · Create, edit and deactivate stops",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-58/fr-070-create-edit-and-deactivate-stops"
+  },
+  {
+   "id": "MET-59",
+   "title": "FR-071 · Manage lines and ordered stop sequences",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-59/fr-071-manage-lines-and-ordered-stop-sequences"
+  },
+  {
+   "id": "MET-60",
+   "title": "FR-072 · Create and edit schedules and variants",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-60/fr-072-create-and-edit-schedules-and-variants"
+  },
+  {
+   "id": "MET-61",
+   "title": "FR-073 · Manage trips and expected stop times",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-61/fr-073-manage-trips-and-expected-stop-times"
+  },
+  {
+   "id": "MET-62",
+   "title": "FR-074 · Validate network and schedule consistency",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "(A)",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-62/fr-074-validate-network-and-schedule-consistency"
+  },
+  {
+   "id": "MET-63",
+   "title": "FR-075 · Preserve passenger-used data during staff edits",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Cross-cutting",
+    "Notification Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-63/fr-075-preserve-passenger-used-data-during-staff-edits"
+  },
+  {
+   "id": "MET-64",
+   "title": "FR-076 · Schedule changes to take effect in the future",
+   "status": "Backlog",
+   "labels": [
+    "C",
+    "Lifecycle",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-64/fr-076-schedule-changes-to-take-effect-in-the-future"
+  },
+  {
+   "id": "MET-65",
+   "title": "FR-080 · Create, edit and retire ticket types",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-65/fr-080-create-edit-and-retire-ticket-types"
+  },
+  {
+   "id": "MET-66",
+   "title": "FR-081 · Preserve the terms of issued tickets",
+   "status": "Done",
+   "labels": [
+    "Tickets",
+    "(A)",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-66/fr-081-preserve-the-terms-of-issued-tickets"
+  },
+  {
+   "id": "MET-67",
+   "title": "FR-082 · Filter ticket usage and validation activity",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "Tickets",
+    "M",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-67/fr-082-filter-ticket-usage-and-validation-activity"
+  },
+  {
+   "id": "MET-68",
+   "title": "FR-083 · Show aggregated boarding and ticket-sales indicators",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "S",
+    "(A)",
+    "Occupancy Service",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-68/fr-083-show-aggregated-boarding-and-ticket-sales-indicators"
+  },
+  {
+   "id": "MET-69",
+   "title": "FR-084 · Look up tickets and validation history for support",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-69/fr-084-look-up-tickets-and-validation-history-for-support"
+  },
+  {
+   "id": "MET-70",
+   "title": "FR-090 · Register delays, cancellations, diversions and other disruptions",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-70/fr-090-register-delays-cancellations-diversions-and-other-disruptions"
+  },
+  {
+   "id": "MET-71",
+   "title": "FR-091 · Define disruption entities and operating periods",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-71/fr-091-define-disruption-entities-and-operating-periods"
+  },
+  {
+   "id": "MET-72",
+   "title": "FR-092 · Edit, extend and close disruptions",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-72/fr-092-edit-extend-and-close-disruptions"
+  },
+  {
+   "id": "MET-73",
+   "title": "FR-093 · Propagate disruption changes to information and notifications",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "M",
+    "Notification Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-73/fr-093-propagate-disruption-changes-to-information-and-notifications"
+  },
+  {
+   "id": "MET-74",
+   "title": "FR-094 · Plan disruptions with a future start",
+   "status": "Done",
+   "labels": [
+    "S",
+    "Network",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-74/fr-094-plan-disruptions-with-a-future-start"
+  },
+  {
+   "id": "MET-75",
+   "title": "FR-095 · Record disruption change history and authorship",
+   "status": "Done",
+   "labels": [
+    "Lifecycle",
+    "Staff",
+    "M",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-75/fr-095-record-disruption-change-history-and-authorship"
+  },
+  {
+   "id": "MET-76",
+   "title": "FR-096 · Simulate disruptions through the staff interface",
+   "status": "Done",
+   "labels": [
+    "Disruptions",
+    "S",
+    "(A)",
+    "Simulators",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-76/fr-096-simulate-disruptions-through-the-staff-interface"
+  },
+  {
+   "id": "MET-77",
+   "title": "FR-100 · Enforce visitor, passenger and operational staff roles",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "Accounts",
+    "(A)",
+    "M",
+    "Cross-cutting",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-77/fr-100-enforce-visitor-passenger-and-operational-staff-roles"
+  },
+  {
+   "id": "MET-78",
+   "title": "FR-101 · Restrict staff operations to authenticated staff",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "M",
+    "Occupancy Service",
+    "Ticketing and Validation Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-78/fr-101-restrict-staff-operations-to-authenticated-staff"
+  },
+  {
+   "id": "MET-79",
+   "title": "FR-102 · Isolate each passenger's private resources",
+   "status": "Done",
+   "labels": [
+    "Accounts",
+    "(A)",
+    "M",
+    "Notification Service",
+    "Ticketing and Validation Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-79/fr-102-isolate-each-passengers-private-resources"
+  },
+  {
+   "id": "MET-80",
+   "title": "FR-103 · Retain historical entities and operations",
+   "status": "Backlog",
+   "labels": [
+    "Lifecycle",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-80/fr-103-retain-historical-entities-and-operations"
+  },
+  {
+   "id": "MET-81",
+   "title": "FR-104 · Allow staff to query historical data",
+   "status": "Backlog",
+   "labels": [
+    "Lifecycle",
+    "S",
+    "Cross-cutting",
+    "Web Application"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-81/fr-104-allow-staff-to-query-historical-data"
+  },
+  {
+   "id": "MET-82",
+   "title": "FR-105 · Separate stable and operational data lifecycles",
+   "status": "Backlog",
+   "labels": [
+    "Lifecycle",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-82/fr-105-separate-stable-and-operational-data-lifecycles"
+  },
+  {
+   "id": "MET-83",
+   "title": "NFR-001 · Implement a distributed multi-component architecture",
+   "status": "Done",
+   "labels": [
+    "Architecture",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-83/nfr-001-implement-a-distributed-multi-component-architecture"
+  },
+  {
+   "id": "MET-84",
+   "title": "NFR-002 · Separate the web application, core backend and supporting services",
+   "status": "Done",
+   "labels": [
+    "Architecture",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-84/nfr-002-separate-the-web-application-core-backend-and-supporting"
+  },
+  {
+   "id": "MET-85",
+   "title": "NFR-003 · Build, deploy and restart components independently",
+   "status": "In Review",
+   "labels": [
+    "Architecture",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-85/nfr-003-build-deploy-and-restart-components-independently"
+  },
+  {
+   "id": "MET-86",
+   "title": "NFR-004 · Enforce explicit interfaces and private data ownership",
+   "status": "In Review",
+   "labels": [
+    "Architecture",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-86/nfr-004-enforce-explicit-interfaces-and-private-data-ownership"
+  },
+  {
+   "id": "MET-87",
+   "title": "NFR-005 · Document component responsibilities and boundaries",
+   "status": "Done",
+   "labels": [
+    "Architecture",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-87/nfr-005-document-component-responsibilities-and-boundaries"
+  },
+  {
+   "id": "MET-88",
+   "title": "NFR-006 · Version machine-readable API and message contracts",
+   "status": "Done",
+   "labels": [
+    "Communication",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-88/nfr-006-version-machine-readable-api-and-message-contracts"
+  },
+  {
+   "id": "MET-89",
+   "title": "NFR-010 · Use synchronous and asynchronous communication appropriately",
+   "status": "Done",
+   "labels": [
+    "Communication",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-89/nfr-010-use-synchronous-and-asynchronous-communication-appropriately"
+  },
+  {
+   "id": "MET-90",
+   "title": "NFR-011 · Justify communication mechanisms, protocols and formats",
+   "status": "In Review",
+   "labels": [
+    "Communication",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-90/nfr-011-justify-communication-mechanisms-protocols-and-formats"
+  },
+  {
+   "id": "MET-91",
+   "title": "NFR-012 · Define timeouts and failure behaviour for every call",
+   "status": "Done",
+   "labels": [
+    "Communication",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-91/nfr-012-define-timeouts-and-failure-behaviour-for-every-call"
+  },
+  {
+   "id": "MET-92",
+   "title": "NFR-013 · Make purchases, validations and event processing retry-safe",
+   "status": "In Review",
+   "labels": [
+    "Communication",
+    "Resilience",
+    "M",
+    "Cross-cutting",
+    "Notification Service",
+    "Occupancy Service",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-92/nfr-013-make-purchases-validations-and-event-processing-retry-safe"
+  },
+  {
+   "id": "MET-93",
+   "title": "NFR-014 · Handle duplicate, delayed and out-of-order messages",
+   "status": "Backlog",
+   "labels": [
+    "Communication",
+    "(A)",
+    "M",
+    "Cross-cutting",
+    "Message Broker"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-93/nfr-014-handle-duplicate-delayed-and-out-of-order-messages"
+  },
+  {
+   "id": "MET-94",
+   "title": "NFR-015 · Maintain consistency across component operations",
+   "status": "In Review",
+   "labels": [
+    "Communication",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-94/nfr-015-maintain-consistency-across-component-operations"
+  },
+  {
+   "id": "MET-95",
+   "title": "NFR-016 · Retain failed events for inspection and recovery",
+   "status": "Backlog",
+   "labels": [
+    "Communication",
+    "S",
+    "(A)",
+    "Message Broker"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-95/nfr-016-retain-failed-events-for-inspection-and-recovery"
+  },
+  {
+   "id": "MET-96",
+   "title": "NFR-020 · Isolate component failures",
+   "status": "Backlog",
+   "labels": [
+    "Resilience",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-96/nfr-020-isolate-component-failures"
+  },
+  {
+   "id": "MET-97",
+   "title": "NFR-021 · Preserve notification events during outages",
+   "status": "Done",
+   "labels": [
+    "Resilience",
+    "(A)",
+    "M",
+    "Message Broker",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-97/nfr-021-preserve-notification-events-during-outages"
+  },
+  {
+   "id": "MET-98",
+   "title": "NFR-022 · Prevent duplicate effects after communication failures",
+   "status": "In Review",
+   "labels": [
+    "Resilience",
+    "M",
+    "Cross-cutting",
+    "Notification Service",
+    "Occupancy Service",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-98/nfr-022-prevent-duplicate-effects-after-communication-failures"
+  },
+  {
+   "id": "MET-99",
+   "title": "NFR-023 · Keep consultation available when supporting services fail",
+   "status": "Backlog",
+   "labels": [
+    "Resilience",
+    "S",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-99/nfr-023-keep-consultation-available-when-supporting-services-fail"
+  },
+  {
+   "id": "MET-100",
+   "title": "NFR-024 · Display degraded or stale information visibly",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-100/nfr-024-display-degraded-or-stale-information-visibly"
+  },
+  {
+   "id": "MET-101",
+   "title": "NFR-025 · Automate reproducible failure and recovery scenarios",
+   "status": "Backlog",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-101/nfr-025-automate-reproducible-failure-and-recovery-scenarios"
+  },
+  {
+   "id": "MET-102",
+   "title": "NFR-026 · Confirm and measure the proposed availability target",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Ticketing and Validation Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-102/nfr-026-confirm-and-measure-the-proposed-availability-target"
+  },
+  {
+   "id": "MET-103",
+   "title": "NFR-027 · Persist data across restarts and document recovery",
+   "status": "Backlog",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-103/nfr-027-persist-data-across-restarts-and-document-recovery"
+  },
+  {
+   "id": "MET-104",
+   "title": "NFR-030 · Keep ticket state and validation strongly consistent",
+   "status": "Done",
+   "labels": [
+    "Validation",
+    "(A)",
+    "M",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-104/nfr-030-keep-ticket-state-and-validation-strongly-consistent"
+  },
+  {
+   "id": "MET-105",
+   "title": "NFR-031 · Document and bound eventual-consistency delay",
+   "status": "Backlog",
+   "labels": [
+    "Communication",
+    "(A)",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-105/nfr-031-document-and-bound-eventual-consistency-delay"
+  },
+  {
+   "id": "MET-106",
+   "title": "NFR-032 · Assign one owning component to each entity",
+   "status": "Done",
+   "labels": [
+    "Architecture",
+    "(A)",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-106/nfr-032-assign-one-owning-component-to-each-entity"
+  },
+  {
+   "id": "MET-107",
+   "title": "NFR-033 · Store UTC timestamps and display local time",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-107/nfr-033-store-utc-timestamps-and-display-local-time"
+  },
+  {
+   "id": "MET-108",
+   "title": "NFR-040 · Measure the proposed read latency target",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-108/nfr-040-measure-the-proposed-read-latency-target"
+  },
+  {
+   "id": "MET-109",
+   "title": "NFR-041 · Measure the proposed validation latency target",
+   "status": "Backlog",
+   "labels": [
+    "Validation",
+    "S",
+    "(A)",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-109/nfr-041-measure-the-proposed-validation-latency-target"
+  },
+  {
+   "id": "MET-110",
+   "title": "NFR-042 · Measure the proposed notification delay target",
+   "status": "Done",
+   "labels": [
+    "Notifications",
+    "S",
+    "(A)",
+    "Message Broker",
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-110/nfr-042-measure-the-proposed-notification-delay-target"
+  },
+  {
+   "id": "MET-111",
+   "title": "NFR-043 · Define and verify peak-load behaviour",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-111/nfr-043-define-and-verify-peak-load-behaviour"
+  },
+  {
+   "id": "MET-112",
+   "title": "NFR-044 · Support horizontal scaling of stateless components",
+   "status": "Backlog",
+   "labels": [
+    "C",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-112/nfr-044-support-horizontal-scaling-of-stateless-components"
+  },
+  {
+   "id": "MET-113",
+   "title": "NFR-050 · Authenticate users and authorise protected operations",
+   "status": "Done",
+   "labels": [
+    "Staff",
+    "Accounts",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-113/nfr-050-authenticate-users-and-authorise-protected-operations"
+  },
+  {
+   "id": "MET-114",
+   "title": "NFR-051 · Store passwords as salted, recognised hashes",
+   "status": "Done",
+   "labels": [
+    "(A)",
+    "M",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-114/nfr-051-store-passwords-as-salted-recognised-hashes"
+  },
+  {
+   "id": "MET-115",
+   "title": "NFR-052 · Protect external traffic with TLS",
+   "status": "Backlog",
+   "labels": [
+    "(A)",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-115/nfr-052-protect-external-traffic-with-tls"
+  },
+  {
+   "id": "MET-116",
+   "title": "NFR-053 · Authenticate inter-component calls",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-116/nfr-053-authenticate-inter-component-calls"
+  },
+  {
+   "id": "MET-117",
+   "title": "NFR-054 · Keep secrets outside source control",
+   "status": "In Review",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-117/nfr-054-keep-secrets-outside-source-control"
+  },
+  {
+   "id": "MET-118",
+   "title": "NFR-055 · Validate inputs and test web security",
+   "status": "Done",
+   "labels": [
+    "Testing",
+    "(A)",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-118/nfr-055-validate-inputs-and-test-web-security"
+  },
+  {
+   "id": "MET-119",
+   "title": "NFR-056 · Minimise personal data and support GDPR rights",
+   "status": "Backlog",
+   "labels": [
+    "(A)",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-119/nfr-056-minimise-personal-data-and-support-gdpr-rights"
+  },
+  {
+   "id": "MET-120",
+   "title": "NFR-057 · Audit staff changes",
+   "status": "Backlog",
+   "labels": [
+    "Staff",
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-120/nfr-057-audit-staff-changes"
+  },
+  {
+   "id": "MET-121",
+   "title": "NFR-060 · Support responsive desktop and mobile web use",
+   "status": "Backlog",
+   "labels": [
+    "Architecture",
+    "M",
+    "Web Application"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-121/nfr-060-support-responsive-desktop-and-mobile-web-use"
+  },
+  {
+   "id": "MET-122",
+   "title": "NFR-061 · Verify WCAG 2.1 Level AA accessibility",
+   "status": "Backlog",
+   "labels": [
+    "S",
+    "(A)",
+    "Web Application"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-122/nfr-061-verify-wcag-21-level-aa-accessibility"
+  },
+  {
+   "id": "MET-123",
+   "title": "NFR-062 · Define the interface language and externalise text",
+   "status": "Backlog",
+   "labels": [
+    "C",
+    "(A)",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-123/nfr-062-define-the-interface-language-and-externalise-text"
+  },
+  {
+   "id": "MET-124",
+   "title": "NFR-063 · Show understandable errors without technical internals",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-124/nfr-063-show-understandable-errors-without-technical-internals"
+  },
+  {
+   "id": "MET-125",
+   "title": "NFR-070 · Produce correlated structured logs",
+   "status": "Done",
+   "labels": [
+    "monitoring",
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-125/nfr-070-produce-correlated-structured-logs"
+  },
+  {
+   "id": "MET-126",
+   "title": "NFR-071 · Expose component health and basic metrics",
+   "status": "Done",
+   "labels": [
+    "monitoring",
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-126/nfr-071-expose-component-health-and-basic-metrics"
+  },
+  {
+   "id": "MET-127",
+   "title": "NFR-072 · Detect and diagnose component failures",
+   "status": "In Review",
+   "labels": [
+    "monitoring",
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-127/nfr-072-detect-and-diagnose-component-failures"
+  },
+  {
+   "id": "MET-128",
+   "title": "NFR-073 · Run deployment smoke checks and support rollback",
+   "status": "Backlog",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-128/nfr-073-run-deployment-smoke-checks-and-support-rollback"
+  },
+  {
+   "id": "MET-129",
+   "title": "NFR-080 · Implement automated unit tests per component",
+   "status": "Done",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-129/nfr-080-implement-automated-unit-tests-per-component"
+  },
+  {
+   "id": "MET-130",
+   "title": "NFR-081 · Test integrations against real dependencies",
+   "status": "In Progress",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-130/nfr-081-test-integrations-against-real-dependencies"
+  },
+  {
+   "id": "MET-131",
+   "title": "NFR-082 · Automate system and end-to-end scenarios",
+   "status": "Backlog",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-131/nfr-082-automate-system-and-end-to-end-scenarios"
+  },
+  {
+   "id": "MET-132",
+   "title": "NFR-083 · Verify independently deployed interface contracts",
+   "status": "Done",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-132/nfr-083-verify-independently-deployed-interface-contracts"
+  },
+  {
+   "id": "MET-133",
+   "title": "NFR-084 · Run static analysis and code-quality checks on changes",
+   "status": "In Review",
+   "labels": [
+    "CI/CD",
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-133/nfr-084-run-static-analysis-and-code-quality-checks-on-changes"
+  },
+  {
+   "id": "MET-134",
+   "title": "NFR-085 · Test failure and recovery behaviour",
+   "status": "Backlog",
+   "labels": [
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-134/nfr-085-test-failure-and-recovery-behaviour"
+  },
+  {
+   "id": "MET-135",
+   "title": "NFR-086 · Agree coverage thresholds and additional verification",
+   "status": "Backlog",
+   "labels": [
+    "Testing",
+    "S",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-135/nfr-086-agree-coverage-thresholds-and-additional-verification"
+  },
+  {
+   "id": "MET-136",
+   "title": "NFR-087 · Maintain requirement-to-delivery traceability",
+   "status": "Backlog",
+   "labels": [
+    "Final report",
+    "Introduction",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-136/nfr-087-maintain-requirement-to-delivery-traceability"
+  },
+  {
+   "id": "MET-137",
+   "title": "NFR-088 · Manage database changes with versioned migrations",
+   "status": "Done",
+   "labels": [
+    "S",
+    "(A)",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-137/nfr-088-manage-database-changes-with-versioned-migrations"
+  },
+  {
+   "id": "MET-138",
+   "title": "NFR-090 · Automate full-system build and tests",
+   "status": "In Progress",
+   "labels": [
+    "CI/CDE/CD",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-138/nfr-090-automate-full-system-build-and-tests"
+  },
+  {
+   "id": "MET-139",
+   "title": "NFR-091 · Run quality gates and create versioned artefacts",
+   "status": "In Review",
+   "labels": [
+    "CI/CDE/CD",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-139/nfr-091-run-quality-gates-and-create-versioned-artefacts"
+  },
+  {
+   "id": "MET-140",
+   "title": "NFR-092 · Validate integrations and the system before promotion",
+   "status": "Backlog",
+   "labels": [
+    "CI/CDE/CD",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-140/nfr-092-validate-integrations-and-the-system-before-promotion"
+  },
+  {
+   "id": "MET-141",
+   "title": "NFR-093 · Automate development and gated production deployment",
+   "status": "In Progress",
+   "labels": [
+    "CI/CDE/CD",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-141/nfr-093-automate-development-and-gated-production-deployment"
+  },
+  {
+   "id": "MET-142",
+   "title": "NFR-094 · Trace source, artefact and deployed versions",
+   "status": "In Progress",
+   "labels": [
+    "CI/CDE/CD",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-142/nfr-094-trace-source-artefact-and-deployed-versions"
+  },
+  {
+   "id": "MET-143",
+   "title": "NFR-095 · Separate environments and provide a self-hosted runner",
+   "status": "In Progress",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-143/nfr-095-separate-environments-and-provide-a-self-hosted-runner"
+  },
+  {
+   "id": "MET-144",
+   "title": "NFR-096 · Containerise components and supporting services",
+   "status": "In Review",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-144/nfr-096-containerise-components-and-supporting-services"
+  },
+  {
+   "id": "MET-145",
+   "title": "NFR-097 · Version infrastructure and reproduce environment setup",
+   "status": "In Review",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-145/nfr-097-version-infrastructure-and-reproduce-environment-setup"
+  },
+  {
+   "id": "MET-146",
+   "title": "NFR-098 · Select and implement a deployment strategy",
+   "status": "In Progress",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-146/nfr-098-select-and-implement-a-deployment-strategy"
+  },
+  {
+   "id": "MET-147",
+   "title": "NFR-099 · Manage environment configuration and service dependencies",
+   "status": "In Review",
+   "labels": [
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-147/nfr-099-manage-environment-configuration-and-service-dependencies"
+  },
+  {
+   "id": "MET-148",
+   "title": "NFR-100 · Detect failed builds and deployments and recover",
+   "status": "Backlog",
+   "labels": [
+    "CI/CDE/CD",
+    "Deployment",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-148/nfr-100-detect-failed-builds-and-deployments-and-recover"
+  },
+  {
+   "id": "MET-149",
+   "title": "NFR-110 · Apply LLMs and agents throughout the lifecycle",
+   "status": "In Review",
+   "labels": [
+    "AI-assisted",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-149/nfr-110-apply-llms-and-agents-throughout-the-lifecycle"
+  },
+  {
+   "id": "MET-150",
+   "title": "NFR-111 · Maintain versioned agent context and constraints",
+   "status": "Done",
+   "labels": [
+    "AI-assisted",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-150/nfr-111-maintain-versioned-agent-context-and-constraints"
+  },
+  {
+   "id": "MET-151",
+   "title": "NFR-112 · Independently validate AI-generated artefacts",
+   "status": "In Progress",
+   "labels": [
+    "AI-assisted",
+    "Testing",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-151/nfr-112-independently-validate-ai-generated-artefacts"
+  },
+  {
+   "id": "MET-152",
+   "title": "NFR-113 · Define and record human intervention",
+   "status": "Done",
+   "labels": [
+    "AI-assisted",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-152/nfr-113-define-and-record-human-intervention"
+  },
+  {
+   "id": "MET-153",
+   "title": "NFR-114 · Collect engineering-process and autonomy evidence",
+   "status": "In Progress",
+   "labels": [
+    "Measurement",
+    "AI-assisted",
+    "M",
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-153/nfr-114-collect-engineering-process-and-autonomy-evidence"
+  },
+  {
+   "id": "MET-154",
+   "title": "A-01 · Confirm schedule variants and operating conditions",
+   "status": "Done",
+   "labels": [
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-154/a-01-confirm-schedule-variants-and-operating-conditions"
+  },
+  {
+   "id": "MET-155",
+   "title": "A-02 · Confirm the source of delays and disruptions",
+   "status": "Done",
+   "labels": [
+    "Simulators",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-155/a-02-confirm-the-source-of-delays-and-disruptions"
+  },
+  {
+   "id": "MET-156",
+   "title": "A-03 · Confirm boarding attribution and occupancy estimation",
+   "status": "Done",
+   "labels": [
+    "Occupancy Service",
+    "Ticketing and Validation Service",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-156/a-03-confirm-boarding-attribution-and-occupancy-estimation"
+  },
+  {
+   "id": "MET-157",
+   "title": "A-04 · Confirm simulated payment scope",
+   "status": "Backlog",
+   "labels": [
+    "Simulators",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-157/a-04-confirm-simulated-payment-scope"
+  },
+  {
+   "id": "MET-158",
+   "title": "A-05 · Confirm the validation API and fixed-device simulator",
+   "status": "Backlog",
+   "labels": [
+    "Simulators",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-158/a-05-confirm-the-validation-api-and-fixed-device-simulator"
+  },
+  {
+   "id": "MET-159",
+   "title": "A-06 · Confirm required notification channels",
+   "status": "Done",
+   "labels": [
+    "Notification Service"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-159/a-06-confirm-required-notification-channels"
+  },
+  {
+   "id": "MET-160",
+   "title": "A-07 · Confirm the staff role and possible sub-roles",
+   "status": "Done",
+   "labels": [
+    "Cross-cutting",
+    "Core Backend"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-160/a-07-confirm-the-staff-role-and-possible-sub-roles"
+  },
+  {
+   "id": "MET-161",
+   "title": "A-08 · Confirm network-wide ticket validity",
+   "status": "Backlog",
+   "labels": [
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-161/a-08-confirm-network-wide-ticket-validity"
+  },
+  {
+   "id": "MET-162",
+   "title": "A-09 · Define the history retention period",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-162/a-09-define-the-history-retention-period"
+  },
+  {
+   "id": "MET-163",
+   "title": "A-10 · Define network size and performance-test load",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-163/a-10-define-network-size-and-performance-test-load"
+  },
+  {
+   "id": "MET-164",
+   "title": "A-11 · Confirm publicly visible expected crowding",
+   "status": "Backlog",
+   "labels": [
+    "Occupancy Service",
+    "Web Application"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-164/a-11-confirm-publicly-visible-expected-crowding"
+  },
+  {
+   "id": "MET-165",
+   "title": "A-12 · Confirm exclusion of ticket transfers and refunds",
+   "status": "Backlog",
+   "labels": [
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-165/a-12-confirm-exclusion-of-ticket-transfers-and-refunds"
+  },
+  {
+   "id": "MET-166",
+   "title": "A-13 · Confirm entrance validation without line or trip identifiers",
+   "status": "Backlog",
+   "labels": [
+    "Simulators",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-166/a-13-confirm-entrance-validation-without-line-or-trip-identifiers"
+  },
+  {
+   "id": "MET-167",
+   "title": "A-14 · Confirm limits on editing identity data",
+   "status": "Done",
+   "labels": [
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-167/a-14-confirm-limits-on-editing-identity-data"
+  },
+  {
+   "id": "MET-168",
+   "title": "PLAN-01 · Establish repository workflow, team ownership and definition of done",
+   "status": "Done",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-168/plan-01-establish-repository-workflow-team-ownership-and-definition-of"
+  },
+  {
+   "id": "MET-169",
+   "title": "DES-01 · Produce and review domain, data and ownership models",
+   "status": "Done",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-169/des-01-produce-and-review-domain-data-and-ownership-models"
+  },
+  {
+   "id": "MET-170",
+   "title": "DES-02 · Produce interaction, state and failure-behaviour models",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-170/des-02-produce-interaction-state-and-failure-behaviour-models"
+  },
+  {
+   "id": "MET-171",
+   "title": "BOOT-01 · Build a runnable minimal distributed system slice",
+   "status": "Done",
+   "labels": [
+    "Notification Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-171/boot-01-build-a-runnable-minimal-distributed-system-slice"
+  },
+  {
+   "id": "MET-172",
+   "title": "DATA-01 · Create deterministic fixtures and isolated test environments",
+   "status": "Done",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-172/data-01-create-deterministic-fixtures-and-isolated-test-environments"
+  },
+  {
+   "id": "MET-173",
+   "title": "TRACE-01 · Establish and maintain the requirement-to-release traceability matrix",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-173/trace-01-establish-and-maintain-the-requirement-to-release"
+  },
+  {
+   "id": "MET-174",
+   "title": "LOG-01 · Maintain per-member contributions and AI engineering records",
+   "status": "In Review",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-174/log-01-maintain-per-member-contributions-and-ai-engineering-records"
+  },
+  {
+   "id": "MET-175",
+   "title": "ANALYSIS-01 · Analyse AI effectiveness, defects, effort and pipeline behaviour",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-175/analysis-01-analyse-ai-effectiveness-defects-effort-and-pipeline"
+  },
+  {
+   "id": "MET-176",
+   "title": "DEL-M1 · Audit the Milestone 1 requirements package and evidence",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-176/del-m1-audit-the-milestone-1-requirements-package-and-evidence"
+  },
+  {
+   "id": "MET-177",
+   "title": "DEL-M2 · Demonstrate the working Milestone 2 pipeline and development deployment",
+   "status": "In Progress",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "judigive-prog",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-177/del-m2-demonstrate-the-working-milestone-2-pipeline-and-development"
+  },
+  {
+   "id": "MET-178",
+   "title": "E2E-01 · Verify network, schedules and disruption-aware consultation",
+   "status": "Backlog",
+   "labels": [
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-178/e2e-01-verify-network-schedules-and-disruption-aware-consultation"
+  },
+  {
+   "id": "MET-179",
+   "title": "E2E-02 · Verify registration, ticket acquisition and account ticket views",
+   "status": "In Progress",
+   "labels": [
+    "Ticketing and Validation Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-179/e2e-02-verify-registration-ticket-acquisition-and-account-ticket-views"
+  },
+  {
+   "id": "MET-180",
+   "title": "E2E-03 · Verify validation, entitlement consistency, retries and concurrent use",
+   "status": "Done",
+   "labels": [
+    "Simulators",
+    "Ticketing and Validation Service"
+   ],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-180/e2e-03-verify-validation-entitlement-consistency-retries-and"
+  },
+  {
+   "id": "MET-181",
+   "title": "E2E-04 · Verify boarding attribution, occupancy estimates and capacity views",
+   "status": "In Progress",
+   "labels": [
+    "Occupancy Service",
+    "Ticketing and Validation Service",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-181/e2e-04-verify-boarding-attribution-occupancy-estimates-and-capacity"
+  },
+  {
+   "id": "MET-182",
+   "title": "E2E-05 · Verify subscriptions, staff disruptions and targeted notifications",
+   "status": "Done",
+   "labels": [
+    "Notification Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-182/e2e-05-verify-subscriptions-staff-disruptions-and-targeted"
+  },
+  {
+   "id": "MET-183",
+   "title": "E2E-06 · Verify notification outage, event retention and recovery",
+   "status": "Done",
+   "labels": [
+    "Message Broker",
+    "Notification Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "alexwfaustino",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-183/e2e-06-verify-notification-outage-event-retention-and-recovery"
+  },
+  {
+   "id": "MET-184",
+   "title": "E2E-07 · Verify staff authorisation and passenger data isolation",
+   "status": "Done",
+   "labels": [
+    "Notification Service",
+    "Ticketing and Validation Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-184/e2e-07-verify-staff-authorisation-and-passenger-data-isolation"
+  },
+  {
+   "id": "MET-185",
+   "title": "E2E-08 · Verify staff edits, preserved issued data and operational history",
+   "status": "In Progress",
+   "labels": [
+    "Notification Service",
+    "Ticketing and Validation Service",
+    "Core Backend",
+    "Web Application"
+   ],
+   "assignee": "jpx2026",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-185/e2e-08-verify-staff-edits-preserved-issued-data-and-operational"
+  },
+  {
+   "id": "MET-186",
+   "title": "E2E-09 · Verify release gates, failed deployment and recovery",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-186/e2e-09-verify-release-gates-failed-deployment-and-recovery"
+  },
+  {
+   "id": "MET-187",
+   "title": "REL-01 · Review the final release candidate and requirement coverage",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-187/rel-01-review-the-final-release-candidate-and-requirement-coverage"
+  },
+  {
+   "id": "MET-188",
+   "title": "DEL-01 · Package the final source code and engineering artefacts",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-188/del-01-package-the-final-source-code-and-engineering-artefacts"
+  },
+  {
+   "id": "MET-189",
+   "title": "DEL-02 · Deploy the final accepted version to production and record operations evidence",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-189/del-02-deploy-the-final-accepted-version-to-production-and-record"
+  },
+  {
+   "id": "MET-190",
+   "title": "DEL-03 · Write and review the complete final report",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-190/del-03-write-and-review-the-complete-final-report"
+  },
+  {
+   "id": "MET-191",
+   "title": "DEL-04 · Record the ten-minute final system demonstration",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-191/del-04-record-the-ten-minute-final-system-demonstration"
+  },
+  {
+   "id": "MET-192",
+   "title": "DEL-05 · Register the group defence slot in Inforestudante",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-192/del-05-register-the-group-defence-slot-in-inforestudante"
+  },
+  {
+   "id": "MET-193",
+   "title": "DEL-06 · Prepare every member for the individual defence",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": null,
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-193/del-06-prepare-every-member-for-the-individual-defence"
+  },
+  {
+   "id": "MET-194",
+   "title": "DEL-07 · Complete self- and peer-evaluations when the course form is available",
+   "status": "Backlog",
+   "labels": [
+    "Cross-cutting"
+   ],
+   "assignee": "Lostirsan",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-194/del-07-complete-self-and-peer-evaluations-when-the-course-form-is"
+  },
+  {
+   "id": "MET-195",
+   "title": "BUG · Validation retry with a later device time returns 409 instead of the first result (TV-AC-10b)",
+   "status": "In Review",
+   "labels": [],
+   "assignee": "Eevuskha",
+   "url": "https://linear.app/metroisjustabus-ase/issue/MET-195/bug-validation-retry-with-a-later-device-time-returns-409-instead-of"
+  }
+ ]
+}

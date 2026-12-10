@@ -1,0 +1,1456 @@
+{
+  "requirement": "NFR-072",
+  "environment": "disposable local Docker Compose (MET-83 stack); NOT shared dev",
+  "project": "met83-e6e0ac828cb8",
+  "images": {
+    "prometheus": "prom/prometheus:v3.5.0",
+    "gateway": "nginx:1.27-alpine",
+    "nginx_exporter": "nginx/nginx-prometheus-exporter:1.4.2"
+  },
+  "prometheus_flags": [
+    "--storage.tsdb.retention.time=7d"
+  ],
+  "started_at": "2026-12-08T20:09:09.192424+00:00",
+  "targets_up": {
+    "waited_s": 12.1,
+    "targets": [
+      "core-backend http://metrics-gateway:8080/core-api/metrics",
+      "notification-service http://metrics-gateway:8080/notification-api/metrics",
+      "payment-sim http://metrics-gateway:8080/payment-sim/metrics",
+      "prometheus http://localhost:9090/metrics",
+      "rabbitmq http://rabbitmq:15692/metrics",
+      "rabbitmq-queues http://rabbitmq:15692/metrics/detailed?family=queue_coarse_metrics",
+      "ticketing-service http://metrics-gateway:8080/ticketing-api/metrics",
+      "web-nginx http://nginx-exporter:9113/metrics"
+    ]
+  },
+  "baseline_alerts": [],
+  "a_ticketing_db_failure": {
+    "component": "ticketing-db",
+    "events": {
+      "inject": "2026-12-08T20:09:23.514381+00:00",
+      "alert_pending": "2026-12-08T20:09:38.418446+00:00",
+      "alert_firing": "2026-12-08T20:10:06.653654+00:00",
+      "recover": "2026-12-08T20:10:12.674053+00:00",
+      "alert_resolved": "2026-12-08T20:10:28.416252+00:00"
+    },
+    "request_during_failure": {
+      "correlation_id": "nfr072-db-abd12c6b",
+      "status": 500,
+      "body": {
+        "error": {
+          "code": "INTERNAL_ERROR",
+          "message": "Something went wrong. Please try again later.",
+          "correlationId": "nfr072-db-abd12c6b"
+        }
+      }
+    },
+    "pending_after_s": 10.0,
+    "firing_after_inject_s": 43.1,
+    "alerts_at_firing": [
+      {
+        "labels": {
+          "alertname": "OutboxMetricsUnavailable",
+          "component": "ticketing-service",
+          "instance": "metrics-gateway:8080",
+          "job": "ticketing-service",
+          "severity": "critical"
+        },
+        "state": "firing",
+        "summary": "ticketing-service cannot read its database"
+      }
+    ],
+    "diagnosis": {
+      "metric_outbox_metrics_available": [
+        {
+          "labels": {
+            "__name__": "outbox_metrics_available",
+            "component": "core-backend",
+            "instance": "metrics-gateway:8080",
+            "job": "core-backend"
+          },
+          "value": "1"
+        },
+        {
+          "labels": {
+            "__name__": "outbox_metrics_available",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service"
+          },
+          "value": "0"
+        }
+      ],
+      "metric_up": [
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "core-backend",
+            "instance": "metrics-gateway:8080",
+            "job": "core-backend"
+          },
+          "value": "1"
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "payment-sim",
+            "instance": "metrics-gateway:8080",
+            "job": "payment-sim"
+          },
+          "value": "1"
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service"
+          },
+          "value": "1"
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "notification-service",
+            "instance": "metrics-gateway:8080",
+            "job": "notification-service"
+          },
+          "value": "1"
+        }
+      ],
+      "ticketing_health_ready": {
+        "status": 503,
+        "body": "{\"status\": \"unavailable\", \"dependency\": \"database\"}"
+      },
+      "ticketing_logs_for_correlation_id": [
+        "{\"event\": \"unexpected_failure\", \"correlation_id\": \"nfr072-db-abd12c6b\", \"level\": \"error\", \"timestamp\": \"2026-12-08T20:09:28.357009Z\", \"exception\": \"Traceback (most recent call last):\\n  File \\\"/app/apps/ticketing-service/.venv/lib/python3.13/site-packages/django/db/backends/base/base.py\\\", line 279, in ensure_connection\\n    self.connect()\\n    ~~~~~~~~~~~~^^\\n  File \\\"/app/apps/ticketing-service/"
+      ],
+      "ticketing_db_container_state": "exited exit=0"
+    },
+    "ready_after_recover_s": 0.9,
+    "resolved_after_recover_s": 14.1,
+    "telemetry": {
+      "outbox_metrics_available": [
+        {
+          "labels": {
+            "__name__": "outbox_metrics_available",
+            "component": "core-backend",
+            "instance": "metrics-gateway:8080",
+            "job": "core-backend"
+          },
+          "values": [
+            [
+              1796760558.514,
+              "1"
+            ],
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "outbox_metrics_available",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "0"
+            ],
+            [
+              1796760578.514,
+              "0"
+            ],
+            [
+              1796760583.514,
+              "0"
+            ],
+            [
+              1796760588.514,
+              "0"
+            ],
+            [
+              1796760593.514,
+              "0"
+            ],
+            [
+              1796760598.514,
+              "0"
+            ],
+            [
+              1796760603.514,
+              "0"
+            ],
+            [
+              1796760608.514,
+              "0"
+            ],
+            [
+              1796760613.514,
+              "0"
+            ],
+            [
+              1796760618.514,
+              "0"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        }
+      ],
+      "up": [
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "core-backend",
+            "instance": "metrics-gateway:8080",
+            "job": "core-backend"
+          },
+          "values": [
+            [
+              1796760558.514,
+              "1"
+            ],
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "notification-service",
+            "instance": "metrics-gateway:8080",
+            "job": "notification-service"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "payment-sim",
+            "instance": "metrics-gateway:8080",
+            "job": "payment-sim"
+          },
+          "values": [
+            [
+              1796760558.514,
+              "1"
+            ],
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq"
+          },
+          "values": [
+            [
+              1796760558.514,
+              "1"
+            ],
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "component": "web",
+            "instance": "nginx-exporter:9113",
+            "job": "web-nginx"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "up",
+            "instance": "localhost:9090",
+            "job": "prometheus"
+          },
+          "values": [
+            [
+              1796760563.514,
+              "1"
+            ],
+            [
+              1796760568.514,
+              "1"
+            ],
+            [
+              1796760573.514,
+              "1"
+            ],
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ],
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        }
+      ],
+      "ALERTS": [
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "OutboxMetricsUnavailable",
+            "alertstate": "firing",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service",
+            "severity": "critical"
+          },
+          "values": [
+            [
+              1796760608.514,
+              "1"
+            ],
+            [
+              1796760613.514,
+              "1"
+            ],
+            [
+              1796760618.514,
+              "1"
+            ],
+            [
+              1796760623.514,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "OutboxMetricsUnavailable",
+            "alertstate": "pending",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service",
+            "severity": "critical"
+          },
+          "values": [
+            [
+              1796760578.514,
+              "1"
+            ],
+            [
+              1796760583.514,
+              "1"
+            ],
+            [
+              1796760588.514,
+              "1"
+            ],
+            [
+              1796760593.514,
+              "1"
+            ],
+            [
+              1796760598.514,
+              "1"
+            ],
+            [
+              1796760603.514,
+              "1"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "b_notification_consumer_failure": {
+    "component": "notification-consumer",
+    "events": {
+      "inject": "2026-12-08T20:10:28.610064+00:00",
+      "alert_pending": "2026-12-08T20:10:43.436827+00:00",
+      "alert_firing": "2026-12-08T20:11:11.610295+00:00",
+      "recover": "2026-12-08T20:11:12.557045+00:00",
+      "alert_resolved": "2026-12-08T20:11:33.131235+00:00"
+    },
+    "purchase": {
+      "register_status": 201,
+      "login_status": 200,
+      "purchase_status": 201,
+      "purchase_id": "0fe3374e-9d60-467b-86ba-30e84697c019",
+      "correlation_id": "nfr072-queue-abd12c6b"
+    },
+    "pending_after_s": 14.1,
+    "firing_after_inject_s": 43.0,
+    "diagnosis": {
+      "metric_queue_messages": [
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events",
+            "vhost": "/"
+          },
+          "value": "1"
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "occupancy-service.events.dlq",
+            "vhost": "/"
+          },
+          "value": "0"
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "occupancy-service.events",
+            "vhost": "/"
+          },
+          "value": "0"
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events.dlq",
+            "vhost": "/"
+          },
+          "value": "0"
+        }
+      ],
+      "consumer_container_state": "exited exit=0",
+      "relay_logs_for_correlation_id": [
+        "{\"event_id\": \"5db04a13-8386-5d48-b5d0-f4ad51177e84\", \"event_type\": \"TicketPurchased\", \"routing_key\": \"ticketing.ticket.purchased\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"event\": \"outbox_event_published\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:10:29.462278Z\"}"
+      ],
+      "alerts_at_firing": [
+        {
+          "labels": {
+            "alertname": "QueueBacklog",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events",
+            "severity": "warning",
+            "vhost": "/"
+          },
+          "state": "firing",
+          "summary": "RabbitMQ queue notification-service.events is not being drained"
+        }
+      ]
+    },
+    "resolved_after_recover_s": 20.2,
+    "queue_after_recovery": [
+      {
+        "labels": {
+          "__name__": "rabbitmq_detailed_queue_messages",
+          "component": "rabbitmq",
+          "instance": "rabbitmq:15692",
+          "job": "rabbitmq-queues",
+          "queue": "notification-service.events",
+          "vhost": "/"
+        },
+        "value": "0"
+      }
+    ],
+    "correlation_across_services": {
+      "ticketing-api": [
+        "{\"purchase_id\": \"0fe3374e-9d60-467b-86ba-30e84697c019\", \"ticket_type_id\": \"571448c0-208a-4188-ba77-e75c3dac5d15\", \"event\": \"purchase_created\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:10:29.335785Z\"}",
+        "{\"purchase_id\": \"0fe3374e-9d60-467b-86ba-30e84697c019\", \"ticket_id\": \"cd6bb41c-9e55-47ee-96c9-f54c2602f011\", \"event\": \"purchase_completed\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:10:29.353983Z\"}"
+      ],
+      "payment-sim": [],
+      "relay": [
+        "{\"event_id\": \"5db04a13-8386-5d48-b5d0-f4ad51177e84\", \"event_type\": \"TicketPurchased\", \"routing_key\": \"ticketing.ticket.purchased\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"event\": \"outbox_event_published\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:10:29.462278Z\"}"
+      ],
+      "notification-consumer": [
+        "{\"event_id\": \"5db04a13-8386-5d48-b5d0-f4ad51177e84\", \"event_type\": \"TicketPurchased\", \"producer\": \"ticketing-service\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"event\": \"inbox_event_recorded\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:11:15.434084Z\"}",
+        "{\"event_id\": \"5db04a13-8386-5d48-b5d0-f4ad51177e84\", \"event_type\": \"TicketPurchased\", \"producer\": \"ticketing-service\", \"correlation_id\": \"nfr072-queue-abd12c6b\", \"dispatched_records_count\": 1, \"event\": \"event_consumed_and_processed\", \"level\": \"info\", \"timestamp\": \"2026-12-08T20:11:15.441525Z\"}"
+      ],
+      "notification-api": []
+    },
+    "telemetry": {
+      "rabbitmq_detailed_queue_messages": [
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760598.61,
+              "0"
+            ],
+            [
+              1796760603.61,
+              "0"
+            ],
+            [
+              1796760608.61,
+              "0"
+            ],
+            [
+              1796760613.61,
+              "0"
+            ],
+            [
+              1796760618.61,
+              "0"
+            ],
+            [
+              1796760623.61,
+              "0"
+            ],
+            [
+              1796760628.61,
+              "0"
+            ],
+            [
+              1796760633.61,
+              "0"
+            ],
+            [
+              1796760638.61,
+              "0"
+            ],
+            [
+              1796760643.61,
+              "1"
+            ],
+            [
+              1796760648.61,
+              "1"
+            ],
+            [
+              1796760653.61,
+              "1"
+            ],
+            [
+              1796760658.61,
+              "1"
+            ],
+            [
+              1796760663.61,
+              "1"
+            ],
+            [
+              1796760668.61,
+              "1"
+            ],
+            [
+              1796760673.61,
+              "1"
+            ],
+            [
+              1796760678.61,
+              "1"
+            ],
+            [
+              1796760683.61,
+              "1"
+            ],
+            [
+              1796760688.61,
+              "1"
+            ],
+            [
+              1796760693.61,
+              "0"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events.dlq",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760598.61,
+              "0"
+            ],
+            [
+              1796760603.61,
+              "0"
+            ],
+            [
+              1796760608.61,
+              "0"
+            ],
+            [
+              1796760613.61,
+              "0"
+            ],
+            [
+              1796760618.61,
+              "0"
+            ],
+            [
+              1796760623.61,
+              "0"
+            ],
+            [
+              1796760628.61,
+              "0"
+            ],
+            [
+              1796760633.61,
+              "0"
+            ],
+            [
+              1796760638.61,
+              "0"
+            ],
+            [
+              1796760643.61,
+              "0"
+            ],
+            [
+              1796760648.61,
+              "0"
+            ],
+            [
+              1796760653.61,
+              "0"
+            ],
+            [
+              1796760658.61,
+              "0"
+            ],
+            [
+              1796760663.61,
+              "0"
+            ],
+            [
+              1796760668.61,
+              "0"
+            ],
+            [
+              1796760673.61,
+              "0"
+            ],
+            [
+              1796760678.61,
+              "0"
+            ],
+            [
+              1796760683.61,
+              "0"
+            ],
+            [
+              1796760688.61,
+              "0"
+            ],
+            [
+              1796760693.61,
+              "0"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "occupancy-service.events",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760598.61,
+              "0"
+            ],
+            [
+              1796760603.61,
+              "0"
+            ],
+            [
+              1796760608.61,
+              "0"
+            ],
+            [
+              1796760613.61,
+              "0"
+            ],
+            [
+              1796760618.61,
+              "0"
+            ],
+            [
+              1796760623.61,
+              "0"
+            ],
+            [
+              1796760628.61,
+              "0"
+            ],
+            [
+              1796760633.61,
+              "0"
+            ],
+            [
+              1796760638.61,
+              "0"
+            ],
+            [
+              1796760643.61,
+              "0"
+            ],
+            [
+              1796760648.61,
+              "0"
+            ],
+            [
+              1796760653.61,
+              "0"
+            ],
+            [
+              1796760658.61,
+              "0"
+            ],
+            [
+              1796760663.61,
+              "0"
+            ],
+            [
+              1796760668.61,
+              "0"
+            ],
+            [
+              1796760673.61,
+              "0"
+            ],
+            [
+              1796760678.61,
+              "0"
+            ],
+            [
+              1796760683.61,
+              "0"
+            ],
+            [
+              1796760688.61,
+              "0"
+            ],
+            [
+              1796760693.61,
+              "0"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "rabbitmq_detailed_queue_messages",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "occupancy-service.events.dlq",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760598.61,
+              "0"
+            ],
+            [
+              1796760603.61,
+              "0"
+            ],
+            [
+              1796760608.61,
+              "0"
+            ],
+            [
+              1796760613.61,
+              "0"
+            ],
+            [
+              1796760618.61,
+              "0"
+            ],
+            [
+              1796760623.61,
+              "0"
+            ],
+            [
+              1796760628.61,
+              "0"
+            ],
+            [
+              1796760633.61,
+              "0"
+            ],
+            [
+              1796760638.61,
+              "0"
+            ],
+            [
+              1796760643.61,
+              "0"
+            ],
+            [
+              1796760648.61,
+              "0"
+            ],
+            [
+              1796760653.61,
+              "0"
+            ],
+            [
+              1796760658.61,
+              "0"
+            ],
+            [
+              1796760663.61,
+              "0"
+            ],
+            [
+              1796760668.61,
+              "0"
+            ],
+            [
+              1796760673.61,
+              "0"
+            ],
+            [
+              1796760678.61,
+              "0"
+            ],
+            [
+              1796760683.61,
+              "0"
+            ],
+            [
+              1796760688.61,
+              "0"
+            ],
+            [
+              1796760693.61,
+              "0"
+            ]
+          ]
+        }
+      ],
+      "ALERTS": [
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "OutboxMetricsUnavailable",
+            "alertstate": "firing",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service",
+            "severity": "critical"
+          },
+          "values": [
+            [
+              1796760608.61,
+              "1"
+            ],
+            [
+              1796760613.61,
+              "1"
+            ],
+            [
+              1796760618.61,
+              "1"
+            ],
+            [
+              1796760623.61,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "OutboxMetricsUnavailable",
+            "alertstate": "pending",
+            "component": "ticketing-service",
+            "instance": "metrics-gateway:8080",
+            "job": "ticketing-service",
+            "severity": "critical"
+          },
+          "values": [
+            [
+              1796760598.61,
+              "1"
+            ],
+            [
+              1796760603.61,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "QueueBacklog",
+            "alertstate": "firing",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events",
+            "severity": "warning",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760673.61,
+              "1"
+            ],
+            [
+              1796760678.61,
+              "1"
+            ],
+            [
+              1796760683.61,
+              "1"
+            ],
+            [
+              1796760688.61,
+              "1"
+            ]
+          ]
+        },
+        {
+          "labels": {
+            "__name__": "ALERTS",
+            "alertname": "QueueBacklog",
+            "alertstate": "pending",
+            "component": "rabbitmq",
+            "instance": "rabbitmq:15692",
+            "job": "rabbitmq-queues",
+            "queue": "notification-service.events",
+            "severity": "warning",
+            "vhost": "/"
+          },
+          "values": [
+            [
+              1796760643.61,
+              "1"
+            ],
+            [
+              1796760648.61,
+              "1"
+            ],
+            [
+              1796760653.61,
+              "1"
+            ],
+            [
+              1796760658.61,
+              "1"
+            ],
+            [
+              1796760663.61,
+              "1"
+            ],
+            [
+              1796760668.61,
+              "1"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "final_alerts": [],
+  "result": "passed",
+  "helpers_removed": 3,
+  "finished_at": "2026-12-08T20:11:37.962621+00:00"
+}

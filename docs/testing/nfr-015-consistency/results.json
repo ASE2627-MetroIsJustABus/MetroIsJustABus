@@ -1,0 +1,125 @@
+{
+  "requirement": "NFR-015",
+  "environment": "disposable local Docker Compose (MET-83 stack); NOT shared dev",
+  "project": "met83-cfee0e59f8d4",
+  "workflow": "purchase -> ticket + outbox (ticketing) -> relay -> RabbitMQ -> notification-consumer -> inbox",
+  "started_at": "2026-12-08T20:24:27.696185+00:00",
+  "setup": {
+    "register_status": 201,
+    "login_status": 200
+  },
+  "a_before_publication": {
+    "interruption": "after the local commit, before publication (relay stopped)",
+    "events": {
+      "relay_stopped": "2026-12-08T20:24:29.513136+00:00",
+      "relay_started": "2026-12-08T20:24:42.489551+00:00",
+      "consistent": "2026-12-08T20:24:56.180465+00:00"
+    },
+    "relay_state": "exited",
+    "purchase_status": 201,
+    "purchase_id": "118c8a18-8d9a-49d7-926c-ff4acdf1537b",
+    "while_interrupted": {
+      "tickets": 1,
+      "outbox_rows": 1,
+      "outbox_status": [
+        "PENDING"
+      ],
+      "outbox_attempts": [
+        0
+      ],
+      "event_ids": [
+        "7975ae9d-1169-556f-98a8-72621cfea3a4"
+      ],
+      "inbox_events": 0,
+      "inbox_notifications": 0,
+      "notification_records": 0,
+      "record_status": [],
+      "queue": {
+        "ready": 0,
+        "unacked": 0
+      }
+    },
+    "recovered_after_s": 13.7,
+    "final": {
+      "tickets": 1,
+      "outbox_rows": 1,
+      "outbox_status": [
+        "PUBLISHED"
+      ],
+      "outbox_attempts": [
+        1
+      ],
+      "event_ids": [
+        "7975ae9d-1169-556f-98a8-72621cfea3a4"
+      ],
+      "inbox_events": 1,
+      "inbox_notifications": 1,
+      "notification_records": 1,
+      "record_status": [
+        "DELIVERED"
+      ],
+      "queue": {
+        "ready": 0,
+        "unacked": 0
+      }
+    }
+  },
+  "b_before_consumption": {
+    "interruption": "after publication, before consumption (consumer stopped)",
+    "events": {
+      "consumer_stopped": "2026-12-08T20:25:03.340162+00:00",
+      "consumer_started": "2026-12-08T20:25:17.061842+00:00",
+      "consistent": "2026-12-08T20:25:23.216192+00:00"
+    },
+    "consumer_state": "exited",
+    "purchase_status": 201,
+    "purchase_id": "fdf238de-8178-4efa-977e-8e18c49c9edd",
+    "while_interrupted": {
+      "tickets": 1,
+      "outbox_rows": 1,
+      "outbox_status": [
+        "PUBLISHED"
+      ],
+      "outbox_attempts": [
+        1
+      ],
+      "event_ids": [
+        "02d3dbe4-1c09-54b5-a853-4e026f39fdf3"
+      ],
+      "inbox_events": 0,
+      "inbox_notifications": 0,
+      "notification_records": 0,
+      "record_status": [],
+      "queue": {
+        "ready": 1,
+        "unacked": 0
+      }
+    },
+    "recovered_after_s": 6.2,
+    "final": {
+      "tickets": 1,
+      "outbox_rows": 1,
+      "outbox_status": [
+        "PUBLISHED"
+      ],
+      "outbox_attempts": [
+        1
+      ],
+      "event_ids": [
+        "02d3dbe4-1c09-54b5-a853-4e026f39fdf3"
+      ],
+      "inbox_events": 1,
+      "inbox_notifications": 1,
+      "notification_records": 1,
+      "record_status": [
+        "DELIVERED"
+      ],
+      "queue": {
+        "ready": 0,
+        "unacked": 0
+      }
+    }
+  },
+  "result": "passed",
+  "finished_at": "2026-12-08T20:25:30.830784+00:00"
+}

@@ -1,0 +1,799 @@
+{
+  "requirement": "NFR-020",
+  "task": "MET-96",
+  "environment": "disposable local Docker Compose (MET-83 stack); NOT shared dev",
+  "started_at": "2026-12-09T12:45:21.150656+00:00",
+  "result": "passed",
+  "stack_evidence": "temporary file outside the repository (MET-83 runner)",
+  "seed": {
+    "line_id": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+    "stop_id": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+    "trip": "ISO-0800"
+  },
+  "baseline": {
+    "consultation": {
+      "lines": {
+        "path": "/api/core/v1/lines",
+        "status": 200,
+        "elapsed_ms": 17,
+        "body": {
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "id": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "code": "L1",
+              "name": "University - Central Station",
+              "disruptions": []
+            },
+            {
+              "id": "7df512a9-697b-4310-8170-db650151bdcc",
+              "code": "L2",
+              "name": "Hospital - Riverside",
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "stops": {
+        "path": "/api/core/v1/stops",
+        "status": 200,
+        "elapsed_ms": 16,
+        "body": {
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "id": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+              "code": "S-UNI",
+              "name": "University Campus",
+              "disruptions": []
+            },
+            {
+              "id": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+              "code": "S-CEN",
+              "name": "Central Station",
+              "disruptions": []
+            },
+            {
+              "id": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+              "code": "S-HOS",
+              "name": "Regional Hospital",
+              "disruptions": []
+            },
+            {
+              "id": "25b4ed66-b8d7-4d03-85c6-338abb9877cf",
+              "code": "S-RIV",
+              "name": "Riverside Terminal",
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "line stops": {
+        "path": "/api/core/v1/lines/a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f/stops",
+        "status": 200,
+        "elapsed_ms": 26,
+        "body": {
+          "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+          "lineCode": "L1",
+          "lineName": "University - Central Station",
+          "disruptions": [],
+          "patterns": [
+            {
+              "id": "8bac794e-804e-4b92-9093-3d346dbce79d",
+              "directionLabel": "Inbound",
+              "revision": 1,
+              "stops": [
+                {
+                  "position": 1,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "code": "S-HOS",
+                  "name": "Regional Hospital",
+                  "disruptions": []
+                },
+                {
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "code": "S-CEN",
+                  "name": "Central Station",
+                  "disruptions": []
+                },
+                {
+                  "position": 3,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "code": "S-UNI",
+                  "name": "University Campus",
+                  "disruptions": []
+                }
+              ]
+            },
+            {
+              "id": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "revision": 1,
+              "stops": [
+                {
+                  "position": 1,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "code": "S-UNI",
+                  "name": "University Campus",
+                  "disruptions": []
+                },
+                {
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "code": "S-CEN",
+                  "name": "Central Station",
+                  "disruptions": []
+                },
+                {
+                  "position": 3,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "code": "S-HOS",
+                  "name": "Regional Hospital",
+                  "disruptions": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "stop lines": {
+        "path": "/api/core/v1/stops/c7a03efc-ff72-4416-bd08-44696366dd6b/lines",
+        "status": 200,
+        "elapsed_ms": 15,
+        "body": {
+          "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+          "stopCode": "S-UNI",
+          "stopName": "University Campus",
+          "disruptions": [],
+          "lines": [
+            {
+              "id": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "code": "L1",
+              "name": "University - Central Station",
+              "directions": [
+                "Inbound",
+                "Outbound"
+              ],
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "line schedule": {
+        "path": "/api/core/v1/lines/a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f/schedule?serviceDate=2026-06-08",
+        "status": 200,
+        "elapsed_ms": 26,
+        "body": {
+          "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+          "lineCode": "L1",
+          "lineName": "University - Central Station",
+          "serviceDate": "2026-06-08",
+          "disruptions": [],
+          "schedule": {
+            "id": "20ef5021-1e76-4ce0-b725-635cd06f86ff",
+            "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+            "name": "NFR-020 isolation",
+            "revision": 1,
+            "status": "PUBLISHED",
+            "validFrom": "2026-01-01",
+            "validTo": "2027-12-31",
+            "version": 3
+          },
+          "variant": {
+            "id": "a8c68a65-afa4-4240-b63d-107d0f892858",
+            "code": "DAILY",
+            "name": "Every day",
+            "conditionType": "WEEKLY",
+            "status": "ACTIVE",
+            "weekdays": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "holidayDates": [],
+            "startDate": null,
+            "endDate": null,
+            "version": 2
+          },
+          "trips": [
+            {
+              "id": "fc1c6243-97fc-4191-a9b2-94c44cc9d434",
+              "publicIdentifier": "ISO-0800",
+              "patternId": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "startTime": "08:00:00",
+              "operationalStatus": "ON_TIME",
+              "delayMinutes": null,
+              "disruptions": [],
+              "stopTimes": [
+                {
+                  "arrivalTime": "08:00:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:00:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:00:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:00:00Z",
+                  "expectedArrivalTime": "08:00:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:00:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:00:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:00:00Z",
+                  "id": "f1641c8a-9976-46c4-82d6-0f838d375f2d",
+                  "patternStopId": "a3fc42a6-94dd-4f8d-9c31-78a70d9cdaed",
+                  "position": 1,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "stopCode": "S-UNI",
+                  "stopName": "University Campus",
+                  "arrivalOffsetMinutes": 0,
+                  "departureOffsetMinutes": 0
+                },
+                {
+                  "arrivalTime": "08:10:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:11:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:10:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:11:00Z",
+                  "expectedArrivalTime": "08:10:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:11:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:10:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:11:00Z",
+                  "id": "f161ac2e-c6f8-4a94-9485-2908f105dd6c",
+                  "patternStopId": "f2dc88fb-f6da-46c0-be52-39b7b3ae5417",
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "stopCode": "S-CEN",
+                  "stopName": "Central Station",
+                  "arrivalOffsetMinutes": 10,
+                  "departureOffsetMinutes": 11
+                },
+                {
+                  "arrivalTime": "08:20:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:20:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:20:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:20:00Z",
+                  "expectedArrivalTime": "08:20:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:20:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:20:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:20:00Z",
+                  "id": "65ff145f-7a38-4a0f-b12c-e45cddd6e6c2",
+                  "patternStopId": "9abfdaef-2405-4708-8ba5-3c239cb81819",
+                  "position": 3,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "stopCode": "S-HOS",
+                  "stopName": "Regional Hospital",
+                  "arrivalOffsetMinutes": 20,
+                  "departureOffsetMinutes": 20
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "stop departures": {
+        "path": "/api/core/v1/stops/c7a03efc-ff72-4416-bd08-44696366dd6b/departures?serviceDate=2026-06-08",
+        "status": 200,
+        "elapsed_ms": 22,
+        "body": {
+          "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+          "stopCode": "S-UNI",
+          "stopName": "University Campus",
+          "serviceDate": "2026-06-08",
+          "disruptions": [],
+          "departures": [
+            {
+              "arrivalTime": "08:00:00",
+              "arrivalDayOffset": 0,
+              "departureTime": "08:00:00",
+              "departureDayOffset": 0,
+              "scheduledArrivalAt": "2026-06-08T07:00:00Z",
+              "scheduledDepartureAt": "2026-06-08T07:00:00Z",
+              "expectedArrivalTime": "08:00:00",
+              "expectedArrivalDayOffset": 0,
+              "expectedDepartureTime": "08:00:00",
+              "expectedDepartureDayOffset": 0,
+              "expectedArrivalAt": "2026-06-08T07:00:00Z",
+              "expectedDepartureAt": "2026-06-08T07:00:00Z",
+              "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "lineCode": "L1",
+              "lineName": "University - Central Station",
+              "scheduleId": "20ef5021-1e76-4ce0-b725-635cd06f86ff",
+              "scheduleRevision": 1,
+              "variantId": "a8c68a65-afa4-4240-b63d-107d0f892858",
+              "variantCode": "DAILY",
+              "tripId": "fc1c6243-97fc-4191-a9b2-94c44cc9d434",
+              "publicIdentifier": "ISO-0800",
+              "patternId": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "patternStopId": "a3fc42a6-94dd-4f8d-9c31-78a70d9cdaed",
+              "stopPosition": 1,
+              "operationalStatus": "ON_TIME",
+              "delayMinutes": null,
+              "disruptions": []
+            }
+          ]
+        }
+      }
+    },
+    "anonymous_inbox": {
+      "path": "/api/notifications/v1/inbox",
+      "status": 401,
+      "elapsed_ms": 4,
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Please sign in to continue.",
+          "correlationId": "nfr020-met83-70f6bc2048cf"
+        }
+      }
+    },
+    "queue": {
+      "messages": 0,
+      "consumers": 1
+    }
+  },
+  "outage": {
+    "stopped": [
+      "notification-api",
+      "notification-consumer"
+    ],
+    "stopped_at": "2026-12-09T12:46:46.182275+00:00",
+    "consultation": {
+      "lines": {
+        "path": "/api/core/v1/lines",
+        "status": 200,
+        "elapsed_ms": 16,
+        "body": {
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "id": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "code": "L1",
+              "name": "University - Central Station",
+              "disruptions": []
+            },
+            {
+              "id": "7df512a9-697b-4310-8170-db650151bdcc",
+              "code": "L2",
+              "name": "Hospital - Riverside",
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "stops": {
+        "path": "/api/core/v1/stops",
+        "status": 200,
+        "elapsed_ms": 15,
+        "body": {
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "id": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+              "code": "S-UNI",
+              "name": "University Campus",
+              "disruptions": []
+            },
+            {
+              "id": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+              "code": "S-CEN",
+              "name": "Central Station",
+              "disruptions": []
+            },
+            {
+              "id": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+              "code": "S-HOS",
+              "name": "Regional Hospital",
+              "disruptions": []
+            },
+            {
+              "id": "25b4ed66-b8d7-4d03-85c6-338abb9877cf",
+              "code": "S-RIV",
+              "name": "Riverside Terminal",
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "line stops": {
+        "path": "/api/core/v1/lines/a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f/stops",
+        "status": 200,
+        "elapsed_ms": 16,
+        "body": {
+          "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+          "lineCode": "L1",
+          "lineName": "University - Central Station",
+          "disruptions": [],
+          "patterns": [
+            {
+              "id": "8bac794e-804e-4b92-9093-3d346dbce79d",
+              "directionLabel": "Inbound",
+              "revision": 1,
+              "stops": [
+                {
+                  "position": 1,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "code": "S-HOS",
+                  "name": "Regional Hospital",
+                  "disruptions": []
+                },
+                {
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "code": "S-CEN",
+                  "name": "Central Station",
+                  "disruptions": []
+                },
+                {
+                  "position": 3,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "code": "S-UNI",
+                  "name": "University Campus",
+                  "disruptions": []
+                }
+              ]
+            },
+            {
+              "id": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "revision": 1,
+              "stops": [
+                {
+                  "position": 1,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "code": "S-UNI",
+                  "name": "University Campus",
+                  "disruptions": []
+                },
+                {
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "code": "S-CEN",
+                  "name": "Central Station",
+                  "disruptions": []
+                },
+                {
+                  "position": 3,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "code": "S-HOS",
+                  "name": "Regional Hospital",
+                  "disruptions": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "stop lines": {
+        "path": "/api/core/v1/stops/c7a03efc-ff72-4416-bd08-44696366dd6b/lines",
+        "status": 200,
+        "elapsed_ms": 14,
+        "body": {
+          "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+          "stopCode": "S-UNI",
+          "stopName": "University Campus",
+          "disruptions": [],
+          "lines": [
+            {
+              "id": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "code": "L1",
+              "name": "University - Central Station",
+              "directions": [
+                "Inbound",
+                "Outbound"
+              ],
+              "disruptions": []
+            }
+          ]
+        }
+      },
+      "line schedule": {
+        "path": "/api/core/v1/lines/a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f/schedule?serviceDate=2026-06-08",
+        "status": 200,
+        "elapsed_ms": 26,
+        "body": {
+          "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+          "lineCode": "L1",
+          "lineName": "University - Central Station",
+          "serviceDate": "2026-06-08",
+          "disruptions": [],
+          "schedule": {
+            "id": "20ef5021-1e76-4ce0-b725-635cd06f86ff",
+            "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+            "name": "NFR-020 isolation",
+            "revision": 1,
+            "status": "PUBLISHED",
+            "validFrom": "2026-01-01",
+            "validTo": "2027-12-31",
+            "version": 3
+          },
+          "variant": {
+            "id": "a8c68a65-afa4-4240-b63d-107d0f892858",
+            "code": "DAILY",
+            "name": "Every day",
+            "conditionType": "WEEKLY",
+            "status": "ACTIVE",
+            "weekdays": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "holidayDates": [],
+            "startDate": null,
+            "endDate": null,
+            "version": 2
+          },
+          "trips": [
+            {
+              "id": "fc1c6243-97fc-4191-a9b2-94c44cc9d434",
+              "publicIdentifier": "ISO-0800",
+              "patternId": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "startTime": "08:00:00",
+              "operationalStatus": "ON_TIME",
+              "delayMinutes": null,
+              "disruptions": [],
+              "stopTimes": [
+                {
+                  "arrivalTime": "08:00:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:00:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:00:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:00:00Z",
+                  "expectedArrivalTime": "08:00:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:00:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:00:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:00:00Z",
+                  "id": "f1641c8a-9976-46c4-82d6-0f838d375f2d",
+                  "patternStopId": "a3fc42a6-94dd-4f8d-9c31-78a70d9cdaed",
+                  "position": 1,
+                  "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+                  "stopCode": "S-UNI",
+                  "stopName": "University Campus",
+                  "arrivalOffsetMinutes": 0,
+                  "departureOffsetMinutes": 0
+                },
+                {
+                  "arrivalTime": "08:10:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:11:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:10:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:11:00Z",
+                  "expectedArrivalTime": "08:10:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:11:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:10:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:11:00Z",
+                  "id": "f161ac2e-c6f8-4a94-9485-2908f105dd6c",
+                  "patternStopId": "f2dc88fb-f6da-46c0-be52-39b7b3ae5417",
+                  "position": 2,
+                  "stopId": "dd6f49d4-602f-4e71-be2c-c91dde23dcc9",
+                  "stopCode": "S-CEN",
+                  "stopName": "Central Station",
+                  "arrivalOffsetMinutes": 10,
+                  "departureOffsetMinutes": 11
+                },
+                {
+                  "arrivalTime": "08:20:00",
+                  "arrivalDayOffset": 0,
+                  "departureTime": "08:20:00",
+                  "departureDayOffset": 0,
+                  "scheduledArrivalAt": "2026-06-08T07:20:00Z",
+                  "scheduledDepartureAt": "2026-06-08T07:20:00Z",
+                  "expectedArrivalTime": "08:20:00",
+                  "expectedArrivalDayOffset": 0,
+                  "expectedDepartureTime": "08:20:00",
+                  "expectedDepartureDayOffset": 0,
+                  "expectedArrivalAt": "2026-06-08T07:20:00Z",
+                  "expectedDepartureAt": "2026-06-08T07:20:00Z",
+                  "id": "65ff145f-7a38-4a0f-b12c-e45cddd6e6c2",
+                  "patternStopId": "9abfdaef-2405-4708-8ba5-3c239cb81819",
+                  "position": 3,
+                  "stopId": "9be39f84-d93f-4a2e-8136-928ba33703f7",
+                  "stopCode": "S-HOS",
+                  "stopName": "Regional Hospital",
+                  "arrivalOffsetMinutes": 20,
+                  "departureOffsetMinutes": 20
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "stop departures": {
+        "path": "/api/core/v1/stops/c7a03efc-ff72-4416-bd08-44696366dd6b/departures?serviceDate=2026-06-08",
+        "status": 200,
+        "elapsed_ms": 22,
+        "body": {
+          "stopId": "c7a03efc-ff72-4416-bd08-44696366dd6b",
+          "stopCode": "S-UNI",
+          "stopName": "University Campus",
+          "serviceDate": "2026-06-08",
+          "disruptions": [],
+          "departures": [
+            {
+              "arrivalTime": "08:00:00",
+              "arrivalDayOffset": 0,
+              "departureTime": "08:00:00",
+              "departureDayOffset": 0,
+              "scheduledArrivalAt": "2026-06-08T07:00:00Z",
+              "scheduledDepartureAt": "2026-06-08T07:00:00Z",
+              "expectedArrivalTime": "08:00:00",
+              "expectedArrivalDayOffset": 0,
+              "expectedDepartureTime": "08:00:00",
+              "expectedDepartureDayOffset": 0,
+              "expectedArrivalAt": "2026-06-08T07:00:00Z",
+              "expectedDepartureAt": "2026-06-08T07:00:00Z",
+              "lineId": "a5e3bccf-ecd1-48ce-a9ea-05ac5bf2968f",
+              "lineCode": "L1",
+              "lineName": "University - Central Station",
+              "scheduleId": "20ef5021-1e76-4ce0-b725-635cd06f86ff",
+              "scheduleRevision": 1,
+              "variantId": "a8c68a65-afa4-4240-b63d-107d0f892858",
+              "variantCode": "DAILY",
+              "tripId": "fc1c6243-97fc-4191-a9b2-94c44cc9d434",
+              "publicIdentifier": "ISO-0800",
+              "patternId": "3528fa49-279e-47bd-9106-e25b83d97886",
+              "directionLabel": "Outbound",
+              "patternStopId": "a3fc42a6-94dd-4f8d-9c31-78a70d9cdaed",
+              "stopPosition": 1,
+              "operationalStatus": "ON_TIME",
+              "delayMinutes": null,
+              "disruptions": []
+            }
+          ]
+        }
+      }
+    },
+    "consultation_equal_to_baseline": true,
+    "register": {
+      "status": 201,
+      "elapsed_ms": 66
+    },
+    "login": {
+      "status": 200,
+      "elapsed_ms": 88
+    },
+    "ticket_types": {
+      "status": 200,
+      "elapsed_ms": 14
+    },
+    "purchase": {
+      "path": "/api/ticketing/v1/purchases",
+      "status": 201,
+      "elapsed_ms": 27,
+      "body": {
+        "id": "745ba84f-9919-4e07-bcc3-6b27851c110b",
+        "status": "COMPLETED",
+        "ticketTypeId": "0f2c757d-4e05-4b0a-a6c3-9293ebd9ac66",
+        "priceCents": 150,
+        "currency": "EUR",
+        "createdAt": "2026-12-09T12:46:46.474420Z",
+        "ticketId": "b737e545-81d0-45eb-b325-0d0b99f45256",
+        "completedAt": "2026-12-09T12:46:46.484378Z"
+      }
+    },
+    "tickets": {
+      "status": 200,
+      "elapsed_ms": 16
+    },
+    "affected": {
+      "inbox": {
+        "path": "/api/notifications/v1/inbox",
+        "status": 502,
+        "elapsed_ms": 2,
+        "body": {
+          "error": {
+            "code": "DEPENDENCY_UNAVAILABLE",
+            "message": "A required service is unavailable. Please try again later.",
+            "correlationId": "nfr020-met83-70f6bc2048cf"
+          }
+        }
+      },
+      "subscriptions": {
+        "path": "/api/notifications/v1/subscriptions",
+        "status": 502,
+        "elapsed_ms": 2,
+        "body": {
+          "error": {
+            "code": "DEPENDENCY_UNAVAILABLE",
+            "message": "A required service is unavailable. Please try again later.",
+            "correlationId": "nfr020-met83-70f6bc2048cf"
+          }
+        }
+      },
+      "preferences": {
+        "path": "/api/notifications/v1/preferences",
+        "status": 502,
+        "elapsed_ms": 2,
+        "body": {
+          "error": {
+            "code": "DEPENDENCY_UNAVAILABLE",
+            "message": "A required service is unavailable. Please try again later.",
+            "correlationId": "nfr020-met83-70f6bc2048cf"
+          }
+        }
+      }
+    },
+    "queue": {
+      "messages": 1,
+      "consumers": 0
+    },
+    "purchase_event": {
+      "event_id": "36651a3c-b643-58d8-b591-1cc319e170b4",
+      "status": "PUBLISHED"
+    },
+    "core_ready": 200
+  },
+  "recovery": {
+    "recovered_after_s": 4.9,
+    "inbox_items": 1,
+    "inbox_event_id": "36651a3c-b643-58d8-b591-1cc319e170b4",
+    "queue": {
+      "messages": 0,
+      "consumers": 1
+    },
+    "affected_after_recovery": {
+      "inbox": 200,
+      "subscriptions": 200,
+      "preferences": 200
+    },
+    "consultation_after_recovery": {
+      "lines": 200,
+      "stops": 200,
+      "line stops": 200,
+      "stop lines": 200,
+      "line schedule": 200,
+      "stop departures": 200
+    }
+  },
+  "function_matrix": {
+    "unaffected (worked during the outage)": [
+      "lines",
+      "stops",
+      "line stops",
+      "stop lines",
+      "line schedule",
+      "stop departures",
+      "register",
+      "login",
+      "ticket types",
+      "purchase",
+      "ticket list"
+    ],
+    "affected (DEPENDENCY_UNAVAILABLE during the outage, recovered after restart)": [
+      "inbox",
+      "subscriptions",
+      "preferences"
+    ],
+    "deferred (retained in durable queue, delivered once after recovery)": [
+      "purchase confirmation inbox"
+    ]
+  },
+  "finished_at": "2026-12-09T12:47:02.495383+00:00"
+}

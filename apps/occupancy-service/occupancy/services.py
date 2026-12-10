@@ -23,6 +23,7 @@ from occupancy.models import (
     BoardingObservation,
     HistoricalDemandWeight,
     InboxEvent,
+    LineProjectionLock,
     OccupancyEstimate,
     OperationalStatus,
     StaffAuditLog,
@@ -159,10 +160,28 @@ def _lock_or_create_estimate(
         return OccupancyEstimate.objects.select_for_update().get(trip_id=trip_id, service_date=service_date), False
 
 
+def lock_line_projection(line_id: uuid.UUID, service_date: date) -> LineProjectionLock:
+    """Caller holds atomic(); take this lock before any trip/estimate lock or HTTP read."""
+    row, _ = LineProjectionLock.objects.get_or_create(
+        line_id=line_id,
+        service_date=service_date,
+        defaults={
+            "requires_reconciliation": TripScheduleProjection.objects.filter(
+                line_id=line_id,
+                service_date=service_date,
+            ).exists()
+        },
+    )
+    return LineProjectionLock.objects.select_for_update().get(pk=row.pk)
+
+
 @transaction.atomic
-def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_clock) -> TripScheduleProjection:
+def sync_trip_projection(
+    data: TripProjectionInput, *, clock: Clock = default_clock, authoritative: bool = False
+) -> TripScheduleProjection:
     """Upsert local trip/stop projections from core-backend without overwriting newer schedule versions."""
     now = clock.now()
+    line_guard = lock_line_projection(data.line_id, data.service_date)
     existing = (
         TripScheduleProjection.objects.select_for_update()
         .filter(trip_id=data.trip_id, service_date=data.service_date)
@@ -176,6 +195,13 @@ def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_cl
         if data.vehicle_type_code is not None
         else (existing.vehicle_type_code if existing is not None else None)
     )
+    keep_operational_state = (
+        existing is not None
+        and (existing.disruption_id is not None or line_guard.requires_reconciliation)
+        and not authoritative
+    )
+    status = existing.operational_status if keep_operational_state else data.operational_status
+    delay = existing.delay_minutes if keep_operational_state else data.delay_minutes
     projection, _ = TripScheduleProjection.objects.update_or_create(
         trip_id=data.trip_id,
         service_date=data.service_date,
@@ -185,8 +211,8 @@ def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_cl
             "route_pattern_id": data.route_pattern_id,
             "public_identifier": data.public_identifier,
             "vehicle_type_code": effective_vehicle_type,
-            "operational_status": data.operational_status,
-            "delay_minutes": data.delay_minutes,
+            "operational_status": status,
+            "delay_minutes": delay,
             "version": data.version,
             "is_stale": False,
             "last_synced_at": now,
@@ -201,7 +227,11 @@ def sync_trip_projection(data: TripProjectionInput, *, clock: Clock = default_cl
                     stop_id=stop.stop_id,
                     position=stop.position,
                     scheduled_departure_at=stop.scheduled_departure_at,
-                    effective_departure_at=stop.effective_departure_at,
+                    effective_departure_at=(
+                        stop.scheduled_departure_at + timedelta(minutes=delay or 0)
+                        if keep_operational_state
+                        else stop.effective_departure_at
+                    ),
                 )
                 for stop in data.stops
             ]
@@ -312,6 +342,7 @@ def _trip_input_from_core_payload(payload: CoreTripPayload) -> TripProjectionInp
     )
 
 
+@transaction.atomic
 def ingest_line_schedule_from_core(
     line_id: uuid.UUID,
     *,
@@ -322,6 +353,12 @@ def ingest_line_schedule_from_core(
     """Pull one line's published dated schedule from core-backend and sync trip projections (FR-050, FR-051)."""
     now = clock.now()
     target_date = service_date if service_date is not None else operating_today(now)
+    line_guard = lock_line_projection(line_id, target_date)
+    # The HTTP snapshot may already contain another disruption's resolved state, without its ID.
+    # Subsequent events must refresh authority rather than overwrite that state from raw payloads.
+    if not line_guard.requires_reconciliation:
+        line_guard.requires_reconciliation = True
+        line_guard.save(update_fields=["requires_reconciliation", "updated_at"])
     owns_client = client is None
     active_client = client or CoreScheduleClient()
     try:
@@ -335,7 +372,9 @@ def ingest_line_schedule_from_core(
     if core_trips:
         for trip_payload in core_trips:
             active_trip_ids.add(trip_payload.trip_id)
-            synced.append(sync_trip_projection(_trip_input_from_core_payload(trip_payload), clock=clock))
+            synced.append(
+                sync_trip_projection(_trip_input_from_core_payload(trip_payload), clock=clock, authoritative=True)
+            )
 
     # Any previously projected trips on this (line_id, service_date) absent from the active schedule were retired.
     retired_projections = list(
@@ -343,6 +382,9 @@ def ingest_line_schedule_from_core(
             trip_id__in=active_trip_ids
         )
     )
+    if retired_projections:
+        line_guard.requires_reconciliation = True
+        line_guard.save(update_fields=["requires_reconciliation", "updated_at"])
     for retired in retired_projections:
         with transaction.atomic():
             locked = TripScheduleProjection.objects.select_for_update().get(id=retired.id)

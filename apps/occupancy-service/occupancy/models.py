@@ -301,3 +301,15 @@ class InboxEvent(BaseModel):
     class Meta:
         db_table = "inbox_event"
         ordering = ["-processed_at", "-created_at"]
+
+
+class LineProjectionLock(BaseModel):
+    """Serialise authoritative reads and projection commits per line/date (NFR-014)."""
+
+    line_id = models.UUIDField()
+    service_date = models.DateField()
+    requires_reconciliation = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "line_projection_locks"
+        constraints = [models.UniqueConstraint(fields=["line_id", "service_date"], name="uq_line_projection_locks")]
