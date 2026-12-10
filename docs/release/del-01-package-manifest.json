@@ -1,23 +1,29 @@
 {
-  "versionId": "2ac2715",
-  "totalFiles": 798,
+  "versionId": "7e1c7d1",
+  "totalFiles": 918,
   "groupCounts": {
     "AGENTS.md": 1,
-    "README.md": 0,
-    "apps/": 475,
+    "README.md": 1,
+    "apps/": 486,
     "packages/": 14,
-    "simulators/": 53,
-    "scripts/": 5,
-    "contracts/": 25,
-    "deploy/": 1,
-    ".github/workflows/": 1,
-    ".ai/": 61,
-    "docs/": 128
+    "simulators/": 57,
+    "scripts/": 20,
+    "contracts/": 26,
+    "deploy/": 6,
+    ".github/workflows/": 2,
+    ".ai/": 89,
+    "docs/": 158
   },
-  "missingGroups": [
-    "README.md"
-  ],
+  "missingGroups": [],
+  "missingEntrypoints": [],
   "forbiddenPaths": [],
+  "sensitiveFindings": [],
+  "productionReconciliation": {
+    "status": "Pending",
+    "packageVersion": "7e1c7d1",
+    "productionVersion": "Pending",
+    "detail": "DEL-02 production deployment is pending (no deployed production version supplied)."
+  },
   "externalDeliverables": [
     {
       "item": "DEL-03 Final Report",
