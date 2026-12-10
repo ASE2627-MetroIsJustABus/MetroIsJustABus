@@ -66,6 +66,11 @@ NFR-052 (Must): all external traffic uses TLS. Tasks: T-09 to T-15 in
   chain is not verified, and it says so.
 - `check-dev-environment.sh pre` already requires every external secret of the stack file, so a host without the TLS
   secrets fails before deploying.
+- The NFR-073 smoke check (`smoke_check.py`, in `deploy-dev`, `deploy-prod` and `rollback.sh`) still starts at
+  `http://HOST:8080`. Its web checks (SC-01 to SC-03) follow one 308 to `https://` on the same host and judge the HTTPS
+  answer, so they pass on a TLS image and also after a rollback to an image without TLS. A redirect to plain HTTP or
+  to another host fails the check. `SMOKE_CA_FILE` verifies the certificate; without it the detail says "TLS not
+  verified". Added in the PR #148 review round: before it, the smoke check failed on the 308.
 
 **Before the next deploy of this change,** run `setup-dev-host.sh` once on the dev VM, and on the prod VM, to create
 the two secrets. CI does not run it.
@@ -77,6 +82,7 @@ the two secrets. CI does not run it.
 | `tests/deployment/test_nfr052_tls.py`, `@pytest.mark.req("NFR-052")` | **12 passed**. Covers: TLS listener, protocols, ciphers, secret paths; HSTS over HTTPS only; 308 map with the `/health/` exception, include order, single server; the validator route is proxied; entrypoint cases (both files, port 443, none, off, required-but-missing, half pair, bad port, directories); Dockerfile ships the switch and exposes 8443; dev mounts both secrets (key 0400, uid 101) and publishes 8443; published ports pinned and prod adds none; setup pair handling and SANs; the check runs after deploy-dev |
 | `tests/deployment` (with NFR-096, NFR-099) | 75 passed |
 | Live check, one throw-away container | [nfr-052-tls/live-check.txt](nfr-052-tls/live-check.txt): HTTPS 200 with HSTS, also with the certificate pinned; HTTP 308 to `https://` (POST to the validator route too); `/health/live` 200 on HTTP; TLS 1.2 and 1.3 negotiated; TLS 1.1 refused by the server (alert 70). `check-tls.sh` passed its HTTPS, TLS and expiry checks there; its two HTTP checks failed from a script defect, fixed afterwards but not re-run live (see the notes in the file) |
+| `tests/pipeline/test_nfr073_smoke_rollback.py`, NFR-052 cases | 6 new, all 43 in the file passed: web 308 to a local TLS server passes (TLS not verified, then verified with `SMOKE_CA_FILE`); wrong CA, redirect to plain HTTP, to another host, and to a closed HTTPS port each fail SC-01 to SC-03 |
 | Override evidence | [nfr-052-tls/stack-override-ports.txt](nfr-052-tls/stack-override-ports.txt) |
 
 ## Limitations
@@ -93,4 +99,7 @@ the two secrets. CI does not run it.
 - **`/metrics/nginx`** is redirected like everything else on HTTP; it is still limited to private networks.
 - **No stack or browser run** (speed rules). The image itself was not built; the live check used the same base image
   with the working-tree files mounted. The Swarm secret mounts, ownership and the deploy-dev step were not exercised.
+- **In-container `/version.json` probe:** `lib-runtime.sh` (`whats-running.sh`, `record-deployment.sh`) asks the web
+  container for `http://127.0.0.1:8080/version.json`, which now answers 308. The revision still comes from the image
+  label, so nothing fails, but the record may lose the web's reported version. Not changed here.
 - **Certificate expiry:** only `check-tls.sh` warns, at deploy time. Nothing renews the certificate.
