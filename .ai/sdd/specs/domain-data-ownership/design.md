@@ -124,10 +124,10 @@ separate identity tables: one identity plus roles avoids duplicate credentials.
 Whether a person can hold multiple roles and how staff are provisioned remain
 team decisions (A-07).
 
-Account deletion is not cascading deletion of purchases, issued tickets or
-history. The eventual deletion/anonymization workflow must resolve A-09/A-14
-and avoid orphaning authorization references; this document sets no retention
-duration and claims no privacy-policy approval.
+Account deletion preserves issued-ticket terms and required operational history. The
+[A-09 policy](../../../steering/decisions/A-09-history-retention.md) calls for revoking passenger access,
+removing profile and contact data, and removing unnecessary passenger links. The implementation must preserve
+required references and respect the identity constraints in [A-14](../../../steering/decisions/A-14-identity-edit-limits.md).
 
 Disruption target references live in core, where network/trips are owned.
 Its effect is projected over the baseline: cancellation/diversion/delay must
@@ -269,7 +269,7 @@ the exact allowed transition guards are feature-level decisions.
 | Pattern/Schedule | draft -> published -> superseded/retired; published used revisions remain addressable |
 | TripOccurrence | scheduled -> completed/cancelled; delay/diversion are effective operational states, not destructive timetable edits |
 | Disruption | planned -> active -> closed, or planned -> cancelled; effective time differs from record creation time |
-| User | active -> disabled/deletion-pending -> approved anonymized/retained outcome; A-09/A-14 unresolved |
+| User | active -> disabled/deletion-pending -> outcome per A-09 retention and A-14 identity constraints |
 | TicketType | active -> retired; issued snapshots unchanged |
 | Purchase | pending -> completed or failed; uncertain provider outcomes remain pending for reconciliation |
 | Ticket | issued -> active -> used-up/expired; expiration/cancellation rules and eligibility await feature review; transitions append history |
@@ -289,7 +289,7 @@ the exact allowed transition guards are feature-level decisions.
 | FR-030–048, FR-080–084 | Ticket terms, purchase/payment references, attempts, lifecycle history | A-04/A-05/A-08/A-13 and validation design reconciliation; [ADR A-12](../../../steering/decisions/A-12-ticket-transfers-and-refunds.md) is a human-approved academic exclusion, preserving owner isolation, immutable terms and payment consistency |
 | FR-050–056 | Observations versus attribution/capacity/estimates | A-03/A-11; no measured occupancy claim |
 | FR-060–069 | Subscription/preference revisions, deduplicated notifications and attempts | A-06, A-09; event-time matching and uncertain SMTP |
-| FR-103, FR-105 | Stable/operational separation and preservation rules | A-09 remains unapproved; no retention duration invented |
+| FR-103, FR-105 | Stable/operational separation and preservation rules | A-09 sets 12 months for closed operational history. Follow-up design must define record-level expiry and preserve live references. |
 | NFR-004/005/032 | Single authoritative owner and UUID boundaries | Full architecture justification is MET-87; this supplies entity ownership |
 | NFR-013–015/030/031 | Local consistency, unique replay keys, event/derived-state distinctions | Transport/interaction verification is later work |
 | NFR-033/050/051/056/057 | UTC metadata, role boundaries, hash-only credentials, minimized data/audit | No implemented security/privacy compliance claim |
