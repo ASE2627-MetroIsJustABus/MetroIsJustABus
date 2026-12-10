@@ -1,0 +1,68 @@
+"""NFR-094: the running build identifies itself (.ai/sdd/specs/version-traceability)."""
+
+import pytest
+from django.test import Client
+
+pytestmark = [pytest.mark.req("NFR-094")]
+
+SERVICE = "occupancy-service"
+BUILD = {
+    "GIT_SHA": "0123456789abcdef0123456789abcdef01234567",
+    "BUILD_RUN_ID": "20261210123",
+    "BUILD_TIME": "2026-12-10T08:15:30Z",
+    "IMAGE_REF": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/occupancy-service:0123456789abcdef0123456789abcdef01234567",
+}
+
+
+@pytest.fixture
+def no_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in BUILD:
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture
+def ci_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in BUILD.items():
+        monkeypatch.setenv(name, value)
+
+
+def test_version_is_public_and_unknown_outside_ci(no_build: None) -> None:
+    response = Client().get("/health/version")
+    assert response.status_code == 200
+    assert response.json() == {
+        "service": SERVICE,
+        "revision": "unknown",
+        "runId": "unknown",
+        "builtAt": "unknown",
+        "image": "unknown",
+    }
+
+
+def test_version_reports_the_build_values(ci_build: None) -> None:
+    assert Client().get("/health/version").json() == {
+        "service": SERVICE,
+        "revision": BUILD["GIT_SHA"],
+        "runId": BUILD["BUILD_RUN_ID"],
+        "builtAt": BUILD["BUILD_TIME"],
+        "image": BUILD["IMAGE_REF"],
+    }
+
+
+def test_version_never_echoes_malformed_or_secret_like_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    leaked = {
+        "GIT_SHA": "password=hunter2",
+        "BUILD_RUN_ID": "ghp_0123456789abcdefABCDEF",
+        "BUILD_TIME": "yesterday; token=abc",
+        "IMAGE_REF": "https://user:s3cret@registry.example/app:1",
+    }
+    for name, value in leaked.items():
+        monkeypatch.setenv(name, value)
+    response = Client().get("/health/version")
+    body = response.json()
+    assert {body[field] for field in ("revision", "runId", "builtAt", "image")} == {"unknown"}
+    text = response.content.decode()
+    assert not any(secret in text for secret in ("hunter2", "ghp_", "token", "s3cret", "user:"))
+
+
+def test_existing_health_endpoints_are_unchanged(no_build: None) -> None:
+    assert Client().get("/health/live").json() == {"status": "ok"}

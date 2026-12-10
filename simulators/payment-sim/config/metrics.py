@@ -7,11 +7,38 @@ at scrape time from one cheap query and report `*_metrics_available 0` instead o
 /metrics is not routed by the web app's nginx (it proxies /api/* only).
 """
 
+from collections.abc import Iterator
+
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, CollectorRegistry, generate_latest, multiprocess
+from prometheus_client.core import GaugeMetricFamily, Metric
+from prometheus_client.registry import Collector
+
+from config.build_info import build_identity
+
+
+class BuildInfoCollector(Collector):
+    """Constant `build_info{...} 1` naming the running build (NFR-094); read from the environment per scrape."""
+
+    def describe(self) -> list[Metric]:
+        return []
+
+    def collect(self) -> Iterator[Metric]:
+        identity = build_identity("payment-sim")
+        gauge = GaugeMetricFamily(
+            "build_info",
+            "Build of the running service: source revision, CI run, build time and image (always 1).",
+            labels=["service", "revision", "run_id", "built_at", "image"],
+        )
+        gauge.add_metric(
+            [identity["service"], identity["revision"], identity["runId"], identity["builtAt"], identity["image"]], 1
+        )
+        yield gauge
+
 
 SERVICE_REGISTRY = CollectorRegistry(auto_describe=False)  # payment-sim has no queue to gauge
+SERVICE_REGISTRY.register(BuildInfoCollector())
 
 
 def metrics(request: HttpRequest) -> HttpResponse:

@@ -3,6 +3,7 @@ from django.http import HttpRequest, JsonResponse
 from django.urls import include, path
 
 from config import metrics
+from config.build_info import build_identity
 
 
 def health(request: HttpRequest) -> JsonResponse:
@@ -18,9 +19,15 @@ def ready(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"status": "ok"})
 
 
+def version(request: HttpRequest) -> JsonResponse:
+    """Which build is running: revision, CI run, build time, image (NFR-094). Public, like /health/live."""
+    return JsonResponse(build_identity("payment-sim"))
+
+
 urlpatterns = [
     path("health/live", health),
     path("health/ready", ready),
+    path("health/version", version),
     path("metrics", metrics.metrics),
     path("api/payment-sim/v1/", include("payments.api.urls")),
 ]

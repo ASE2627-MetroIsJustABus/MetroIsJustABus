@@ -6,6 +6,7 @@ from common import health, metrics
 urlpatterns = [
     path("health/live", health.live),
     path("health/ready", health.ready),
+    path("health/version", health.version),
     path("metrics", metrics.metrics),
     path("api/core/v1/", include("accounts.api.urls")),
     path("api/core/v1/", include("network.api.urls")),
