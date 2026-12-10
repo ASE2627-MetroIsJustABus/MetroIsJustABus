@@ -1,0 +1,1942 @@
+{
+  "issue": "MET-179",
+  "scenario": "E2E-02",
+  "requirements": [
+    "FR-033",
+    "FR-034",
+    "FR-036",
+    "FR-037",
+    "FR-081",
+    "FR-102",
+    "NFR-013"
+  ],
+  "environment": "MET-83 disposable Docker Compose stack; Playwright browser image; NOT shared dev",
+  "payment": "simulated (payment-sim, sim_approve); no real payment",
+  "result": "pass",
+  "error": null,
+  "source": {
+    "revision": "2622ded070724a27ec06e5d32ee2d3da1219f447",
+    "branch": "MET-179-e2e02-account-tickets",
+    "working_tree": "M .ai/sdd/specs/ticketing-tests.md\n M apps/web/package.json\n M apps/web/playwright.config.ts\n M apps/web/scripts/generate-api.mjs\n M apps/web/src/api/generated/ticketing.d.ts\n M apps/web/src/en.json\n M apps/web/src/main.tsx\n M apps/web/src/style.css\n M apps/web/tests/responsive.spec.ts\n M docs/ai-evidence/log.csv\n M tests/system/distributed-architecture.compose.yml\n?? .ai/sdd/specs/e2e-account-tickets/design.md\n?? .ai/sdd/specs/e2e-account-tickets/requirements.md\n?? .ai/sdd/specs/e2e-account-tickets/tasks.md\n?? apps/web/src/tickets.ts\n?? apps/web/tests/e2e02-account-tickets.spec.ts\n?? apps/web/tests/unit/tickets.unit.ts\n?? docs/testing/e2e-02-account-tickets.md\n?? tests/system/run_e2e02_account_tickets.py\n?? tests/system/tests/test_e2e02_account_tickets.py",
+    "docker_server": "29.10.1"
+  },
+  "compose_project": "met83-496e802005ec",
+  "images": {
+    "core-api": "sha256:14807b297552be6e75d3bce9c61a65491d6f873cfed1e7c9f49a3a1799e27682",
+    "core-db": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+    "web": "sha256:31ec32965d2f575538139339b350534846004eee5770fe839c12184e4b833cef",
+    "ticketing-api": "sha256:9616d05d717659151f677ce1c16ead543aee1aab763856b7e8d84cc177fcc64b",
+    "relay": "sha256:9616d05d717659151f677ce1c16ead543aee1aab763856b7e8d84cc177fcc64b",
+    "notification-api": "sha256:4b19ce3494fdd07186f44699a0d45741979c991f93d9ee8737b8857088528610",
+    "notification-consumer": "sha256:4b19ce3494fdd07186f44699a0d45741979c991f93d9ee8737b8857088528610",
+    "payment-sim": "sha256:6e1b549c6340a3685052dc384ed6ca104d03637baff340f4ad967ae407492b11",
+    "ticketing-db": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+    "notification-db": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+    "rabbitmq": "sha256:232bd41fe23db3dc49f27eb78b978d67e0a1dfd05375a1334a2093df44fee701"
+  },
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo",
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        "apps/ticketing-service",
+        "apps/notification-service",
+        "apps/core-backend",
+        "apps/web",
+        "simulators/payment-sim",
+        "simulators/validator-sim",
+        "packages/metro_common",
+        "contracts",
+        ".dockerignore"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "config",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "build",
+        "core-api",
+        "ticketing-api",
+        "notification-api",
+        "payment-sim",
+        "web",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "pg_isready",
+        "-U",
+        "notification"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "from ticket_types.models import TicketType; t=TicketType.objects.create(code='DEMO',name='Demo single',description='One journey',price_cents=150,currency='EUR',terms={'journeys':1}); print('MET83_TYPE='+str(t.id))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-api",
+        "payment-sim",
+        "ticketing-api",
+        "notification-api",
+        "notification-consumer",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "port",
+        "core-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "port",
+        "notification-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "web",
+        "wget",
+        "-q",
+        "-O",
+        "/dev/null",
+        "http://127.0.0.1:8080/health/ready"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; print('MET83_JSON='+json.dumps({'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_events':OutboxEvent.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from inbox.models import InboxEvent, InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'inbox_events':InboxEvent.objects.count(),'inbox_notifications':InboxNotification.objects.count(),'notifications':NotificationRecord.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; e=OutboxEvent.objects.get(body__payload__purchaseId='a5c0271f-110f-4708-84d7-1e1ff076af60'); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "relay",
+        "core-relay"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; e=OutboxEvent.objects.get(body__payload__purchaseId='a5c0271f-110f-4708-84d7-1e1ff076af60'); print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_status':e.status,'event':e.body}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'events':InboxEvent.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'notifications':InboxNotification.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'records':NotificationRecord.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'correlation_id':InboxEvent.objects.get(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').correlation_id}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "relay",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,pika; from outbox.models import OutboxEvent; from outbox.publisher import OutboxPublisher; e=OutboxEvent.objects.get(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61'); p=OutboxPublisher(); p.setup_topology(); p.channel.basic_publish(exchange=p.exchange,routing_key=e.routing_key,body=json.dumps(e.body).encode(),properties=pika.BasicProperties(delivery_mode=2,message_id=str(e.event_id)),mandatory=True); p.close()"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages",
+        "messages_unacknowledged"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from inbox.models import InboxEvent,InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'tables':connection.introspection.table_names(),'events':InboxEvent.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'notifications':InboxNotification.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'records':NotificationRecord.objects.filter(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').count(),'correlation_id':InboxEvent.objects.get(event_id='89cbc4bd-a7d0-508d-b6db-4319e872ed61').correlation_id}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "relay",
+        "python",
+        "manage.py",
+        "publish_outbox",
+        "--once"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; p=Payment.objects.get(idempotency_key='a5c0271f-110f-4708-84d7-1e1ff076af60'); print('MET83_JSON='+json.dumps({'status':p.status,'charge_count':p.charge_count,'idempotency_key':str(p.idempotency_key)}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-a",
+        "-q",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.Status}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.State.ExitCode}}",
+        "90dba2b8f059372d3695c03dd29462a1f4a5d28c9f393280a25b4be041dcce49"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "logs",
+        "--no-color",
+        "browser"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from purchases.models import Purchase; from tickets.models import Ticket; from outbox.models import OutboxEvent; print('MET83_JSON='+json.dumps({'purchases':Purchase.objects.count(),'tickets':Ticket.objects.count(),'outbox_events':OutboxEvent.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from inbox.models import InboxEvent, InboxNotification; from notifications.models import NotificationRecord; print('MET83_JSON='+json.dumps({'inbox_events':InboxEvent.objects.count(),'inbox_notifications':InboxNotification.objects.count(),'notifications':NotificationRecord.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; print('MET83_JSON='+json.dumps({'count':Payment.objects.count()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from django.db import connection; from accounts.models import User; print('MET83_JSON='+json.dumps({'db':connection.settings_dict['NAME'],'host':connection.settings_dict['HOST'],'users':User.objects.count(),'tables':connection.introspection.table_names()}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "d87684b7240f37a77bcba05c1143179f35c12f9ad4b94c0530518c96c8b15abd"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "3efe00f1a096781b5f6dfb55eabfd43bf2bdac23ea1a63e666ff6bb57bfb9129"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "7fde653d2afbcd4b551b333981b3556df6dadae72459e1c19c16b54bcf710281"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "df22ad5cd268bfa73f1f4b0c1e4ce439c2a9e767a30c210a67359350ad2d48a7"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "relay"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "b45ceaaa2186d7d920fc8523b35c9a1e7a3b462a8f4ff921d673ab4f1054fe69"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "232bbf49d59dfafbdbd3959926bd6234b5624ff6264633c64cd3c6f131ea2528"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "d6f8d4a467c21d423eedf3e11023307869c0156821e694daaabcce58c1dd120e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "55cfccd4f8bb33a7685b5670cd370c8396b83026580804f1f5d5f10ae5908de2"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "3402e5880322a1cfec7b2c7868f1b652fc84287a1a4be0664b442021ee023bdc"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "c2997e48c4f94093cf86ecb6a9e8beb57ff33eb3cd356d9c2747147c46e12b4f"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}|{{json .Image}}|{{json .Config.Image}}|{{json .State.Pid}}|{{json .State.Running}}",
+        "5624d1cc600c346966efeb9913ffd79ad9957dae76ad8571e40f1b6e87fa3500"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "-v",
+        "/tmp/e2e02-5b1z121v:/e2e02",
+        "-e",
+        "E2E02_OUT=/e2e02",
+        "-e",
+        "PLAYWRIGHT_JSON_OUTPUT_NAME=/e2e02/results.json",
+        "browser",
+        "npm",
+        "run",
+        "test:e2e02",
+        "--",
+        "--reporter=list,json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "\nimport json, sys\nfrom outbox.models import OutboxEvent\nfrom purchases.models import Purchase\nfrom tickets.models import Ticket, TicketStateChange\nj = json.load(sys.stdin)\nout = {\"purchases\": {}}\nfor name in (\"first\", \"retried\"):\n    rows = Purchase.objects.filter(passenger_id=j[\"a\"], idempotency_key=j[name])\n    ids = [str(i) for i in rows.values_list(\"id\", flat=True)]\n    tickets = Ticket.objects.filter(purchase__in=rows).select_related(\"ticket_type\")\n    out[\"purchases\"][name] = {\n        \"purchase_ids\": ids,\n        \"statuses\": list(rows.values_list(\"status\", flat=True)),\n        \"tickets\": [\n            {\"id\": str(t.id), \"passenger_id\": str(t.passenger_id), \"terms\": t.terms_snapshot,\n             \"price_cents\": t.price_cents, \"currency\": t.currency, \"status\": t.status,\n             \"type_name\": t.ticket_type.name}\n            for t in tickets\n        ],\n        \"issued_state_changes\": TicketStateChange.objects.filter(ticket__in=tickets, to_status=\"ISSUED\").count(),\n        \"outbox_events\": OutboxEvent.objects.filter(body__payload__purchaseId__in=ids).count(),\n    }\nout[\"tickets_a\"] = sorted(str(i) for i in Ticket.objects.filter(passenger_id=j[\"a\"]).values_list(\"id\", flat=True))\nout[\"tickets_b\"] = Ticket.objects.filter(passenger_id=j[\"b\"]).count()\nprint(\"MET83_JSON=\" + json.dumps(out))\n"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "/tmp/met83-496e802005ec-jerdclba/compose-empty",
+        "--project-name",
+        "met83-496e802005ec",
+        "--file",
+        "/tmp/claude-1000/s/293508458381/scratchpad/repo/tests/system/distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "\nimport json, sys\nfrom payments.models import Payment\nids = json.load(sys.stdin)\nrows = Payment.objects.filter(idempotency_key__in=ids)\nprint(\"MET83_JSON=\" + json.dumps([\n    {\"purchase_id\": str(r.idempotency_key), \"status\": r.status, \"charge_count\": r.charge_count,\n     \"request_count\": r.request_count}\n    for r in rows\n]))\n"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/core:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/ticketing:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/notification:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/payment:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/web:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/browser:2622ded07072-met83-496e802005ec"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "stack_result": "passed",
+  "stack_cleanup_exit_code": 0,
+  "playwright_stats": {
+    "startTime": "2026-12-10T08:59:58.165Z",
+    "duration": 1917.7399999999998,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "checks": [
+    {
+      "id": "E2-01..E2-04",
+      "name": "browser journey passed",
+      "passed": true
+    },
+    {
+      "id": "E2-07",
+      "name": "lost response retried with the same Idempotency-Key and the stored response",
+      "passed": true
+    },
+    {
+      "id": "E2-08",
+      "name": "first purchase: one purchase, ticket, ISSUED state change and outbox event",
+      "passed": true,
+      "observed": {
+        "purchase_ids": [
+          "736754d2-f1cc-4140-a458-41eca4119113"
+        ],
+        "statuses": [
+          "COMPLETED"
+        ],
+        "tickets": [
+          {
+            "id": "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+            "passenger_id": "0f8c6f65-1b48-4a8c-a65f-3ec84a2b92e9",
+            "terms": {
+              "journeys": 1
+            },
+            "price_cents": 150,
+            "currency": "EUR",
+            "status": "ISSUED",
+            "type_name": "Demo single"
+          }
+        ],
+        "issued_state_changes": 1,
+        "outbox_events": 1
+      }
+    },
+    {
+      "id": "E2-08",
+      "name": "retried purchase: one purchase, ticket, ISSUED state change and outbox event",
+      "passed": true,
+      "observed": {
+        "purchase_ids": [
+          "210569c5-e095-4a4c-bdd0-f988fc9ea076"
+        ],
+        "statuses": [
+          "COMPLETED"
+        ],
+        "tickets": [
+          {
+            "id": "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55",
+            "passenger_id": "0f8c6f65-1b48-4a8c-a65f-3ec84a2b92e9",
+            "terms": {
+              "journeys": 1
+            },
+            "price_cents": 150,
+            "currency": "EUR",
+            "status": "ISSUED",
+            "type_name": "Demo single"
+          }
+        ],
+        "issued_state_changes": 1,
+        "outbox_events": 1
+      }
+    },
+    {
+      "id": "E2-05",
+      "name": "API ticket 634c352f-2e69-4b7a-96bc-5fdc79a0165d equals the stored row",
+      "passed": true
+    },
+    {
+      "id": "E2-05",
+      "name": "API ticket bac43131-a9cf-4b76-aca4-f7c5a8dd3e55 equals the stored row",
+      "passed": true
+    },
+    {
+      "id": "E2-05",
+      "name": "My tickets shows exactly the passenger's stored tickets",
+      "passed": true,
+      "observed": {
+        "rendered": [
+          "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+          "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55"
+        ],
+        "stored": [
+          "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+          "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55"
+        ]
+      }
+    },
+    {
+      "id": "E2-06",
+      "name": "second passenger owns no tickets and gets 404 on a foreign ticket",
+      "passed": true
+    },
+    {
+      "id": "E2-08",
+      "name": "payment-sim: one approved charge per purchase",
+      "passed": true,
+      "observed": [
+        {
+          "purchase_id": "210569c5-e095-4a4c-bdd0-f988fc9ea076",
+          "status": "APPROVED",
+          "charge_count": 1,
+          "request_count": 1
+        },
+        {
+          "purchase_id": "736754d2-f1cc-4140-a458-41eca4119113",
+          "status": "APPROVED",
+          "charge_count": 1,
+          "request_count": 1
+        }
+      ]
+    }
+  ],
+  "reconciliation": {
+    "ticketing": {
+      "purchases": {
+        "first": {
+          "purchase_ids": [
+            "736754d2-f1cc-4140-a458-41eca4119113"
+          ],
+          "statuses": [
+            "COMPLETED"
+          ],
+          "tickets": [
+            {
+              "id": "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+              "passenger_id": "0f8c6f65-1b48-4a8c-a65f-3ec84a2b92e9",
+              "terms": {
+                "journeys": 1
+              },
+              "price_cents": 150,
+              "currency": "EUR",
+              "status": "ISSUED",
+              "type_name": "Demo single"
+            }
+          ],
+          "issued_state_changes": 1,
+          "outbox_events": 1
+        },
+        "retried": {
+          "purchase_ids": [
+            "210569c5-e095-4a4c-bdd0-f988fc9ea076"
+          ],
+          "statuses": [
+            "COMPLETED"
+          ],
+          "tickets": [
+            {
+              "id": "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55",
+              "passenger_id": "0f8c6f65-1b48-4a8c-a65f-3ec84a2b92e9",
+              "terms": {
+                "journeys": 1
+              },
+              "price_cents": 150,
+              "currency": "EUR",
+              "status": "ISSUED",
+              "type_name": "Demo single"
+            }
+          ],
+          "issued_state_changes": 1,
+          "outbox_events": 1
+        }
+      },
+      "tickets_a": [
+        "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+        "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55"
+      ],
+      "tickets_b": 0
+    },
+    "payment_sim": [
+      {
+        "purchase_id": "210569c5-e095-4a4c-bdd0-f988fc9ea076",
+        "status": "APPROVED",
+        "charge_count": 1,
+        "request_count": 1
+      },
+      {
+        "purchase_id": "736754d2-f1cc-4140-a458-41eca4119113",
+        "status": "APPROVED",
+        "charge_count": 1,
+        "request_count": 1
+      }
+    ]
+  },
+  "log_tail": [
+    "> metro-passenger-web@0.1.0 test:e2e02",
+    "> playwright test --project=e2e02-account-tickets --reporter=list,json",
+    "",
+    "",
+    "Running 1 test using 1 worker",
+    "",
+    "  \u2713  1 [e2e02-account-tickets] \u203a tests/e2e02-account-tickets.spec.ts:52:1 \u203a E2E-02 account tickets: register, buy, retry after a lost response, reload and isolate (1.3s)",
+    "",
+    "  1 passed (1.9s)"
+  ]
+}

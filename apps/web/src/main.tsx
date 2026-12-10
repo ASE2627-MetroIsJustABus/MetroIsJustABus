@@ -6,6 +6,7 @@ import { initReactI18next, useTranslation } from "react-i18next";
 import { clients, errorKey, requestId, type Session } from "./api/client";
 import { messageKey } from "./api/errors";
 import en from "./en.json";
+import { formatAmount, termEntries, ticketFacts } from "./tickets";
 import "./style.css";
 
 void i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: { en: { translation: en } } });
@@ -47,6 +48,11 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
     if (!result.data) throw new Error("error");
     return result.data.results;
   } });
+  const tickets = useQuery({ queryKey: ["tickets", session.user.id], queryFn: async ({ signal }) => {
+    const result = await api.ticketing.GET("/api/ticketing/v1/tickets", { signal });
+    if (!result.data) throw new Error("error");
+    return result.data.results;
+  } });
   const inbox = useQuery({ queryKey: ["inbox", session.user.id], refetchInterval: 1000, queryFn: async ({ signal }) => {
     const result = await api.notification.GET("/api/notifications/v1/inbox", { signal });
     if (!result.data) throw new Error("error");
@@ -61,7 +67,10 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
     if (!result.data) throw new Error("error");
     if (result.data.status !== "PENDING") intent.current = null;
     return result.data;
-  }, onSuccess: () => { void cache.invalidateQueries({ queryKey: ["inbox", session.user.id] }); } });
+  }, onSuccess: () => {
+    void cache.invalidateQueries({ queryKey: ["inbox", session.user.id] });
+    void cache.invalidateQueries({ queryKey: ["tickets", session.user.id] });
+  } });
   return <>
     <div className="session"><p>{t("signedIn", { name: session.user.fullName })}</p><button className="secondary" onClick={() => void signOut()}>{t("logout")}</button></div>
     <div className="columns"><section className="card"><h2>{t("catalogue")}</h2><p>{t("paymentNote")}</p>
@@ -69,11 +78,22 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
       {catalogue.isError && <p role="alert">{t("stale")}</p>}
       {catalogue.data?.length === 0 && <p>{t("emptyCatalogue")}</p>}
       {catalogue.data?.map((ticket) => <article key={ticket.id}><h3>{ticket.name}</h3><p>{ticket.description}</p>
-        <p className="price">{t("price", { amount: (ticket.priceCents / 100).toFixed(2), currency: ticket.currency })}</p>
+        <p className="price">{t("price", { amount: formatAmount(ticket.priceCents), currency: ticket.currency })}</p>
         <button disabled={purchase.isPending || purchase.data?.status === "PENDING"} onClick={() => purchase.mutate(ticket)}>{t(purchase.isPending ? "buying" : "buy")}</button></article>)}
       {purchase.isError && <p role="alert">{t("error")}</p>}
       {purchase.data && <div role="status"><h3>{t(purchase.data.status === "COMPLETED" ? "purchaseComplete" : purchase.data.status === "PENDING" ? "purchasePending" : "purchaseFailed")}</h3>
         {purchase.data.ticketId && <p>{t("ticketId", { id: purchase.data.ticketId })}</p>}</div>}
+    </section><section className="card" aria-labelledby="tickets-title"><h2 id="tickets-title">{t("tickets")}</h2>
+      {tickets.isPending && <p role="status">{t("loading")}</p>}
+      {tickets.isError && <p role="alert">{t("stale")}</p>}
+      {tickets.data?.length === 0 && <p>{t("emptyTickets")}</p>}
+      <ul className="tickets">{tickets.data?.map((ticket) => <li key={ticket.id}><h3>{ticket.ticketType.name}</h3>
+        <p>{t("ticketStatus", { status: t(`status_${ticket.status}`) })}</p>
+        <p className="price">{t("price", { amount: formatAmount(ticket.priceCents), currency: ticket.currency })}</p>
+        {ticketFacts(ticket).map(([key, params]) => <p key={key}>{key === "validUntil" ? t(key, { date: new Date(params.date) }) : t(key, params)}</p>)}
+        {termEntries(ticket.terms).map(([name, value]) => <p key={name}>{t("term", { name, value })}</p>)}
+        <p>{t("issuedAt", { date: new Date(ticket.issuedAt) })}</p>
+        <p>{t("ticketNumber")} <code data-testid="ticket-number">{ticket.id}</code></p></li>)}</ul>
     </section><section className="card" aria-labelledby="inbox-title"><h2 id="inbox-title">{t("inbox")}</h2>
       <button className="secondary" onClick={() => void inbox.refetch()}>{t("refresh")}</button>
       {inbox.isError && <p role="alert">{t("stale")}</p>}

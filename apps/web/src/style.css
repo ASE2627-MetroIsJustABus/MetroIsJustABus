@@ -18,7 +18,10 @@ input { display: block; margin-top: .35rem; padding: .6rem .7rem; width: 100%; m
 button { cursor: pointer; background: #196047; color: white; min-height: 44px; min-width: 44px; padding: .6rem 1rem; border-radius: 7px; margin-top: .7rem; font-weight: 600; white-space: nowrap; }
 button:disabled { opacity: .6; cursor: wait; } button.secondary { background: #e8f1ec; color: #17352b; }
 button:focus-visible, input:focus-visible { outline: 3px solid #0075aa; outline-offset: 3px; }
-article { border-top: 1px solid #d5e0da; margin-top: 1rem; padding: .5rem 0; overflow-wrap: anywhere; }
+article, .tickets li { border-top: 1px solid #d5e0da; margin-top: 1rem; padding: .5rem 0; overflow-wrap: anywhere; }
+/* Ticket numbers are 36-character UUIDs: they wrap instead of widening narrow screens (NFR-060). */
+/* inline-block: a wrapped number keeps one rectangular box instead of two line fragments. */
+code { display: inline-block; max-width: 100%; font-size: .9rem; overflow-wrap: anywhere; word-break: break-all; }
 .price { font-size: 1.4rem; font-weight: 600; }
 /* Session bar: the name wraps, the sign-out button keeps its one-line label. */
 .session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1rem; }

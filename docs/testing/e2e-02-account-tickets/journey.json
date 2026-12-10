@@ -1,0 +1,100 @@
+{
+  "result": "passed",
+  "payment": "simulated (payment-sim, sim_approve); no real payment",
+  "passenger_a": {
+    "id": "0f8c6f65-1b48-4a8c-a65f-3ec84a2b92e9",
+    "email": "e2e02-a-0573f770-bb30-4351-854a-888f897707c1@example.invalid"
+  },
+  "passenger_b": {
+    "id": "6970376f-efc2-49c4-bc82-26929dfd96e1",
+    "email": "e2e02-b-c99dcfc3-b6d8-4bfb-b21f-6ef1f6fa9575@example.invalid"
+  },
+  "offer": "Demo single One journey 1.50 EUR Buy ticket",
+  "first": {
+    "purchase_id": "736754d2-f1cc-4140-a458-41eca4119113",
+    "ticket_id": "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+    "idempotency_key": "3fde5c9c-86c3-4517-9535-43308ce16010"
+  },
+  "retried": {
+    "purchase_id": "210569c5-e095-4a4c-bdd0-f988fc9ea076",
+    "ticket_id": "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55",
+    "idempotency_key": "57211731-302c-456d-be29-fd4c83b5e696",
+    "lost_response_status": 201,
+    "retry_status": 201,
+    "same_key": true
+  },
+  "rendered_tickets_a": [
+    {
+      "text": "Demo single Status: Issued 1.50 EUR Journeys left: 1 journeys: 1 Bought Dec 10, 2026, 8:59 AM Ticket number: bac43131-a9cf-4b76-aca4-f7c5a8dd3e55",
+      "ticketId": "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55"
+    },
+    {
+      "text": "Demo single Status: Issued 1.50 EUR Journeys left: 1 journeys: 1 Bought Dec 10, 2026, 8:59 AM Ticket number: 634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+      "ticketId": "634c352f-2e69-4b7a-96bc-5fdc79a0165d"
+    }
+  ],
+  "api_tickets_a": [
+    {
+      "id": "634c352f-2e69-4b7a-96bc-5fdc79a0165d",
+      "ticketType": {
+        "id": "13b7aa80-1355-4458-b540-c648cd37849b",
+        "code": "DEMO",
+        "name": "Demo single",
+        "description": "One journey"
+      },
+      "status": "ISSUED",
+      "terms": {
+        "journeys": 1
+      },
+      "priceCents": 150,
+      "currency": "EUR",
+      "remainingJourneys": 1,
+      "activatedAt": null,
+      "validUntil": null,
+      "issuedAt": "2026-12-10T08:59:59.239083Z",
+      "createdAt": "2026-12-10T08:59:59.239339Z",
+      "validationHistory": [],
+      "stateChanges": [
+        {
+          "id": "610b6d43-97ec-439f-b646-f4d939490a9a",
+          "fromStatus": null,
+          "toStatus": "ISSUED",
+          "reason": "PURCHASE",
+          "occurredAt": "2026-12-10T08:59:59.240096Z"
+        }
+      ]
+    },
+    {
+      "id": "bac43131-a9cf-4b76-aca4-f7c5a8dd3e55",
+      "ticketType": {
+        "id": "13b7aa80-1355-4458-b540-c648cd37849b",
+        "code": "DEMO",
+        "name": "Demo single",
+        "description": "One journey"
+      },
+      "status": "ISSUED",
+      "terms": {
+        "journeys": 1
+      },
+      "priceCents": 150,
+      "currency": "EUR",
+      "remainingJourneys": 1,
+      "activatedAt": null,
+      "validUntil": null,
+      "issuedAt": "2026-12-10T08:59:59.350903Z",
+      "createdAt": "2026-12-10T08:59:59.351122Z",
+      "validationHistory": [],
+      "stateChanges": [
+        {
+          "id": "c4a8604d-270e-4e7e-8781-f14e8c52d69e",
+          "fromStatus": null,
+          "toStatus": "ISSUED",
+          "reason": "PURCHASE",
+          "occurredAt": "2026-12-10T08:59:59.351993Z"
+        }
+      ]
+    }
+  ],
+  "passenger_b_foreign_detail_status": 404,
+  "page_errors": []
+}

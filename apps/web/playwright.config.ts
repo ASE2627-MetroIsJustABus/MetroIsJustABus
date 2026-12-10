@@ -15,6 +15,8 @@ export default defineConfig({
   use: { baseURL: process.env.WEB_URL ?? "http://web:8080", headless: true, trace: "off", screenshot: "off" },
   projects: [
     { name: "nfr001-purchase", testMatch: /purchase\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1200, height: 900 } } },
+    // E2E-02 (MET-179): run by tests/system/run_e2e02_account_tickets.py through `npm run test:e2e02`.
+    { name: "e2e02-account-tickets", testMatch: /e2e02-account-tickets\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1200, height: 900 } } },
     { name: "desktop-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
     // A tablet is a touch device: hasTouch makes the 44x44 px touch-target check apply.
     { name: "tablet-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true } },
