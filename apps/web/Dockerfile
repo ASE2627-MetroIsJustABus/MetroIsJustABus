@@ -7,10 +7,10 @@ FROM dependencies AS builder
 COPY apps/web/ ./
 RUN npm run lint && npm run build
 
-# Test-only image: actual Chromium against the separately served applications.
+# Test-only image: actual Chromium (and WebKit for the NFR-060 mobile matrix) against the separately served applications.
 FROM dependencies AS browser
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN npx playwright install --with-deps chromium
+RUN npx playwright install --with-deps chromium webkit
 COPY apps/web/playwright.config.ts ./
 COPY apps/web/tests/ ./tests/
 USER node

@@ -1,0 +1,678 @@
+[
+  {
+    "project": "desktop-chromium",
+    "page": "account",
+    "horizontalScroll": {
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Full name",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Email",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Password",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Create account",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 138,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Already registered?",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 166,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "desktop-chromium-account.png"
+  },
+  {
+    "project": "desktop-chromium",
+    "page": "notifications",
+    "horizontalScroll": {
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Your notifications",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 450,
+        "height": 36,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Refresh inbox",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 128,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase confirmed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 450,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "desktop-chromium-notifications.png"
+  },
+  {
+    "project": "desktop-chromium",
+    "page": "purchase",
+    "horizontalScroll": {
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Buy ticket",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 100,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase completed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 450,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Ticket id",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 450,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "desktop-chromium-purchase.png"
+  },
+  {
+    "project": "mobile-chromium",
+    "page": "account",
+    "horizontalScroll": {
+      "scrollWidth": 412,
+      "innerWidth": 412,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Full name",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Email",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Password",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Create account",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 138,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Already registered?",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 166,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-chromium-account.png"
+  },
+  {
+    "project": "mobile-chromium",
+    "page": "notifications",
+    "horizontalScroll": {
+      "scrollWidth": 412,
+      "innerWidth": 412,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Your notifications",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 32,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Refresh inbox",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 128,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase confirmed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-chromium-notifications.png"
+  },
+  {
+    "project": "mobile-chromium",
+    "page": "purchase",
+    "horizontalScroll": {
+      "scrollWidth": 412,
+      "innerWidth": 412,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Buy ticket",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 100,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase completed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Ticket id",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 343,
+        "height": 48,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-chromium-purchase.png"
+  },
+  {
+    "project": "mobile-webkit",
+    "page": "account",
+    "horizontalScroll": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Full name",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Email",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Password",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Create account",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 138,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Already registered?",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 166,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-webkit-account.png"
+  },
+  {
+    "project": "mobile-webkit",
+    "page": "notifications",
+    "horizontalScroll": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Your notifications",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 32,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Refresh inbox",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 128,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase confirmed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-webkit-notifications.png"
+  },
+  {
+    "project": "mobile-webkit",
+    "page": "purchase",
+    "horizontalScroll": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Buy ticket",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 100,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase completed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Ticket id",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 321,
+        "height": 48,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "mobile-webkit-purchase.png"
+  },
+  {
+    "project": "tablet-chromium",
+    "page": "account",
+    "horizontalScroll": {
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Full name",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Email",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Password",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 480,
+        "height": 45,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Create account",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 138,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Already registered?",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 166,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "tablet-chromium-account.png"
+  },
+  {
+    "project": "tablet-chromium",
+    "page": "notifications",
+    "horizontalScroll": {
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Your notifications",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 294,
+        "height": 36,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Refresh inbox",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 128,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase confirmed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 294,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "tablet-chromium-notifications.png"
+  },
+  {
+    "project": "tablet-chromium",
+    "page": "purchase",
+    "horizontalScroll": {
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "ok": true
+    },
+    "clipped": [],
+    "controls": [
+      {
+        "name": "Sign out",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 90,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Buy ticket",
+        "interactive": true,
+        "visible": true,
+        "inViewport": true,
+        "width": 100,
+        "height": 44,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Purchase completed",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 294,
+        "height": 24,
+        "touchOk": true,
+        "uncovered": true
+      },
+      {
+        "name": "Ticket id",
+        "interactive": false,
+        "visible": true,
+        "inViewport": true,
+        "width": 294,
+        "height": 48,
+        "touchOk": true,
+        "uncovered": true
+      }
+    ],
+    "screenshot": "tablet-chromium-purchase.png"
+  }
+]
