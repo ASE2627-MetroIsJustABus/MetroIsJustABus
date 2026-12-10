@@ -21,8 +21,8 @@ Observed results:
   failures, not test results; GitHub CI has to provide them.
 
 Unresolved limitations:
-- `tests/architecture` is not run by `.github/workflows/ci.yml` or `scripts/ci-check.sh` (same gap for the NFR-004
-  and NFR-032 guards). Until it is wired in, the R1–R4 guards are local evidence only.
+- Resolved: `tests/architecture` (R1–R4, NFR-004 and NFR-032 guards) now runs in the CI job `architecture`
+  (`.github/workflows/ci.yml`) and in `scripts/ci-check.sh`.
 - Classifying ScheduledTrip/StopTime as stable (timetable baseline) and Validator/TripCapacity/identity as stable
   follows DES-01 section 6 but needs team confirmation.
 - Mixed apps (`accounts`, `tickets`, `occupancy`) are not checked by R4; their split is checked only at model level.
