@@ -98,6 +98,9 @@ Replica counts and rollout settings are MET-146.
 - **Whole stack to an earlier commit:** open the `Promote to production` run of that commit and use "Re-run all
   jobs". The gate re-checks that commit's CI run, a reviewer approves, and its images are deployed again. The dev
   manifest artifact is kept for 30 days. Migrations follow expand/contract and are not reversed.
+- **Whole stack to the last known good** (the last commit whose smoke check passed in production, NFR-073):
+  `bash scripts/deploy/rollback.sh rollback` on the prod host, without a GitHub run. See
+  [smoke-checks-and-rollback.md](smoke-checks-and-rollback.md).
 
 ## Controlled exercise
 

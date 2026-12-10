@@ -4,6 +4,7 @@ Requirements: FR-024, FR-008, FR-014 (Should).
 Requirement: FR-024 (Should), "Consulting network information (FR-001 to FR-014) shall not require an account."
 Linear: [MET-23](https://linear.app/metroisjustabus-ase/issue/MET-23). Status: proposed with MET-23 (approval in PR
 review).
+PC-T9 to PC-T12 (FR-008, FR-014; Linear MET-12, MET-18): approved by xia on 2026-12-10 in the PR #144 review.
 
 **The backend already serves these routes publicly.** The NFR-050 endpoint inventory
 (`apps/core-backend/common/tests/test_nfr050_endpoint_inventory.py`, `PUBLIC`) lists them. This slice only adds the

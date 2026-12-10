@@ -182,6 +182,9 @@ Notes:
 
 ## Rollback
 
+- **Whole stack to the last known good** (the last commit whose smoke check passed, NFR-073):
+  `bash scripts/deploy/rollback.sh rollback`, with its image check and recheck. See
+  [smoke-checks-and-rollback.md](smoke-checks-and-rollback.md).
 - **Per service:** a failed update rolls back on its own (`failure_action: rollback`). By hand:
   `docker service rollback metro_<service>`.
 - **Whole stack:** check out the previous commit and run
