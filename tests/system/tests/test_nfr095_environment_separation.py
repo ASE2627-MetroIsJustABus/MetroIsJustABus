@@ -76,7 +76,12 @@ def test_integration_dev_uses_no_environment_secret() -> None:
 def test_integration_dev_runs_integration_and_system_tests() -> None:
     runs = "\n".join(step.get("run", "") for step in _jobs()["integration-dev"]["steps"])
     assert "scripts/ci/run-dev-integration.sh" in runs
-    for runner in ("run_distributed_architecture.py", "run_sync_async.py", "run_call_timeouts.py"):
+    for runner in (
+        "run_distributed_architecture.py",
+        "run_sync_async.py",
+        "run_call_timeouts.py",
+        "run_acceptance_e2e.py",
+    ):
         assert f"tests/system/{runner}" in runs
 
 

@@ -1358,6 +1358,9 @@ jobs:
       - name: "System test: health and metrics (NFR-071)"
         if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
         run: uv run tests/system/run_health_metrics.py --out "$RUNNER_TEMP/nfr095/system/nfr071"
+      - name: "System test: acceptance scenario A1-A7 (NFR-082)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_acceptance_e2e.py --evidence "$RUNNER_TEMP/nfr095/system/nfr082.json"
       - name: Preserve test reports and redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
