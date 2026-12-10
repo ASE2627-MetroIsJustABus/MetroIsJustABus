@@ -6,6 +6,7 @@ from common import health
 urlpatterns = [
     path("health/live", health.live),
     path("health/ready", health.ready),
+    path("health/version", health.version),
     path("api/occupancy/v1/", include("occupancy.api.urls")),
     path("api/occupancy/v1/schema", SpectacularAPIView.as_view(), name="schema"),
 ]

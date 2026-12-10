@@ -43,5 +43,11 @@ class Env(BaseSettings):
     projection_stale_after_minutes: int = 60
     occupancy_rule_version: str = "a03-v1"
 
+    # NFR-094 build identity, baked into the image by CI (Dockerfile ARG -> ENV); empty outside CI, reported "unknown".
+    git_sha: str = ""
+    build_run_id: str = ""
+    build_time: str = ""
+    image_ref: str = ""
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

@@ -35,6 +35,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 SERVICE_TOKEN = read_service_token(env.service_token_file)
 SIM_SLOW_SECONDS = env.sim_slow_seconds
+# NFR-094 build identity (config/build_info.py). Read at call time from django.conf.settings, not by importing
+# config.env, so contracts/generate_openapi.py can import config.urls without the simulator's required secret paths.
+BUILD_IDENTITY = {
+    "git_sha": env.git_sha,
+    "build_run_id": env.build_run_id,
+    "build_time": env.build_time,
+    "image_ref": env.image_ref,
+}
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["payments.api.auth.ServiceTokenAuthentication"],

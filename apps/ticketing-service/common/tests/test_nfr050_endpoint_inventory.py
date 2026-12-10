@@ -32,6 +32,10 @@ PROTECTING = {"DenyAll", "IsPassenger", "IsStaff", "IsValidatorDevice"}
 # (route, METHOD) -> reason. "*" marks plain Django views (no DRF permission classes).
 PUBLIC: dict[tuple[str, str], str] = {
     ("health/live", "*"): "liveness probe, no data (NFR-071)",
+    (
+        "health/version",
+        "*",
+    ): "build identity only: revision, CI run id, build time, image; format-checked values (NFR-094)",
     ("health/ready", "*"): "readiness probe, reports only which dependency is unavailable (NFR-071)",
     ("metrics", "*"): "Prometheus scrape, not proxied by nginx; restricting it on the dev VM is open (MET-126)",
     ("api/ticketing/v1/schema", "GET"): "OpenAPI schema (SERVE_PERMISSIONS)",
