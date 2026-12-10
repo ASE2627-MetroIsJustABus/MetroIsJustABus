@@ -61,7 +61,7 @@ function expectUsable(result: PageResult) {
 }
 
 async function register(page: Page, info: TestInfo, flow: string) {
-  await page.goto("/");
+  await page.goto("/#/account");
   await page.getByLabel("Full name").fill(`Responsive ${flow}`);
   await page.getByLabel("Email", { exact: true }).fill(`nfr060-${info.project.name}-${flow}-${Date.now()}@example.invalid`);
   await page.getByLabel("Password", { exact: true }).fill(`pw-${crypto.randomUUID()}`);
@@ -77,7 +77,7 @@ async function buy(page: Page) {
 }
 
 test("NFR-060 account: register and sign-in forms are usable", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/#/account");
   const registerForm = await checkPage(page, info, "account", [
     ["Full name", page.getByLabel("Full name")],
     ["Email", page.getByLabel("Email", { exact: true })],

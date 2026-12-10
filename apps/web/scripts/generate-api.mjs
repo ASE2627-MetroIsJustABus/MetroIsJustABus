@@ -10,7 +10,12 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(web, "../..");
 const scratch = mkdtempSync(join(tmpdir(), "met83-api-"));
 const slices = {
-  core: ["/api/core/v1/auth/register", "/api/core/v1/auth/login", "/api/core/v1/auth/logout"],
+  core: [
+    "/api/core/v1/auth/register", "/api/core/v1/auth/login", "/api/core/v1/auth/logout",
+    // FR-024: public consultation, no account (FR-001/002/003/005/007/010/011/012/013).
+    "/api/core/v1/lines", "/api/core/v1/lines/{line_id}/stops", "/api/core/v1/stops", "/api/core/v1/stops/{stop_id}/lines",
+    "/api/core/v1/stops/{stop_id}/departures", "/api/core/v1/disruptions",
+  ],
   ticketing: ["/api/ticketing/v1/ticket-types", "/api/ticketing/v1/purchases", "/api/ticketing/v1/tickets"],
   notification: ["/api/notifications/v1/inbox"],
 };
