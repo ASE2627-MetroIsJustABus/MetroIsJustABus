@@ -8,6 +8,7 @@ Dynamic settings require an explicit update to this tool, not a silent fallback.
 import argparse
 import ast
 import json
+import re
 import sys
 from io import StringIO
 from pathlib import Path
@@ -68,9 +69,14 @@ def render_schema(service_name: str = "ticketing", paths: list[str] | None = Non
     options: dict[str, Any] = {}  # Any: Django management-command options
     if paths:
         # A focused client contract retains the actual view and annotations,
-        # while avoiding unrelated endpoints. Only fixed passenger routes are selected.
+        # while avoiding unrelated endpoints. A templated path ({line_id}) is resolved with a placeholder UUID to
+        # find its view, and registered with the view's own route (<uuid:line_id>), so parameters keep their types.
+        def pattern(route: str) -> Any:  # Any: django.urls.URLPattern
+            match = resolve(re.sub(r"\{[^}/]+\}", "00000000-0000-4000-8000-000000000000", route))
+            return path(match.route, match.func)
+
         urlconf = ModuleType("passenger_schema_urls")
-        urlconf.urlpatterns = [path(route.lstrip("/"), resolve(route).func) for route in paths]
+        urlconf.urlpatterns = [pattern(route) for route in paths]
         sys.modules[urlconf.__name__] = urlconf
         options["urlconf"] = urlconf.__name__
 

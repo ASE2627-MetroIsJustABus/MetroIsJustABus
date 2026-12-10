@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import i18n from "i18next";
@@ -7,6 +7,8 @@ import { clients, errorKey, requestId, type Session } from "./api/client";
 import { messageKey } from "./api/errors";
 import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
+import { parseView, viewHash, type View } from "./consultation";
+import { DisruptionsView, LineView, LinesView, StopView, StopsView } from "./ConsultationViews";
 import "./style.css";
 
 void i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: { en: { translation: en } } });
@@ -112,15 +114,49 @@ function Passenger({ session, signOut }: { session: Session; signOut: () => Prom
   </>;
 }
 
+// FR-024: the current screen lives in the URL hash, so every consultation screen works without an account.
+function useView(): View {
+  const [view, setView] = useState<View>(() => parseView(window.location.hash));
+  useEffect(() => {
+    const onChange = () => { setView(parseView(window.location.hash)); window.scrollTo(0, 0); };
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return view;
+}
+
+const NAV: [string, View, View["name"][]][] = [
+  ["navNetwork", { name: "lines" }, ["lines", "line"]],
+  ["navDepartures", { name: "stops" }, ["stops", "stop"]],
+  ["navDisruptions", { name: "disruptions" }, ["disruptions"]],
+  ["navAccount", { name: "account" }, ["account"]],
+];
+
 function App() {
   const { t } = useTranslation();
+  const view = useView();
   const [session, setSession] = useState<Session | null>(null);
   async function signOut() {
     try { if (session) await clients(session.accessToken).core.POST("/api/core/v1/auth/logout"); }
-    finally { await queryClient.cancelQueries(); queryClient.clear(); setSession(null); }
+    finally {
+      // Only the private account data is dropped; public network data needs no session.
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: ({ queryKey }) => ["catalogue", "tickets", "inbox"].includes(String(queryKey[0])) });
+      setSession(null);
+    }
   }
-  return <main><header><p className="eyebrow">{t("brand")}</p><h1>{t("intro")}</h1></header>
-    {session ? <Passenger key={session.user.id} session={session} signOut={signOut} /> : <Auth signedIn={setSession} />}
+  return <main><header><p className="eyebrow">{t("brand")}</p><h1>{t("intro")}</h1>
+    <nav aria-label={t("navLabel")}><ul className="nav">{NAV.map(([key, target, names]) => <li key={key}>
+      <a href={viewHash(target)} aria-current={names.includes(view.name) ? "page" : undefined}>{t(key)}</a></li>)}</ul></nav>
+  </header>
+    {view.name === "lines" && <><p className="muted">{t("publicNote")}</p><LinesView /></>}
+    {view.name === "line" && <LineView key={view.id} id={view.id} />}
+    {view.name === "stops" && <StopsView />}
+    {view.name === "stop" && <StopView key={view.id} id={view.id} />}
+    {view.name === "disruptions" && <DisruptionsView />}
+    {view.name === "account" && (session
+      ? <Passenger key={session.user.id} session={session} signOut={signOut} />
+      : <><p className="muted">{t("signInForAccount")}</p><Auth signedIn={setSession} /></>)}
     <footer>{t("footer")}</footer></main>;
 }
 

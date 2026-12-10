@@ -12,7 +12,7 @@ export interface paths {
          * Create a passenger account (FR-020)
          * @description Public passenger registration endpoint (FR-020).
          */
-        post: operations["register_create"];
+        post: operations["auth_register_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -32,7 +32,7 @@ export interface paths {
          * Sign in and start a session (FR-021)
          * @description Public sign-in endpoint issuing a revocable RS256 access token (FR-021).
          */
-        post: operations["login_create"];
+        post: operations["auth_login_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -52,7 +52,117 @@ export interface paths {
          * End the current session (FR-021)
          * @description Revoke the caller's active authentication session (FR-021).
          */
-        post: operations["logout_create"];
+        post: operations["auth_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all active lines (FR-001, FR-010) */
+        get: operations["lines_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/lines/{line_id}/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show ordered stops and affecting disruptions of a line (FR-002, FR-010)
+         * @description Public ordered stop sequence per direction for an active line (FR-002, FR-010).
+         */
+        get: operations["lines_stops_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all active stops (FR-001, FR-010) */
+        get: operations["stops_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/stops/{stop_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show active lines and affecting disruptions for a stop (FR-003, FR-010)
+         * @description Return deduplicated active lines and disruptions affecting the selected stop.
+         */
+        get: operations["stops_lines_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/stops/{stop_id}/departures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show stop departure board filtered by optional time window and ordered by expected departure (FR-005, FR-007, FR-011..013, A-01)
+         * @description Validate serviceDate and time window and return chronological stop departures.
+         */
+        get: operations["stops_departures_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/disruptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["disruptions_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -63,6 +173,65 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DisruptionAffectedLine: {
+            code: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DisruptionAffectedStop: {
+            code: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DisruptionResponse: {
+            /** Format: uuid */
+            authorId: string;
+            readonly closedAt: string | null;
+            readonly createdAt: string;
+            delayMinutes: number | null;
+            description: string;
+            readonly effectiveFrom: string;
+            readonly effectiveTo: string | null;
+            /** Format: uuid */
+            id: string;
+            readonly scope: components["schemas"]["DisruptionScopeResponse"];
+            source: components["schemas"]["DisruptionSourceEnum"];
+            status: components["schemas"]["DisruptionStatusEnum"];
+            title: string;
+            type: components["schemas"]["DisruptionTypeEnum"];
+            readonly updatedAt: string;
+            version: number;
+        };
+        DisruptionScopeResponse: {
+            lineIds: string[];
+            lines: components["schemas"]["DisruptionAffectedLine"][];
+            stopIds: string[];
+            stops: components["schemas"]["DisruptionAffectedStop"][];
+            tripIds: string[];
+        };
+        /**
+         * @description * `STAFF` - Staff
+         *     * `SIMULATOR` - Simulator
+         * @enum {string}
+         */
+        DisruptionSourceEnum: "STAFF" | "SIMULATOR";
+        /**
+         * @description * `PLANNED` - Planned
+         *     * `ACTIVE` - Active
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        DisruptionStatusEnum: "PLANNED" | "ACTIVE" | "CLOSED";
+        /**
+         * @description * `DELAY` - Delay
+         *     * `CANCELLATION` - Cancellation
+         *     * `DIVERSION` - Diversion
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        DisruptionTypeEnum: "DELAY" | "CANCELLATION" | "DIVERSION" | "OTHER";
         ErrorDetail: {
             code: string;
             correlationId: string;
@@ -70,6 +239,21 @@ export interface components {
         };
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        LineOrderedStopsResponse: {
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            lineCode: string;
+            /** Format: uuid */
+            lineId: string;
+            lineName: string;
+            patterns: components["schemas"]["RoutePatternResponse"][];
+        };
+        LineResponse: {
+            code: string;
+            readonly disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         LoginRequest: {
             /** Format: email */
@@ -87,6 +271,64 @@ export interface components {
             sessionId: string;
             tokenType: components["schemas"]["TokenTypeEnum"];
             user: components["schemas"]["PassengerAccountResponse"];
+        };
+        NetworkDisruptionSummary: {
+            delayMinutes: number | null;
+            description: string;
+            effectiveFrom: string;
+            effectiveTo: string | null;
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["DisruptionStatusEnum"];
+            title: string;
+            type: components["schemas"]["DisruptionTypeEnum"];
+        };
+        OrderedStopResponse: {
+            code: string;
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            name: string;
+            position: number;
+            /** Format: uuid */
+            stopId: string;
+        };
+        PaginatedDisruptionResponseList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["DisruptionResponse"][];
+        };
+        PaginatedLineResponseList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["LineResponse"][];
+        };
+        PaginatedStopResponseList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["StopResponse"][];
         };
         PassengerAccountResponse: {
             /** Format: email */
@@ -116,11 +358,99 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "passenger" | "staff";
+        RoutePatternResponse: {
+            directionLabel: string;
+            /** Format: uuid */
+            id: string;
+            revision: number;
+            stops: components["schemas"]["OrderedStopResponse"][];
+        };
+        StopDepartureItemResponse: {
+            arrivalDayOffset: number;
+            arrivalTime: string;
+            delayMinutes: number | null;
+            departureDayOffset: number;
+            departureTime: string;
+            directionLabel: string;
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: date-time */
+            expectedArrivalAt: string | null;
+            expectedArrivalDayOffset: number | null;
+            expectedArrivalTime: string | null;
+            /** Format: date-time */
+            expectedDepartureAt: string | null;
+            expectedDepartureDayOffset: number | null;
+            expectedDepartureTime: string | null;
+            lineCode: string;
+            /** Format: uuid */
+            lineId: string;
+            lineName: string;
+            operationalStatus: components["schemas"]["TripOperationalStatusEnum"];
+            /** Format: uuid */
+            patternId: string;
+            /** Format: uuid */
+            patternStopId: string;
+            publicIdentifier: string;
+            /** Format: uuid */
+            scheduleId: string;
+            scheduleRevision: number;
+            /** Format: date-time */
+            scheduledArrivalAt: string;
+            /** Format: date-time */
+            scheduledDepartureAt: string;
+            stopPosition: number;
+            /** Format: uuid */
+            tripId: string;
+            variantCode: string;
+            /** Format: uuid */
+            variantId: string;
+        };
+        StopDeparturesResponse: {
+            departures: components["schemas"]["StopDepartureItemResponse"][];
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: date */
+            serviceDate: string;
+            stopCode: string;
+            /** Format: uuid */
+            stopId: string;
+            stopName: string;
+        };
+        StopLinesResponse: {
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            lines: components["schemas"]["StopServingLineResponse"][];
+            stopCode: string;
+            /** Format: uuid */
+            stopId: string;
+            stopName: string;
+        };
+        StopResponse: {
+            code: string;
+            readonly disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        StopServingLineResponse: {
+            code: string;
+            directions: string[];
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /**
          * @description * `Bearer` - Bearer
          * @enum {string}
          */
         TokenTypeEnum: "Bearer";
+        /**
+         * @description * `ON_TIME` - On Time
+         *     * `DELAYED` - Delayed
+         *     * `CANCELLED` - Cancelled
+         *     * `DIVERTED` - Diverted
+         * @enum {string}
+         */
+        TripOperationalStatusEnum: "ON_TIME" | "DELAYED" | "CANCELLED" | "DIVERTED";
         /**
          * @description * `ACTIVE` - Active
          *     * `DISABLED` - Disabled
@@ -136,7 +466,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    register_create: {
+    auth_register_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -175,7 +505,7 @@ export interface operations {
             };
         };
     };
-    login_create: {
+    auth_login_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -214,7 +544,7 @@ export interface operations {
             };
         };
     };
-    logout_create: {
+    auth_logout_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -231,6 +561,258 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_list: {
+        parameters: {
+            query?: {
+                at?: string;
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+                periodFrom?: string;
+                periodTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLineResponseList"];
+                };
+            };
+        };
+    };
+    lines_stops_retrieve: {
+        parameters: {
+            query?: {
+                at?: string;
+                periodFrom?: string;
+                periodTo?: string;
+            };
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineOrderedStopsResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stops_list: {
+        parameters: {
+            query?: {
+                at?: string;
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+                periodFrom?: string;
+                periodTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStopResponseList"];
+                };
+            };
+        };
+    };
+    stops_lines_retrieve: {
+        parameters: {
+            query?: {
+                at?: string;
+                periodFrom?: string;
+                periodTo?: string;
+            };
+            header?: never;
+            path: {
+                stop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopLinesResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stops_departures_retrieve: {
+        parameters: {
+            query?: {
+                fromTime?: string;
+                serviceDate?: string;
+                toTime?: string;
+            };
+            header?: never;
+            path: {
+                stop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopDeparturesResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disruptions_list: {
+        parameters: {
+            query?: {
+                at?: string;
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+                lineId?: string;
+                periodFrom?: string;
+                periodTo?: string;
+                /**
+                 * @description * `PLANNED` - Planned
+                 *     * `ACTIVE` - Active
+                 *     * `CLOSED` - Closed
+                 */
+                status?: "PLANNED" | "ACTIVE" | "CLOSED";
+                stopId?: string;
+                tripId?: string;
+                /**
+                 * @description * `DELAY` - Delay
+                 *     * `CANCELLATION` - Cancellation
+                 *     * `DIVERSION` - Diversion
+                 *     * `OTHER` - Other
+                 */
+                type?: "DELAY" | "CANCELLATION" | "DIVERSION" | "OTHER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDisruptionResponseList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
