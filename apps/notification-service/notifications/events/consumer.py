@@ -1,10 +1,14 @@
+import json
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from typing import Any
 
 import pika
 import structlog
 from django.conf import settings
+from django.utils import timezone
 from metro_common.broker_auth import require_broker_credentials
+from metro_common.dead_letter import confirmed_publish, copy_properties, failure_headers, original_routing_key
 from metro_common.events import TicketPurchasedV1
 
 from notifications.events.handler import handle_event_message
@@ -61,6 +65,7 @@ class NotificationEventConsumer:
         dispatchers: dict[str, Callable[[RelevantChangeEvent, Any], None]] | None = None,
         topology_resolver: Callable[[str, str], Sequence[tuple[str, str]]] | None = None,
         raise_on_error: bool = False,
+        clock: Callable[[], datetime] = timezone.now,
     ) -> None:
         self.host = host or getattr(settings, "RABBITMQ_HOST", "localhost")
         self.port = port or getattr(settings, "RABBITMQ_PORT", 5672)
@@ -78,7 +83,9 @@ class NotificationEventConsumer:
         self.dispatchers = dispatchers
         self.topology_resolver = topology_resolver
         self.raise_on_error = raise_on_error
+        self.clock = clock
         self._is_consuming = False
+        self._confirms_enabled = False
 
     def connect(self) -> None:
         """Establish connection and channel if not already supplied."""
@@ -146,6 +153,12 @@ class NotificationEventConsumer:
                 routing_key=key,
             )
 
+        # 5. Publisher confirms, so a failed event's dead-letter copy is acked only once the broker holds it (NFR-016)
+        confirm_delivery = getattr(self.channel, "confirm_delivery", None)
+        if callable(confirm_delivery) and not self._confirms_enabled:
+            confirm_delivery()
+            self._confirms_enabled = True
+
         logger.info(
             "notification_amqp_topology_declared",
             exchange=self.exchange,
@@ -165,7 +178,7 @@ class NotificationEventConsumer:
         """Process incoming event message.
 
         On success: acks message.
-        On poison / invalid message: nacks without requeue (routing message to DLQ).
+        On failure: retains it in the DLQ with its error context (see ``_dead_letter``).
         """
         delivery_tag = getattr(method, "delivery_tag", None)
         try:
@@ -174,7 +187,8 @@ class NotificationEventConsumer:
                 dispatchers=self.dispatchers,
                 raise_on_failure=True,  # Failure must roll back inbox state even when the worker keeps running.
                 topology_resolver=self.topology_resolver,
-                routing_key=getattr(method, "routing_key", None),
+                # A replayed event arrives via the default exchange; classify it by the producer's routing key.
+                routing_key=original_routing_key(properties, getattr(method, "routing_key", None)),
             )
             if channel and delivery_tag is not None:
                 channel.basic_ack(delivery_tag=delivery_tag)
@@ -186,10 +200,43 @@ class NotificationEventConsumer:
                 error=str(exc),
             )
             if channel and delivery_tag is not None:
-                channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
+                self._dead_letter(channel, method, properties, body, exc)
             if self.raise_on_error:
                 raise
             return False, f"failed: {exc}", []
+
+    def _dead_letter(self, channel: Any, method: Any, properties: Any, body: bytes | str, exc: Exception) -> None:
+        """Retain a failed delivery in the DLQ with its error context, never losing it (NFR-016).
+
+        On a confirm-mode channel a copy carrying the original headers plus error type, bounded message, failure
+        time, queue and original route is published to the DLX, and the delivery is acknowledged only after the
+        broker confirms it. Without confirms, or if that publish fails, the delivery is rejected without requeue so
+        the queue's dead-letter arguments still retain the unchanged message. This consumer has no retry queues,
+        so ``x-failure-retries`` is 0.
+        """
+        delivery_tag = getattr(method, "delivery_tag", None)
+        if self._confirms_enabled:
+            headers = failure_headers(
+                properties,
+                exc=exc,
+                queue=self.queue,
+                exchange=getattr(method, "exchange", None),
+                routing_key=getattr(method, "routing_key", None),
+                retries=0,
+                failed_at=self.clock(),
+            )
+            raw = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+            if confirmed_publish(
+                channel,
+                exchange=self.dlx,
+                routing_key=self.dlq,
+                body=raw,
+                properties=copy_properties(properties, headers, pika.BasicProperties),
+            ):
+                channel.basic_ack(delivery_tag=delivery_tag)
+                return
+            logger.error("notification_dead_letter_publish_unconfirmed_rejecting", dlq=self.dlq)
+        channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
 
     def consume_batch(self, max_messages: int = 100) -> int:
         """Consume up to max_messages synchronously using basic_get.

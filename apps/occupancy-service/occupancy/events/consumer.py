@@ -7,8 +7,10 @@ import pika
 import structlog
 from django.conf import settings
 from django.db import close_old_connections
+from metro_common.dead_letter import confirmed_publish, copy_properties, failure_headers, with_original_route
 from metro_common.events import TicketValidatedV1
 
+from common.clock import Clock, default_clock
 from occupancy.events.handler import PoisonEventError, handle_event_message
 
 logger = structlog.get_logger(__name__)
@@ -45,6 +47,7 @@ class OccupancyEventConsumer:
         connection: Any | None = None,
         channel: Any | None = None,
         message_handler: Callable[[bytes | str], dict[str, Any]] = handle_event_message,
+        clock: Clock = default_clock,
     ) -> None:
         self.host = host or str(getattr(settings, "RABBITMQ_HOST", "localhost"))
         self.port = port or int(getattr(settings, "RABBITMQ_PORT", 5672))
@@ -60,8 +63,10 @@ class OccupancyEventConsumer:
         self.connection = connection
         self.channel = channel
         self.message_handler = message_handler
+        self.clock = clock
         self._is_consuming = False
         self._returned = False
+        self._confirms_enabled = False
 
     def connect(self) -> None:
         if self.connection is None or _is_closed(self.connection):
@@ -120,8 +125,9 @@ class OccupancyEventConsumer:
             self.channel.queue_bind(queue=retry_queue, exchange=self.retry_exchange, routing_key=retry_queue)
 
         confirm_delivery = getattr(self.channel, "confirm_delivery", None)
-        if callable(confirm_delivery):
+        if callable(confirm_delivery) and not self._confirms_enabled:
             confirm_delivery()
+            self._confirms_enabled = True
         add_return_cb = getattr(self.channel, "add_on_return_callback", None)
         if callable(add_return_cb):
             add_return_cb(self._on_return)
@@ -136,7 +142,9 @@ class OccupancyEventConsumer:
                 return 0
         return 0
 
-    def _publish_to_retry_queue(self, retry_step: int, properties: Any, body: bytes | str) -> bool:
+    def _publish_to_retry_queue(
+        self, retry_step: int, properties: Any, body: bytes | str, method_frame: Any = None
+    ) -> bool:
         assert self.channel is not None
         basic_publish = getattr(self.channel, "basic_publish", None)
         if not callable(basic_publish):
@@ -145,6 +153,12 @@ class OccupancyEventConsumer:
         existing_headers = getattr(properties, "headers", None)
         headers: dict[str, Any] = dict(existing_headers) if isinstance(existing_headers, dict) else {}
         headers["x-retry-count"] = retry_step
+        # Keep the producer's route for dead-letter inspection; the retry hop replaces the delivered routing key.
+        with_original_route(
+            headers,
+            exchange=getattr(method_frame, "exchange", None),
+            routing_key=getattr(method_frame, "routing_key", None),
+        )
         retry_props = pika.BasicProperties(
             delivery_mode=2,
             content_type=getattr(properties, "content_type", None) or "application/json",
@@ -169,6 +183,41 @@ class OccupancyEventConsumer:
             return False
         return confirmed is not False and not self._returned
 
+    def _dead_letter(
+        self, channel: Any, method_frame: Any, properties: Any, body: bytes | str, exc: BaseException, retries: int
+    ) -> None:
+        """Retain a failed delivery in the DLQ with its error context, never losing it (NFR-016).
+
+        On a confirm-mode channel the copy is published to the DLX with diagnostic headers and the original is
+        acknowledged only after the broker confirms it. Without confirms, or if that publish fails, the delivery is
+        rejected without requeue so the queue's own dead-letter arguments still retain the unchanged message.
+        """
+        delivery_tag = method_frame.delivery_tag
+        if self._confirms_enabled and callable(getattr(channel, "basic_publish", None)):
+            headers = failure_headers(
+                properties,
+                exc=exc,
+                queue=self.queue,
+                exchange=getattr(method_frame, "exchange", None),
+                routing_key=getattr(method_frame, "routing_key", None),
+                retries=retries,
+                failed_at=self.clock.now(),
+            )
+            raw = body.encode("utf-8") if isinstance(body, str) else body
+            self._returned = False
+            published = confirmed_publish(
+                channel,
+                exchange=self.dlx,
+                routing_key=self.dlq,
+                body=raw,
+                properties=copy_properties(properties, headers, pika.BasicProperties),
+            )
+            if published and not self._returned:
+                channel.basic_ack(delivery_tag=delivery_tag)
+                return
+            logger.error("occupancy_dead_letter_publish_unconfirmed_rejecting", dlq=self.dlq)
+        channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
+
     def _process_delivery(self, channel: Any, method_frame: Any, properties: Any, body: bytes | str) -> bool:
         """Handle one AMQP delivery with post-commit ack, bounded TTL retry, and DLQ routing."""
         delivery_tag = method_frame.delivery_tag
@@ -177,23 +226,32 @@ class OccupancyEventConsumer:
             self.message_handler(body)
             channel.basic_ack(delivery_tag=delivery_tag)
             return True
-        except PoisonEventError:
-            logger.warning("occupancy_poison_message_dead_lettered")
-            channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
+        except PoisonEventError as exc:
+            logger.warning(
+                "occupancy_poison_message_dead_lettered",
+                message_id=getattr(properties, "message_id", None),
+                error_type=type(exc).__name__,
+            )
+            self._dead_letter(channel, method_frame, properties, body, exc, self._current_retry_count(properties))
             return False
-        except Exception:
+        except Exception as exc:
             retry_count = self._current_retry_count(properties)
             if retry_count < len(self.retry_delays_ms):
                 next_step = retry_count + 1
-                if self._publish_to_retry_queue(next_step, properties, body):
+                if self._publish_to_retry_queue(next_step, properties, body, method_frame):
                     logger.warning("occupancy_transient_error_scheduled_for_retry", retry_step=next_step)
                     channel.basic_ack(delivery_tag=delivery_tag)
                 else:
                     logger.exception("occupancy_retry_transfer_unconfirmed_requeued")
                     channel.basic_nack(delivery_tag=delivery_tag, requeue=True)
             else:
-                logger.exception("occupancy_retries_exhausted_dead_lettered", retries=retry_count)
-                channel.basic_nack(delivery_tag=delivery_tag, requeue=False)
+                logger.exception(
+                    "occupancy_retries_exhausted_dead_lettered",
+                    retries=retry_count,
+                    message_id=getattr(properties, "message_id", None),
+                    error_type=type(exc).__name__,
+                )
+                self._dead_letter(channel, method_frame, properties, body, exc, retry_count)
             return False
         finally:
             close_old_connections()

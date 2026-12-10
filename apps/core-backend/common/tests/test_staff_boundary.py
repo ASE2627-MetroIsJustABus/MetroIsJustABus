@@ -211,6 +211,9 @@ def _staff_endpoint_cases(fixtures: StaffFixtures) -> dict[str, list[tuple[str, 
         "api/core/v1/staff/disruptions/<uuid:disruption_id>/history": [
             ("get", f"/api/core/v1/staff/disruptions/{d_id}/history"),
         ],
+        "api/core/v1/staff/audit": [
+            ("get", "/api/core/v1/staff/audit"),
+        ],
     }
 
 

@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "AuditRecord": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "changes": {},
+          "correlationId": {
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "actorRole",
+          "changes",
+          "correlationId",
+          "entityId",
+          "entityType",
+          "id",
+          "occurredAt"
+        ],
+        "type": "object"
+      },
       "BasisEnum": {
         "description": "* `ALL_TIME` - ALL_TIME\n* `PERIOD` - PERIOD",
         "enum": [
@@ -60,6 +105,32 @@
         ],
         "type": "object"
       },
+      "PaginatedAuditRecordList": {
+        "properties": {
+          "next": {
+            "example": "http://api.example.org/accounts/?cursor=cD00ODY%3D\"",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?cursor=cj0xJnA9NDg3",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRecord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
       "PaginatedStaffTicketTypeResponseList": {
         "properties": {
           "next": {
@@ -77,6 +148,32 @@
           "results": {
             "items": {
               "$ref": "#/components/schemas/StaffTicketTypeResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "PaginatedStaffValidationAttemptList": {
+        "properties": {
+          "next": {
+            "example": "http://api.example.org/accounts/?cursor=cD00ODY%3D\"",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?cursor=cj0xJnA9NDg3",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StaffValidationAttempt"
             },
             "type": "array"
           }
@@ -285,6 +382,30 @@
         ],
         "type": "object"
       },
+      "StaffJourneys": {
+        "properties": {
+          "permitted": {
+            "description": "terms.journeys; null means unlimited",
+            "nullable": true,
+            "type": "integer"
+          },
+          "remaining": {
+            "description": "As the validation evaluator computes it",
+            "nullable": true,
+            "type": "integer"
+          },
+          "used": {
+            "description": "Accepted validations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "permitted",
+          "remaining",
+          "used"
+        ],
+        "type": "object"
+      },
       "StaffSalesUsageResponse": {
         "properties": {
           "grouping": {
@@ -311,6 +432,92 @@
           "items",
           "period",
           "totals"
+        ],
+        "type": "object"
+      },
+      "StaffStateChange": {
+        "properties": {
+          "fromStatus": {
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "toStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromStatus",
+          "occurredAt",
+          "reason",
+          "toStatus"
+        ],
+        "type": "object"
+      },
+      "StaffTicketLookup": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "journeys": {
+            "$ref": "#/components/schemas/StaffJourneys"
+          },
+          "passengerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stateChanges": {
+            "items": {
+              "$ref": "#/components/schemas/StaffStateChange"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TicketResponseStatusEnum"
+          },
+          "terms": {},
+          "ticketType": {
+            "$ref": "#/components/schemas/StaffTicketTypeRef"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validations": {
+            "$ref": "#/components/schemas/StaffValidationCounts"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/StaffValidityWindow"
+          }
+        },
+        "required": [
+          "id",
+          "issuedAt",
+          "journeys",
+          "passengerId",
+          "purchaseId",
+          "stateChanges",
+          "status",
+          "terms",
+          "ticketType",
+          "updatedAt",
+          "validations",
+          "validity"
         ],
         "type": "object"
       },
@@ -342,6 +549,26 @@
           "description",
           "name",
           "priceCents"
+        ],
+        "type": "object"
+      },
+      "StaffTicketTypeRef": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -400,6 +627,101 @@
           "RETIRED"
         ],
         "type": "string"
+      },
+      "StaffValidationAttempt": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceTime": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResultEnum"
+          },
+          "stopId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "validatorId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId",
+          "decidedAt",
+          "deviceTime",
+          "reason",
+          "result",
+          "stopId",
+          "validatorId"
+        ],
+        "type": "object"
+      },
+      "StaffValidationCounts": {
+        "properties": {
+          "accepted": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected",
+          "total"
+        ],
+        "type": "object"
+      },
+      "StaffValidityWindow": {
+        "properties": {
+          "absoluteExpiry": {
+            "description": "terms.expires_at",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "expiredNow": {
+            "description": "Whether a validation now would be rejected as EXPIRED",
+            "type": "boolean"
+          },
+          "firstUseAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "periodEndsAt": {
+            "description": "Earliest end of the validity period",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "absoluteExpiry",
+          "expiredNow",
+          "firstUseAt",
+          "periodEndsAt"
+        ],
+        "type": "object"
       },
       "TicketResponse": {
         "properties": {
@@ -978,6 +1300,125 @@
         ]
       }
     },
+    "/api/ticketing/v1/staff/audit": {
+      "get": {
+        "operationId": "staff_audit_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "actorId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The pagination cursor value.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entityId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entityType",
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive lower bound of occurredAt",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to return per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive upper bound of occurredAt",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedAuditRecordList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Staff audit trail of ticketing changes, newest first (NFR-057)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/api/ticketing/v1/staff/ticket-types": {
       "get": {
         "description": "Staff ticket-type listing (active + retired) and creation (FR-080, FR-101).",
@@ -1377,6 +1818,159 @@
           }
         ],
         "summary": "Retire a ticket type (FR-080)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/ticketing/v1/staff/tickets/{ticket_id}": {
+      "get": {
+        "description": "Staff support lookup of any ticket: state, journeys, validity window, state changes (FR-084, FR-101).",
+        "operationId": "staff_tickets_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTicketLookup"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Look up a ticket for support (FR-084)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/ticketing/v1/staff/tickets/{ticket_id}/validations": {
+      "get": {
+        "operationId": "staff_tickets_validations_list",
+        "parameters": [
+          {
+            "description": "The pagination cursor value.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to return per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedStaffValidationAttemptList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List a ticket's validation attempts newest first for support (FR-084)",
         "tags": [
           "staff"
         ]
