@@ -820,6 +820,7 @@ jobs:
       - test-core
       - test-notification
       - test-occupancy
+      - verification-policy
       - test-release
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -959,6 +960,7 @@ jobs:
       - test-core
       - test-notification
       - test-occupancy
+      - verification-policy
       - test-release
       - build-images
       - artefact-manifest

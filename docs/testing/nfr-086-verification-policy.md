@@ -31,5 +31,22 @@
 
 ## 3. Observed Results & Unresolved Limitations
 
-- **Local policy verification:** `python -m scripts.testing.check_verification_policy --check` verifies policy honesty (`course_brief_imposed: false`), CI `--cov-fail-under=80` presence, and existence of all mapped entrypoints.
-- **Pending CI run:** Because `uv`, `pytest`, `pytest-cov`, and PostgreSQL/RabbitMQ are absent on the local Windows authoring host, actual per-component line-coverage percentages from CI must be observed on the PR CI run before moving `MET-135` to `Done`.
+- **Policy checker & unit tests:** `uv run --no-project --python 3.13 python -m scripts.testing.check_verification_policy --check` (`"passed": true`) and `tests/testing/test_verification_policy.py` (`7 passed`).
+- **Observed Python component line coverage (`--cov=. --cov-config=../../.coveragerc --cov-fail-under=80`):**
+
+| Component | CI Job | Test Outcome | Statements | Missed | Line Coverage |
+|---|---|---|---:|---:|---:|
+| `packages/metro_common` | `test-metro-common` | `15 passed` | 242 | 0 | **100.00%** |
+| `simulators/disruption-sim` | `test-disruption-sim` | `3 passed` | 285 | 40 | **86%** |
+| `simulators/validator-sim` | `test-validator-sim` | `8 passed` | 300 | 41 | **86%** |
+| `simulators/payment-sim` | `test-payment-sim` | `43 passed` | 226 | 9 | **96%** |
+| `apps/ticketing-service` | `test-ticketing` (`postgres:17`) | `315 passed, 2 skipped` | 2385 | 176 | **92.62%** |
+| `apps/core-backend` | `test-core` | `260 passed` | 3977 | 250 | **94%** |
+| `apps/notification-service` | `test-notification` | `183 passed, 4 deselected` | 1321 | 90 | **93%** |
+| `apps/occupancy-service` | `test-occupancy` (`postgres:17` + `rabbitmq:4`) | `55 passed` | 1828 | 169 | **90.75%** |
+
+- **Unresolved Limitations:**
+  - `apps/web` uses TypeScript (`npm run test:unit`) and is not covered by `.coveragerc` / `pytest-cov`; JavaScript/TypeScript coverage enforcement is not configured under this policy.
+  - Line coverage is a provisional floor (`course_brief_imposed: false`) and does not replace assertion-quality, contract, security, or system checks; `metro_common.testdata` unit tests stub `django.*` modules locally because `metro_common` has no Django dependency, while real Django fixture execution is exercised in service commands and `DATA-01` system runs.
+  - `ticketing-service` skipped 2 external-integration tests and `notification-service` deselected 4 integration/system tests under `-m "not integration and not system"` (the `test-notification` CI job runs the integration ordering tests separately).
+  - Full GitHub Actions CI execution on the updated PR head remains to run after push.
