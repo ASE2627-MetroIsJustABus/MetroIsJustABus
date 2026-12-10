@@ -208,6 +208,68 @@ def test_staff_ticket_type_endpoints_deny_visitors_and_passengers(
         assert passenger_resp.json()["error"]["code"] == "PERMISSION_DENIED"
 
 
+@pytest.mark.unit
+@pytest.mark.req("FR-048")
+@pytest.mark.req("FR-080")
+@pytest.mark.parametrize(
+    "bad_terms",
+    [
+        {"journey": 3, "max_rides_per_day": 2},
+        {"journeys": 3, "journey": 3},
+        {"period_minutes": 60, "unlimited": True},
+        {"": 1},
+    ],
+)
+def test_validate_ticket_type_terms_rejects_unknown_keys(bad_terms: dict[str, object]) -> None:
+    """Verify terms keys the validity evaluator does not know are rejected instead of silently ignored."""
+    with pytest.raises(InvalidTicketTypeData, match="unsupported keys"):
+        services.validate_ticket_type_terms(bad_terms)
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+@pytest.mark.req("FR-048")
+@pytest.mark.req("FR-080")
+def test_staff_api_rejects_unknown_terms_keys_on_create_and_update(staff_client: APIClient) -> None:
+    """Verify a typo in terms answers 422 on create and edit and stores nothing (MET-196)."""
+    typo_terms = {"journey": 3, "max_rides_per_day": 2}
+
+    create_resp = staff_client.post(
+        STAFF_TICKET_TYPES_URL,
+        {
+            "code": "TYPO_3",
+            "name": "3-Journey Pass",
+            "description": "Intended for 3 journeys.",
+            "priceCents": 450,
+            "currency": "EUR",
+            "terms": typo_terms,
+        },
+        format="json",
+    )
+    assert create_resp.status_code == 422
+    assert create_resp.json()["error"]["code"] == "INVALID_TICKET_TYPE_DATA"
+    assert not TicketType.objects.filter(code="TYPO_3").exists()
+
+    existing = TicketType.objects.create(
+        code="GOOD_3",
+        name="3-Journey Pass",
+        description="Valid for 3 journeys.",
+        price_cents=450,
+        currency="EUR",
+        terms={"journeys": 3},
+    )
+    update_resp = staff_client.patch(
+        f"{STAFF_TICKET_TYPES_URL}/{existing.id}",
+        {"priceCents": 500, "terms": typo_terms},
+        format="json",
+    )
+    assert update_resp.status_code == 422
+    assert update_resp.json()["error"]["code"] == "INVALID_TICKET_TYPE_DATA"
+    existing.refresh_from_db()
+    assert existing.terms == {"journeys": 3}
+    assert existing.price_cents == 450
+
+
 @pytest.mark.integration
 @pytest.mark.django_db
 @pytest.mark.req("FR-080")
