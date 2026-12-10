@@ -146,6 +146,11 @@ if changed "^scripts/release/|^tests/release/|$SHARED"; then
     python -m pytest tests/release -o pythonpath=. -q
 fi
 
+if changed "^scripts/report/|^tests/report/|$SHARED"; then
+  gate "tests: report (DEL-03)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/report -o pythonpath=. -q
+fi
+
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
   trailer_of() { git log -1 --format="%(trailers:key=$1,valueonly=true,unfold=true)" "$2" | sed '/^[[:space:]]*$/d'; }

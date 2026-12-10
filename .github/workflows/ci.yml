@@ -792,6 +792,20 @@ jobs:
       - name: Run release packager and reviewer tests
         run: uv run --no-project --python 3.13 --with pytest python -m pytest tests/release -o pythonpath=. -q
 
+  test-report:
+    name: Tests (report)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run final report builder tests
+        run: uv run --no-project --python 3.13 --with pytest python -m pytest tests/report -o pythonpath=. -q
+
   # NFR-091: no deployable artefact is created before every quality gate passed. `needs` lists every gate job
   # except commit-trailers, which runs on pull requests only (a skipped need would skip the build on push);
   # it still blocks the PR. tests/pipeline fails when a new gate job is not listed here.
@@ -822,6 +836,7 @@ jobs:
       - test-occupancy
       - verification-policy
       - test-release
+      - test-report
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -962,6 +977,7 @@ jobs:
       - test-occupancy
       - verification-policy
       - test-release
+      - test-report
       - build-images
       - artefact-manifest
     runs-on: ubuntu-latest

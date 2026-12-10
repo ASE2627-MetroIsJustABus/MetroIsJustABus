@@ -34,6 +34,7 @@ required_jobs:
   - test-notification
   - test-occupancy
   - test-release
+  - test-report
   # Versioned images, combined artefact manifest, and full-system pipeline gate (NFR-090, NFR-091)
   - build-images
   - artefact-manifest
