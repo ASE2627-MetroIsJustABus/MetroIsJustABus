@@ -11,6 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.services import audited, model_snapshot
 from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
@@ -31,7 +32,20 @@ from network.api.serializers import (
     StopLinesResponseSerializer,
     StopResponseSerializer,
 )
-from network.models import Line, Stop
+from network.models import Line, PatternStop, Stop
+
+
+def line_patterns_snapshot(line_id: uuid.UUID) -> dict[str, Any]:
+    """Audit snapshot of a line's patterns: ordered stop ids per direction label (NFR-057)."""
+    snapshot: dict[str, list[str]] = {}
+    rows = (
+        PatternStop.objects.filter(pattern__line_id=line_id)
+        .order_by("pattern__direction_label", "position")
+        .values_list("pattern__direction_label", "stop_id")
+    )
+    for direction, stop_id in rows:
+        snapshot.setdefault(direction, []).append(str(stop_id))
+    return snapshot
 
 
 def _parse_period_query(request: Request) -> tuple[datetime | None, datetime | None, datetime | None]:
@@ -198,7 +212,9 @@ class StaffStopListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF vie
         serializer = StaffStopCreateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        stop = services.create_stop(code=data["code"], name=data["name"])
+        with audited(request, action="stop.created", entity_type="stop", snapshot=model_snapshot(Stop)) as audit:
+            stop = services.create_stop(code=data["code"], name=data["name"])
+            audit.entity_id = stop.id
         return Response(StaffStopResponseSerializer(stop).data, status=201)
 
 
@@ -241,7 +257,10 @@ class StaffStopDetailView(APIView):
         serializer = StaffStopUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        updated = services.update_stop(stop, code=data.get("code"), name=data.get("name"))
+        with audited(
+            request, action="stop.updated", entity_type="stop", snapshot=model_snapshot(Stop), entity_id=stop.id
+        ):
+            updated = services.update_stop(stop, code=data.get("code"), name=data.get("name"))
         return Response(StaffStopResponseSerializer(updated).data)
 
 
@@ -264,7 +283,10 @@ class StaffStopDeactivateView(APIView):
         stop = selectors.find_stop(stop_id)
         if stop is None:
             raise NotFound("Stop not found.")
-        deactivated = services.deactivate_stop(stop)
+        with audited(
+            request, action="stop.deactivated", entity_type="stop", snapshot=model_snapshot(Stop), entity_id=stop.id
+        ):
+            deactivated = services.deactivate_stop(stop)
         return Response(StaffStopResponseSerializer(deactivated).data)
 
 
@@ -297,7 +319,9 @@ class StaffLineListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF vie
         serializer = StaffLineCreateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        line = services.create_line(code=data["code"], name=data["name"])
+        with audited(request, action="line.created", entity_type="line", snapshot=model_snapshot(Line)) as audit:
+            line = services.create_line(code=data["code"], name=data["name"])
+            audit.entity_id = line.id
         return Response(StaffLineResponseSerializer(line).data, status=201)
 
 
@@ -340,7 +364,10 @@ class StaffLineDetailView(APIView):
         serializer = StaffLineUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        updated = services.update_line(line, code=data.get("code"), name=data.get("name"))
+        with audited(
+            request, action="line.updated", entity_type="line", snapshot=model_snapshot(Line), entity_id=line.id
+        ):
+            updated = services.update_line(line, code=data.get("code"), name=data.get("name"))
         return Response(StaffLineResponseSerializer(updated).data)
 
 
@@ -363,7 +390,10 @@ class StaffLineDeactivateView(APIView):
         line = selectors.find_line(line_id)
         if line is None:
             raise NotFound("Line not found.")
-        deactivated = services.deactivate_line(line)
+        with audited(
+            request, action="line.deactivated", entity_type="line", snapshot=model_snapshot(Line), entity_id=line.id
+        ):
+            deactivated = services.deactivate_line(line)
         return Response(StaffLineResponseSerializer(deactivated).data)
 
 
@@ -405,9 +435,12 @@ class StaffLinePatternsView(APIView):
         serializer = StaffLinePatternUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        services.set_line_pattern_stops(
-            line,
-            direction_label=data["directionLabel"],
-            stop_ids=data["stopIds"],
-        )
+        with audited(
+            request, action="line.pattern_set", entity_type="line", snapshot=line_patterns_snapshot, entity_id=line.id
+        ):
+            services.set_line_pattern_stops(
+                line,
+                direction_label=data["directionLabel"],
+                stop_ids=data["stopIds"],
+            )
         return Response(selectors.line_ordered_stops_body(line))

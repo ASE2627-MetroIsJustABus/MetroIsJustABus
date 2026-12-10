@@ -1,0 +1,62 @@
+{
+  "description": "FR-105: lifecycle class of every entity in docs/architecture/entity-ownership.json. 'stable' = reference/network definitions changed rarely by staff, deactivated or revised, never deleted. 'operational' = fast-changing state and its history. Checked by tests/architecture/test_fr105_data_lifecycles.py.",
+  "source": ".ai/sdd/specs/domain-data-ownership/design.md section 6; .ai/sdd/specs/data-lifecycles/design.md",
+  "lifecycles": {
+    "stable": [
+      "User",
+      "AccountProfile",
+      "RoleAssignment",
+      "Line",
+      "Stop",
+      "RoutePattern",
+      "PatternStop",
+      "Schedule",
+      "ScheduleVariant",
+      "Holiday",
+      "ScheduledTrip",
+      "StopTime",
+      "TicketType",
+      "Validator",
+      "TripCapacity",
+      "VehicleTypeCapacity"
+    ],
+    "operational": [
+      "AuthSession",
+      "TripOccurrence",
+      "TripOperationalState",
+      "Disruption",
+      "DisruptionScope",
+      "DisruptionChange",
+      "core StaffAudit",
+      "Purchase",
+      "Ticket",
+      "TicketStateChange",
+      "ValidationAttempt",
+      "ticketing StaffAudit",
+      "BoardingObservation",
+      "BoardingAttribution",
+      "OccupancyEstimate",
+      "HistoricalCrowding",
+      "HistoricalDemandWeight",
+      "occupancy StaffAudit",
+      "Subscription",
+      "SubscriptionRevision",
+      "NotificationPreference",
+      "PreferenceRevision",
+      "Notification",
+      "DeliveryAttempt",
+      "SimulatedPayment"
+    ]
+  },
+  "required": {
+    "stable": ["Line", "Stop"],
+    "operational": [
+      "TripOperationalState",
+      "Disruption",
+      "Ticket",
+      "ValidationAttempt",
+      "Subscription",
+      "Notification"
+    ]
+  }
+}

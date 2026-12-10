@@ -1,0 +1,49 @@
+{
+  "started_at": "2026-12-09T16:21:50.534216+00:00",
+  "bounds": {
+    "normal_s": 30.0,
+    "recovery_s": 60.0
+  },
+  "environment": {
+    "machine": "x86_64",
+    "cpus": 4,
+    "processes": "core-api and notification-api on Django runserver; relays and consumer as manage.py roles",
+    "infrastructure": "postgres:17 and rabbitmq:4 containers on the same host"
+  },
+  "f1_ticketing_relay_leg": {
+    "what": "TicketValidated outbox created_at -> published_at (broker confirmed)",
+    "samples": 20,
+    "p50_s": 0.371,
+    "max_s": 0.89,
+    "bound_s": 30.0,
+    "within_bound": true
+  },
+  "f2_notification_normal": {
+    "what": "staff disruption POST start -> item returned by GET /api/notifications/v1/inbox (0.2 s polling)",
+    "samples": 20,
+    "p50_s": 0.474,
+    "max_s": 0.711,
+    "bound_s": 30.0,
+    "within_bound": true,
+    "core_relay_leg": {
+      "event_type": "DisruptionCreated",
+      "samples": 20,
+      "p50_s": 0.349,
+      "max_s": 0.451,
+      "bound_s": 30.0,
+      "within_bound": true
+    }
+  },
+  "f2_notification_recovery": {
+    "what": "notification consumer process start (incl. Django start-up) -> all retained items in the inbox API",
+    "backlog": 500,
+    "subscribers": 1,
+    "outage_s": 14.915,
+    "visible_while_consumer_down": 0,
+    "drained_after_start_s": 7.261,
+    "bound_s": 60.0,
+    "within_bound": true,
+    "items_after_5_more_seconds": 500
+  },
+  "finished_at": "2026-12-09T16:22:59.185958+00:00"
+}

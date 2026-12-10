@@ -4,7 +4,10 @@
 
 commit SHA → CI run (`github.run_id`) → image `ghcr.io/<repo>/<name>:<sha>` with OCI labels and the same values
 baked into the image environment → `deploy-dev` deploys `TAG=<sha>` → deployment record (image digest, label,
-`/health/version`) → the running service answers `/health/version` with the same revision.
+`/health/version`) → the running service answers `/health/version` with the same revision. Production repeats the
+last two links: `promote-prod.yml` `deploy-prod` deploys the same digests with `TAG=<sha>`, then reconciles with
+`whats-running.sh --expect "$TAG"` (a mismatch fails the job) and records the deployment (artifact
+`deployment-record-prod`).
 
 ## Build values
 

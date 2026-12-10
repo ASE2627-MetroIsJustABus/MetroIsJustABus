@@ -11,6 +11,6 @@ Linear: [MET-142](https://linear.app/metroisjustabus-ase/issue/MET-142).
 | VT-04 | The web app tells which build it is | nginx serves `/version.json` with the same shape (`service` = `web`), generated at build |
 | VT-05 | Every deployment leaves a record | `scripts/deploy/record-deployment.sh`: per service the name, image reference, image digest, OCI revision label, run id and URL, environment, timestamp and the `/health/version` answer; JSON plus Markdown; called by `deploy-dev` (`if: always()`), uploaded as an artifact and written to the job summary |
 | VT-06 | The running state can be reconciled | `scripts/deploy/whats-running.sh` lists service → image digest → revision label → commit subject → CI run URL and flags mismatches (different revisions across services; label revision ≠ `/health/version` revision) |
+| VT-07 | The running production version is reconciled with the promoted commit | `promote-prod.yml` `deploy-prod`, after the smoke check: `whats-running.sh --stack metro --expect "$TAG"` fails the job on any mismatch and is written to the job summary; `record-deployment.sh --environment prod` runs with `if: always()` and is uploaded as artifact `deployment-record-prod` |
 
-Out of scope: `.github/workflows/promote-prod.yml` (owned by MET-141); the line to add there is documented.
 Existing health endpoints are unchanged.

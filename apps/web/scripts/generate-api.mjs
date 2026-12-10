@@ -11,7 +11,7 @@ const root = resolve(web, "../..");
 const scratch = mkdtempSync(join(tmpdir(), "met83-api-"));
 const slices = {
   core: ["/api/core/v1/auth/register", "/api/core/v1/auth/login", "/api/core/v1/auth/logout"],
-  ticketing: ["/api/ticketing/v1/ticket-types", "/api/ticketing/v1/purchases"],
+  ticketing: ["/api/ticketing/v1/ticket-types", "/api/ticketing/v1/purchases", "/api/ticketing/v1/tickets"],
   notification: ["/api/notifications/v1/inbox"],
 };
 try {

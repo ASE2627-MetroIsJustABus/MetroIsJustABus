@@ -676,6 +676,7 @@ def demonstrate(
             )
             browser_exit = int(command("docker", "inspect", "--format", "{{.State.ExitCode}}", browser_id))
             evidence["browser_exit_code"] = browser_exit
+            evidence["browser_image_id"] = command("docker", "inspect", "--format", "{{.Image}}", browser_id)
             evidence["browser_log"] = redact(dc("logs", "--no-color", "browser"))
             require(browser_exit == 0, "Browser assertions failed: " + evidence["browser_log"])
             evidence["after_browser_purchase_totals"] = purchase_totals()

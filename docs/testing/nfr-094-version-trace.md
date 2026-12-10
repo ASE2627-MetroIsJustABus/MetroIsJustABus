@@ -14,9 +14,9 @@ NFR-094 (Must): "Traceability shall exist between source version, generated arti
 | **1. Source commit** | git | `git log -1 <sha>` |
 | **2. CI run** | GitHub Actions `CI` on push to `main` | run id = `github.run_id`; URL `https://github.com/<repo>/actions/runs/<id>` |
 | **3. Artefact** | `build-images` pushes `ghcr.io/<repo>/<name>:<sha>`. OCI labels: `revision`, `version`, `source`. Build args baked into the image: `GIT_SHA`, `BUILD_RUN_ID`, `BUILD_TIME`, `IMAGE_REF`. The registry digest goes into the artefact manifest (NFR-091). | `docker image inspect …`; the `artefact-manifest` workflow artifact |
-| **4. Deployment** | `deploy-dev` runs `docker stack deploy` with `TAG=<sha>`. Its final step, **Record deployment (NFR-094)** (`if: always()`), runs `scripts/deploy/record-deployment.sh`. | workflow artifact `deployment-record-dev` (`deployment-record.json`, `.md`) and the job summary |
+| **4. Deployment** | `deploy-dev` runs `docker stack deploy` with `TAG=<sha>`. Its final step, **Record deployment (NFR-094)** (`if: always()`), runs `scripts/deploy/record-deployment.sh`. `deploy-prod` (`promote-prod.yml`) does the same for production. | workflow artifacts `deployment-record-dev` and `deployment-record-prod` (`deployment-record.json`, `.md`) and the job summaries |
 | **5. Running version** | each service answers it itself | `GET /health/version` (core-backend, ticketing-service, notification-service, occupancy-service, payment-sim); `GET /version.json` (web); `build_info{…} 1` on `/metrics` (core, ticketing, notification, payment-sim) |
-| **Reconcile** | `scripts/deploy/whats-running.sh` | per service: digest → revision label → `/health/version` revision → commit subject → CI run URL; mismatches flagged (exit 2) |
+| **Reconcile** | `scripts/deploy/whats-running.sh`; in production also a `deploy-prod` step with `--expect <promoted sha>` | per service: digest → revision label → `/health/version` revision → commit subject → CI run URL; mismatches flagged (exit 2), and in production they fail the job |
 
 ### `/health/version`
 
@@ -53,18 +53,18 @@ For the deployment as a whole: environment, CI run id and URL, and the UTC times
 
 Only image metadata and the public version endpoints are read; no secret is read.
 
-### For the production workflow owner (MET-141)
+### Production (`promote-prod.yml`, MET-142 criterion 3)
 
-`promote-prod.yml` is not changed by MET-142. To record production deployments the same way, add this step after
-"Smoke check prod through the published ports":
+`deploy-prod` deploys the image digests dev runs (MET-141). After "Smoke check prod through the published ports" it
+runs three NFR-094 steps:
 
-```yaml
-      - name: Record deployment (NFR-094)
-        if: always()
-        run: bash scripts/deploy/record-deployment.sh --stack metro --environment prod --run-id "$GITHUB_RUN_ID" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --out "$RUNNER_TEMP/deployment-record" --summary "$GITHUB_STEP_SUMMARY"
-```
-
-Optionally also upload `$RUNNER_TEMP/deployment-record/` as an artifact, as `deploy-dev` does.
+1. **Reconcile running production version with the promoted commit:**
+   `whats-running.sh --stack metro --expect "$TAG"` (`TAG` = the promoted commit). Every application service must
+   run that commit by its image label and by its own `/health/version`. Any mismatch exits 2 and fails the job. The
+   table goes to the job summary.
+2. **Record deployment** (`if: always()`): `record-deployment.sh --stack metro --environment prod`, with this
+   promotion run's id and URL. The CI run that built each image is the `runId` in its `/health/version` answer.
+3. **Keep deployment record** (`if: always()`): workflow artifact `deployment-record-prod`, kept 90 days.
 
 ## Live check
 
@@ -142,6 +142,9 @@ On the dev VM, in a checkout of the deployed commit, after a `main` push has dep
 6. **The CI run:** open `https://github.com/<repo>/actions/runs/<runId>` (the `runId` comes from step 2). In that
    run, show the `artefact-manifest` and `deployment-record-dev` artifacts and the "Deployment record" table in the
    `Deploy to dev` job summary.
+7. **Production:** in the `Promote to production` run of the same commit, show the "What is running in production"
+   and "Deployment record" tables in the `Deploy to production` job summary and the `deployment-record-prod`
+   artifact. On the prod VM, step 1 with `--expect <sha>` gives the same answer.
 
 ## Tests
 
@@ -158,10 +161,19 @@ On the dev VM, in a checkout of the deployed commit, after a `main` push has dep
 
 The NFR-050 inventories in all five services now list `health/version`.
 
+`tests/pipeline/test_nfr094_version_trace.py` (12, no VM needed) checks the workflows: build args and revision label
+in `build-images`; record and artifact in `deploy-dev`; in `deploy-prod` the reconcile step after the smoke check with
+`--expect "$TAG"` and its exit status kept, plus the record and artifact with `if: always()`. It also runs
+`whats-running.sh` and `record-deployment.sh` against a stand-in `docker` on PATH that answers like a Swarm stack:
+agreement (exit 0); another commit than expected, two revisions across services, label ≠ `/health/version`, and a
+revision `unknown` (exit 2 each); a missing target (exit 1); the record's JSON, Markdown summary and a service with no
+running container.
+
 ## Limitations
 
-- **Production promotion currently fails** (owned by MET-141), so no production deployment record exists yet. Its
-  workflow already records "what was deployed" in its own step; the NFR-094 step above is documented, not added.
+- **No production deployment record exists yet.** The production steps above run on the next promotion after
+  merge; until then they are checked only by `tests/pipeline/test_nfr094_version_trace.py`, which uses a stand-in
+  `docker`, not the prod VM.
 - **Registry digests exist only for images CI pushes on `main`.** PR builds are not pushed. Local builds have a
   digest only in the local image store; under Docker Desktop's containerd store they do, as in the live check. Their
   `runId` and `image` are `unknown`.

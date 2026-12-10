@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
 
-from django.db.models import QuerySet
+from django.db.models import Count, Prefetch, Q, QuerySet
 
-from tickets.models import Ticket, ValidationAttempt, Validator
+from tickets.models import Ticket, TicketStateChange, ValidationAttempt, Validator
 
 
 def get_validator(validator_id: uuid.UUID) -> Validator | None:
@@ -175,3 +175,27 @@ def list_validation_activity(
     if result is not None:
         qs = qs.filter(result=result)
     return qs
+
+
+def get_ticket_for_staff(ticket_id: uuid.UUID) -> Ticket | None:
+    """Return any ticket with its type and ordered state changes for a staff support lookup (FR-084)."""
+    return (
+        Ticket.objects.filter(id=ticket_id)
+        .select_related("ticket_type")
+        .prefetch_related(Prefetch("state_changes", queryset=TicketStateChange.objects.order_by("created_at", "id")))
+        .first()
+    )
+
+
+def count_validation_results(ticket: Ticket) -> dict[str, int]:
+    """Return total, accepted and rejected validation attempt counts for a ticket in one query (FR-084)."""
+    return ticket.validation_attempts.aggregate(
+        total=Count("id"),
+        accepted=Count("id", filter=Q(result=ValidationAttempt.Result.ACCEPTED)),
+        rejected=Count("id", filter=Q(result=ValidationAttempt.Result.REJECTED)),
+    )
+
+
+def list_ticket_validation_attempts(ticket_id: uuid.UUID) -> QuerySet[ValidationAttempt]:
+    """Return a ticket's validation attempts; ordering comes from the staff pagination (FR-084)."""
+    return ValidationAttempt.objects.filter(ticket_id=ticket_id)
