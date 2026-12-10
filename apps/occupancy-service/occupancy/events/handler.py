@@ -96,6 +96,7 @@ def handle_event_message(
                 model_cls=_TRIP_EVENT_MODELS[envelope.type],
                 correlation_id=correlation_id,
                 clock=clock,
+                core_client=core_client,
             )
 
         if envelope.type == ScheduleChangedV1.TYPE:
@@ -149,11 +150,8 @@ def _is_stale_trip_event(
     occurred_at: datetime,
 ) -> bool:
     """Reject out-of-order older state updates without rejecting newer revisions (NFR-014)."""
-    if proj.disruption_id == disruption_id:
-        return disruption_version < proj.disruption_version
-    if proj.status_updated_at is not None and occurred_at < proj.status_updated_at:
-        return True
-    return False
+    # Versions are comparable only inside one disruption; timestamps never select a winner.
+    return proj.disruption_id == disruption_id and disruption_version < proj.disruption_version
 
 
 def _handle_trip_operational_event(
@@ -162,6 +160,7 @@ def _handle_trip_operational_event(
     model_cls: type[TripEventV1],
     correlation_id: str,
     clock: Clock,
+    core_client: CoreScheduleClient | None = None,
 ) -> dict[str, Any]:
     if envelope.version != model_cls.VERSION:
         raise PoisonEventError(f"Unsupported {envelope.type} version: {envelope.version}")
@@ -187,6 +186,16 @@ def _handle_trip_operational_event(
                 correlation_id=correlation_id,
             )
 
+            scopes = sorted(
+                set(
+                    TripScheduleProjection.objects.filter(trip_id=payload.trip_id).values_list(
+                        "line_id", "service_date"
+                    )
+                )
+            )
+            if not scopes:
+                raise CoreDependencyUnavailableError("Trip projection unavailable; retain operational event for retry")
+            guards = {scope: services.lock_line_projection(*scope) for scope in scopes}
             projections = list(
                 TripScheduleProjection.objects.select_for_update()
                 .prefetch_related("stop_projections")
@@ -203,11 +212,45 @@ def _handle_trip_operational_event(
             )
             applied_any = False
             for proj in projections:
+                guard = guards[(proj.line_id, proj.service_date)]
                 if not _disruption_overlaps_projection(
                     proj,
                     effective_from=payload.effective_from,
                     effective_to=payload.effective_to,
                 ):
+                    supersedes_previous = (
+                        proj.disruption_id == payload.disruption_id
+                        and payload.disruption_version > proj.disruption_version
+                    )
+                    if proj.operational_status == OperationalStatus.ON_TIME or not (
+                        guard.requires_reconciliation or supersedes_previous
+                    ):
+                        continue
+                    # An ended/moved window can remove an earlier effect. Ask core rather
+                    # than leave that effect stuck or infer precedence over other disruptions.
+                    guard.requires_reconciliation = True
+                    guard.save(update_fields=["requires_reconciliation", "updated_at"])
+
+                if proj.disruption_id is not None and proj.disruption_id != payload.disruption_id:
+                    guard.requires_reconciliation = True
+                    guard.save(update_fields=["requires_reconciliation", "updated_at"])
+                if guard.requires_reconciliation:
+                    # Lock is held before this authoritative read, through its projection commit.
+                    # A core outage raises and rolls back inbox consumption; broker retry retains work.
+                    services.ingest_line_schedule_from_core(
+                        proj.line_id,
+                        service_date=proj.service_date,
+                        client=core_client,
+                        clock=clock,
+                    )
+                    applied_any = True
+                    continue
+                if (
+                    proj.disruption_id == payload.disruption_id
+                    and payload.disruption_version == proj.disruption_version
+                ):
+                    if (proj.operational_status, proj.delay_minutes) != (payload.operational_status, delay_minutes):
+                        raise PoisonEventError("Conflicting operational snapshot at the same business version")
                     continue
 
                 if _is_stale_trip_event(
@@ -275,25 +318,10 @@ def _handle_schedule_changed_event(
         return {"status": "DUPLICATE", "eventId": str(envelope.event_id)}
 
     now = clock.now()
-    # Fetch outside the DB lock first if possible; mark projections stale if core-backend is temporarily down.
-    owns_client = core_client is None
-    active_client = core_client or CoreScheduleClient()
-    target_date = services.operating_today(now)
-    core_trips = None
-    core_failed = False
-    try:
-        core_trips = active_client.fetch_line_trips(line_uuid, service_date=target_date)
-    except CoreDependencyUnavailableError:
-        core_failed = True
-    finally:
-        if owns_client:
-            active_client.close()
-
     try:
         with transaction.atomic():
             if InboxEvent.objects.filter(event_id=envelope.event_id).exists():
                 return {"status": "DUPLICATE", "eventId": str(envelope.event_id)}
-
             InboxEvent.objects.create(
                 event_id=envelope.event_id,
                 event_type=envelope.type,
@@ -301,41 +329,14 @@ def _handle_schedule_changed_event(
                 processed_at=now,
                 correlation_id=correlation_id,
             )
-
-            if core_failed:
-                stale_projs = list(
-                    TripScheduleProjection.objects.select_for_update().filter(
-                        line_id=line_uuid,
-                        service_date=target_date,
-                    )
-                )
-                for proj in stale_projs:
-                    proj.is_stale = True
-                    proj.save(update_fields=["is_stale", "updated_at"])
-                    services.recalculate_trip_occupancy_estimate(proj.trip_id, proj.service_date, clock=clock)
-                return {"status": "PROCESSED", "eventId": str(envelope.event_id), "synced": False}
-
-            active_trip_ids: set[uuid.UUID] = set()
-            if core_trips:
-                for trip_payload in core_trips:
-                    active_trip_ids.add(trip_payload.trip_id)
-                    services.sync_trip_projection(
-                        services._trip_input_from_core_payload(trip_payload),
-                        clock=clock,
-                    )
-
-            retired = list(
-                TripScheduleProjection.objects.select_for_update()
-                .filter(line_id=line_uuid, service_date=target_date)
-                .exclude(trip_id__in=active_trip_ids)
+            # Invalidation, not a delta: fetch complete current state under the line/date guard.
+            # Unavailability must roll back this inbox row, not acknowledge a failed refresh.
+            services.ingest_line_schedule_from_core(
+                line_uuid,
+                service_date=services.operating_today(now),
+                client=core_client,
+                clock=clock,
             )
-            for proj in retired:
-                proj.operational_status = OperationalStatus.CANCELLED
-                proj.is_stale = False
-                proj.last_synced_at = now
-                proj.save(update_fields=["operational_status", "is_stale", "last_synced_at", "updated_at"])
-                services.recalculate_trip_occupancy_estimate(proj.trip_id, proj.service_date, clock=clock)
-
             return {"status": "PROCESSED", "eventId": str(envelope.event_id), "synced": True}
     except IntegrityError:
         if InboxEvent.objects.filter(event_id=envelope.event_id).exists():

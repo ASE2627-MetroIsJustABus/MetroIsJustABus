@@ -22,3 +22,4 @@
 # Browser acceptance tests are inputs to the web image's test-only build target.
 !apps/web/tests/
 !apps/web/tests/**
+deploy/compose/.generated
