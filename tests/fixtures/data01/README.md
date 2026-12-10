@@ -144,3 +144,7 @@ Transfer/anti-passback policy is not invented here.
 
 See [execution report](../../../docs/testing/data01-deterministic-fixtures.md)
 for observed commands, results, scanning, cleanup and acceptance status.
+
+## Separate academic performance baseline (A-10)
+
+The [approved dataset/offered-load decision](../../../.ai/steering/decisions/A-10-network-size-and-performance-load.md) and [authoritative profile](../../../docs/benchmarks/a10-profile.json) describe a separate future performance dataset. DATA-01 remains the small functional fixture set; its IDs, fixed clock and isolation/reset safeguards are unchanged. No scalable generator or sustained performance result is supplied by A-10.

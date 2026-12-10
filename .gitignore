@@ -52,3 +52,6 @@ htmlcov/
 # Secrets and keys
 *.pem
 *.key
+
+# Local container environment credentials (deploy/compose/init-local-secrets.sh)
+deploy/compose/.generated/

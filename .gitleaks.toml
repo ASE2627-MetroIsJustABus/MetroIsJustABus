@@ -33,6 +33,7 @@ regexTarget = "match"
 paths = [
   '''^contracts/deployed/probe\.py$''',
   '''^docs/testing/(?:[^/]+/)*[^/]+\.json$''',
+  '''^tests/architecture/test_nfr020_failure_isolation\.py$''',
 ]
 regexes = [
   '''ticketing-api:8000/api/ticketing/v1/purchases''',

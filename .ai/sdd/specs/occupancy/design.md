@@ -42,7 +42,8 @@ All models extend `common.models.BaseModel` (`UUIDField` PK, UTC `created_at`, `
 ## 3. Broker Topology & REST API
 
 - **AMQP (`metro.events`):** Consumer queue `occupancy-service.events`; bounded TTL retry queues `occupancy-service.events.retry.{1..3}` on `metro.events.retry` dead-lettering back exclusively to `occupancy-service.events`; dead-letter queue `occupancy-service.events.dlq` bound on `metro.events.dlx` strictly with `routing_key="occupancy-service.events.dlq"` (no `#` wildcard).
-- **REST API (`/api/occupancy/v1/...`, `IsStaff` until `A-11` resolves public crowding):**
+- **REST API (`/api/occupancy/v1/...`, existing numeric domain APIs remain `IsStaff`; public expected crowding uses a separate allowlisted `AllowAny` DTO per `A-11`):**
+  - `GET /api/occupancy/v1/trips/{trip_id}/expected-crowding?serviceDate=YYYY-MM-DD` (`AllowAny`, public coarse `LOW`/`MEDIUM`/`HIGH`/`UNKNOWN`/`STALE` DTO)
   - `GET /api/occupancy/v1/staff/trips` & `GET /api/occupancy/v1/staff/trips/{trip_id}?serviceDate=YYYY-MM-DD`
   - `GET /api/occupancy/v1/staff/vehicle-types` & `PUT /api/occupancy/v1/staff/vehicle-types/{vehicle_type_code}`
   - `PUT /api/occupancy/v1/staff/trips/{trip_id}/capacity?serviceDate=YYYY-MM-DD`
@@ -52,4 +53,4 @@ All models extend `common.models.BaseModel` (`UUIDField` PK, UTC `created_at`, `
 ## 4. Deployment & Operational Limitations
 
 - `occupancy-service` images are built in CI and verified against real PostgreSQL 17 and RabbitMQ 4 service containers in the `test-occupancy` CI job, but `occupancy-db`, `occupancy-service`, `sync_trip_projections`, and `consume_occupancy_events` are not yet added to `deploy/stack/dev.yml` (pending one-time Swarm secret provisioning on the dev VM).
-- Public passenger crowding endpoints (`FR-009`, `FR-053`) remain intentionally unexposed until `A-11` (`MET-164`) is approved.
+- [ADR A-11](../../../steering/decisions/A-11-public-expected-crowding.md) approves a shared visitor/passenger coarse historical view. Existing staff serializers/permissions stay intact; `GET /api/occupancy/v1/trips/{trip_id}/expected-crowding` exposes only the allowlisted public DTO (`LOW`/`MEDIUM`/`HIGH`/`UNKNOWN`/`STALE`; no public capacity, boarding totals, attribution counts, sample counts, or individual records). Provisional grouping/threshold defaults (`28d` lookback, `min_samples=3`, `<0.50`/`<0.80`) and `apps/web` integration remain subject to follow-up review.

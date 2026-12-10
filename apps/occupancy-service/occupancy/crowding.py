@@ -12,6 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from django.db.models import OuterRef, Subquery
 
 from common.clock import Clock, default_clock
 from occupancy.models import (
@@ -20,6 +21,7 @@ from occupancy.models import (
     TripScheduleProjection,
     TripStopProjection,
 )
+from occupancy.services import resolve_completeness
 
 DEFAULT_LOOKBACK_DAYS = 28
 DEFAULT_MIN_SAMPLES = 3
@@ -76,7 +78,7 @@ class ExpectedCrowdingResult:
             "isHistoricalEstimate": self.is_historical_estimate,
             "alightingTracked": self.alighting_tracked,
             "explanation": self.explanation,
-            "computedAt": self.computed_at.isoformat(),
+            "computedAt": self.computed_at.isoformat().replace("+00:00", "Z"),
         }
 
 
@@ -164,28 +166,35 @@ def select_matching_historical_ratios(
     window_end = trip.service_date - timedelta(days=1)
     target_day_type = classify_day_type(trip.service_date)
 
-    candidate_trips = list(
+    first_departure_subquery = Subquery(
+        TripStopProjection.objects.filter(trip_id=OuterRef("pk"))
+        .order_by("position")
+        .values("scheduled_departure_at")[:1]
+    )
+    candidate_rows = (
         TripScheduleProjection.objects.filter(
             line_id=trip.line_id,
             service_date__gte=window_start,
             service_date__lte=window_end,
-        ).exclude(operational_status=OperationalStatus.CANCELLED)
+        )
+        .exclude(operational_status=OperationalStatus.CANCELLED)
+        .annotate(first_scheduled_departure_at=first_departure_subquery)
+        .values_list("trip_id", "service_date", "first_scheduled_departure_at")
     )
     matching_keys: list[tuple[uuid.UUID, date]] = []
-    for candidate in candidate_trips:
-        if classify_day_type(candidate.service_date) != target_day_type:
+    for candidate_trip_id, candidate_service_date, first_departure_at in candidate_rows:
+        if classify_day_type(candidate_service_date) != target_day_type or first_departure_at is None:
             continue
-        candidate_hour = _get_first_departure_hour(candidate, timezone_name=policy.timezone_name)
+        candidate_hour = resolve_departure_hour_bucket(first_departure_at, timezone_name=policy.timezone_name)
         if candidate_hour == departure_hour:
-            matching_keys.append((candidate.trip_id, candidate.service_date))
+            matching_keys.append((candidate_trip_id, candidate_service_date))
 
     if not matching_keys:
         return []
 
     estimates = OccupancyEstimate.objects.filter(
-        trip_id__in=[key[0] for key in matching_keys],
-        service_date__gte=window_start,
-        service_date__lte=window_end,
+        trip_id__in={key[0] for key in matching_keys},
+        service_date__in={key[1] for key in matching_keys},
         completeness=OccupancyEstimate.Completeness.COMPLETE,
         capacity__gt=0,
         estimated_boardings__isnull=False,
@@ -224,26 +233,41 @@ def get_public_expected_crowding(
         )
 
     is_cancelled = trip.operational_status == OperationalStatus.CANCELLED
+    is_stale_projection = (
+        resolve_completeness(
+            capacity=1,
+            has_boarding_data=True,
+            last_synced_at=trip.last_synced_at,
+            now=now,
+            service_date=trip.service_date,
+            is_stale=trip.is_stale,
+        )
+        == OccupancyEstimate.Completeness.STALE
+    )
     departure_hour = _get_first_departure_hour(trip, timezone_name=policy.timezone_name)
     if departure_hour is None:
         return ExpectedCrowdingResult(
             trip_id=trip_id,
             service_date=service_date,
             line_id=trip.line_id,
-            expected_crowding=CrowdingLevel.STALE if trip.is_stale else CrowdingLevel.UNKNOWN,
+            expected_crowding=CrowdingLevel.STALE if is_stale_projection else CrowdingLevel.UNKNOWN,
             basis=basis,
-            explanation="Trip stop schedule is unavailable; expected crowding is unknown.",
+            explanation=(
+                "Schedule or occupancy projection is stale; historical crowding cannot be recommended."
+                if is_stale_projection
+                else "Trip stop schedule is unavailable; expected crowding is unknown."
+            ),
             computed_at=now,
         )
 
     ratios = (
         []
-        if (trip.is_stale or is_cancelled)
+        if (is_stale_projection or is_cancelled)
         else select_matching_historical_ratios(trip, departure_hour, policy=policy)
     )
     level, explanation = compute_historical_crowding(
         ratios,
-        is_stale=trip.is_stale,
+        is_stale=is_stale_projection,
         is_cancelled=is_cancelled,
         policy=policy,
     )
