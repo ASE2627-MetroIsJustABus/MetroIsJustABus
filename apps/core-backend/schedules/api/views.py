@@ -41,6 +41,8 @@ from schedules.api.serializers import (
     StaffScheduleVariantResponseSerializer,
     StaffScheduleVariantUpdateRequestSerializer,
     StopDeparturesResponseSerializer,
+    TripDetailQuerySerializer,
+    TripDetailResponseSerializer,
     coerce_variant_fields,
 )
 from schedules.models import Holiday, Schedule, ScheduledTrip, ScheduleVariant
@@ -792,3 +794,24 @@ class StopDeparturesView(APIView):
             clock=default_clock,
         )
         return Response(StopDeparturesResponseSerializer(payload).data)
+
+
+class TripDetailView(APIView):
+    """Public details of one scheduled trip on a service date (FR-009, FR-011, FR-013, FR-024)."""
+
+    permission_classes = [AllowAny]  # public on purpose: visitors consult a trip's times and status (FR-009, FR-024)
+    authentication_classes = []
+
+    @extend_schema(
+        summary="One scheduled trip on a service date: line, direction, stop times, status (FR-009)",
+        parameters=[TripDetailQuerySerializer],
+        responses={200: TripDetailResponseSerializer, 400: ErrorResponseSerializer, 404: ErrorResponseSerializer},
+    )
+    def get(self, request: Request, trip_id: uuid.UUID) -> Response:
+        query = TripDetailQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        service_date = selectors.resolve_service_date(query.validated_data.get("serviceDate"), clock=default_clock)
+        body = selectors.trip_detail_body(trip_id, service_date=service_date, clock=default_clock)
+        if body is None:
+            raise NotFound("Trip not found on this service date.")
+        return Response(TripDetailResponseSerializer(body).data)

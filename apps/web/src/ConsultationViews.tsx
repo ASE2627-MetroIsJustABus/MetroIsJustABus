@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { clients } from "./api/client";
 import type { components } from "./api/generated/core";
-import { defaultWindow, departureState, disruptionQuery, parseView, searchResults, viewHash, type DepartureWindow, type DisruptionFilters } from "./consultation";
+import { crowdingKey, defaultWindow, departureState, disruptionQuery, localDate, parseView, searchResults, viewHash, type DepartureWindow, type DisruptionFilters } from "./consultation";
 
 type Summary = components["schemas"]["NetworkDisruptionSummary"];
 const api = () => clients();
@@ -49,6 +49,7 @@ export function LineView({ id }: { id: string }) {
     <h2 id="line-title">{line.data ? t("lineTitle", { code: line.data.lineCode, name: line.data.lineName }) : t("lines")}</h2>
     <Status pending={line.isPending} error={line.isError} empty={line.data?.patterns.length === 0} emptyKey="noStops" />
     {line.data && <Marks disruptions={line.data.disruptions} />}
+    <LineTrips id={id} />
     {line.data?.patterns.map((pattern) => <div key={pattern.id}>
       <h3>{t("direction", { label: pattern.directionLabel })}</h3>
       <ol className="stops">{pattern.stops.map((stop) => <li key={`${pattern.id}-${stop.position}`}>
@@ -122,6 +123,7 @@ export function StopView({ id }: { id: string }) {
         return <li key={`${item.tripId}-${item.stopPosition}`} data-testid="departure" data-status={item.operationalStatus}>
           <p className="time">{t("departureAt", { date: new Date(item.scheduledDepartureAt) })}</p>
           <p>{t("towards", { line: item.lineCode, direction: item.directionLabel })}</p>
+          <a className="row-link" href={viewHash({ name: "trip", id: item.tripId, date: shown.serviceDate })}>{t("openTrip")}</a>
           <p className={`status status-${item.operationalStatus.toLowerCase()}`}>{t(state.key, { count: state.count })}</p>
           {item.operationalStatus === "DELAYED" && item.expectedDepartureAt && <p>{t("expectedAt", { date: new Date(item.expectedDepartureAt) })}</p>}
           <Marks disruptions={item.disruptions} />
@@ -214,4 +216,70 @@ export function DisruptionsView({ filters }: { filters: DisruptionFilters }) {
       {item.scope.lines.length === 0 && item.scope.stops.length === 0 && item.scope.tripIds.length === 0 && <p>{t("wholeNetwork")}</p>}
     </article>)}
   </section>;
+}
+
+// FR-009: today's trips of a line (published schedule), each linking to its trip screen.
+function LineTrips({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const serviceDate = localDate(new Date());
+  const schedule = useQuery({ queryKey: ["line-schedule", id, serviceDate], queryFn: async ({ signal }) => {
+    const result = await api().core.GET("/api/core/v1/lines/{line_id}/schedule", { params: { path: { line_id: id }, query: { serviceDate } }, signal });
+    if (!result.data) throw new Error("consultError");
+    return result.data;
+  } });
+  return <>
+    <h3>{t("tripsToday")}</h3>
+    <Status pending={schedule.isPending} error={schedule.isError} empty={schedule.data?.trips.length === 0} emptyKey="noTripsToday" />
+    <ul className="plain">{schedule.data?.trips.map((trip) => <li key={trip.id} data-testid="line-trip">
+      <a className="row-link" href={viewHash({ name: "trip", id: trip.id, date: serviceDate })}>
+        <strong>{trip.startTime.slice(0, 5)}</strong> {trip.publicIdentifier} · {trip.directionLabel}
+      </a>
+      <span className={`status status-${trip.operationalStatus.toLowerCase()}`}> {t(departureState(trip).key, { count: departureState(trip).count })}</span>
+    </li>)}</ul>
+  </>;
+}
+
+// FR-009: one scheduled trip on a service date. Times, status and disruptions come from core; the crowding is a
+// coarse historical estimate from occupancy (A-11). If occupancy fails, the trip still shows (NFR-024).
+export function TripView({ id, date }: { id: string; date?: string }) {
+  const { t } = useTranslation();
+  const serviceDate = date ?? localDate(new Date());
+  const trip = useQuery({ queryKey: ["trip", id, serviceDate], queryFn: async ({ signal }) => {
+    const result = await api().core.GET("/api/core/v1/trips/{trip_id}", { params: { path: { trip_id: id }, query: { serviceDate } }, signal });
+    if (result.response.status === 404) throw new Error("tripNotFound");
+    if (!result.data) throw new Error("consultError");
+    return result.data;
+  } });
+  const crowding = useQuery({ queryKey: ["crowding", id, serviceDate], queryFn: async ({ signal }) => {
+    const result = await api().occupancy.GET("/api/occupancy/v1/trips/{trip_id}/expected-crowding", { params: { path: { trip_id: id }, query: { serviceDate } }, signal });
+    if (!result.data) throw new Error("crowdingUnavailable");
+    return result.data;
+  } });
+  if (trip.isPending) return <section className="card"><p role="status">{t("loading")}</p></section>;
+  if (trip.isError) return <section className="card"><p role="alert">{t(trip.error.message === "tripNotFound" ? "tripNotFound" : "consultError")}</p></section>;
+  const data = trip.data;
+  const state = departureState(data);
+  const crowdingText = crowding.isPending ? "loading" : crowdingKey(crowding.isError ? "error" : crowding.data);
+  return <div className="columns">
+    <section className="card" aria-labelledby="trip-title">
+      <a href={viewHash({ name: "line", id: data.lineId })}>{t("tripLine", { code: data.lineCode, name: data.lineName })}</a>
+      <h2 id="trip-title">{t("tripTitle", { trip: data.publicIdentifier })}</h2>
+      <p>{t("tripDirection", { label: data.directionLabel })}</p>
+      <p className="muted">{t("tripDate", { date: data.serviceDate })}</p>
+      <p className={`status status-${data.operationalStatus.toLowerCase()}`} data-testid="trip-status">{t(state.key, { count: state.count })}</p>
+      <Marks disruptions={data.disruptions} />
+      <div className="crowding" data-testid="trip-crowding">
+        <h3>{t("crowdingTitle")}</h3>
+        <p className={`badge crowding-${crowding.data?.expectedCrowding?.toLowerCase() ?? "none"}`} role={crowding.isError ? "status" : undefined}>{t(crowdingText)}</p>
+        {crowding.data && ["LOW", "MEDIUM", "HIGH"].includes(crowding.data.expectedCrowding) && <p className="muted">{t("crowdingNote")}</p>}
+      </div>
+    </section>
+    <section className="card" aria-labelledby="trip-stops-title"><h2 id="trip-stops-title">{t("stopTimes")}</h2>
+      <ol className="stops">{data.stopTimes.map((stop) => <li key={stop.id} data-testid="trip-stop">
+        <a className="row-link" href={viewHash({ name: "stop", id: stop.stopId })}>{stop.stopName} <span className="muted">{stop.stopCode}</span></a>
+        <p className="time">{t("departureAt", { date: new Date(stop.scheduledDepartureAt) })}</p>
+        {data.operationalStatus === "DELAYED" && stop.expectedDepartureAt && <p>{t("expectedAt", { date: new Date(stop.expectedDepartureAt) })}</p>}
+      </li>)}</ol>
+    </section>
+  </div>;
 }

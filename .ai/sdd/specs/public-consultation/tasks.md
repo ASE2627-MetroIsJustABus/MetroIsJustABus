@@ -1,10 +1,11 @@
 # Public consultation in the passenger web app: tasks (FR-024)
 
-Requirements: FR-024, FR-008, FR-014 (Should).
+Requirements: FR-024, FR-008, FR-014 (Should); FR-009 (Must).
 Requirement: FR-024 (Should), "Consulting network information (FR-001 to FR-014) shall not require an account."
 Linear: [MET-23](https://linear.app/metroisjustabus-ase/issue/MET-23). Status: proposed with MET-23 (approval in PR
 review).
 PC-T9 to PC-T12 (FR-008, FR-014; Linear MET-12, MET-18): approved by xia on 2026-12-10 in the PR #144 review.
+PC-T13 to PC-T15 (FR-009; Linear MET-13): approved by xia on 2026-12-10 in the PR #146 review.
 
 **The backend already serves these routes publicly.** The NFR-050 endpoint inventory
 (`apps/core-backend/common/tests/test_nfr050_endpoint_inventory.py`, `PUBLIC`) lists them. This slice only adds the
@@ -28,6 +29,9 @@ the app's own catalogue (NFR-063). All text is in `en.json`.
 | PC-T10 | FR-014 | `GET /disruptions` gains `match=any\|all` (default `any`, unchanged: the FR-091 union of line, stop and trip). With `all`, each given `lineId`/`stopId`/`tripId` must be in the disruption's scope; unscoped (network-wide) disruptions still match. Existing `status`, `periodFrom`/`periodTo` (overlap) and `type` AND with it. Tests cover each filter alone and combined, touching and open-ended periods, `status=ACTIVE` excluding ended and planned, invalid parameters giving 400, and anonymous 200. |
 | PC-T11 | FR-008, FR-014 | Typed client regenerated. Web: a search box on Network finds lines and stops together, each result labelled Line or Stop and linking to its screen, with an empty state. Disruptions gains line, stop and date-period filters (combinable with `match=all`, kept in the URL hash, with a reset). Text in `en.json`; helpers unit-tested. |
 | PC-T12 | FR-008, FR-014 | Visitor browser tests on the MET-83 stack (seed: a second line and stop, and an ended disruption) and an evidence section in `docs/testing/`. |
+| PC-T13 | FR-009, FR-011, FR-013 | Core `GET /api/core/v1/trips/{trip_id}?serviceDate=` (public): line, direction, service date, ordered stop times (scheduled and, when delayed, expected), operational status, delay and disruptions. Built from the same helpers as the line schedule and the departure board (`_trip_impact`, `_serialize_trip_for_date`), so they cannot disagree. 404 for an unknown trip or one not running that date; 400 for a bad date. Tests prove it matches `/stops/{id}/departures` for the same trip and date. |
+| PC-T14 | FR-009, A-11 | Web nginx proxies only the public occupancy route `/api/occupancy/v1/trips/{id}/expected-crowding` (no staff occupancy routes). Typed core and occupancy clients regenerated. |
+| PC-T15 | FR-009, A-11, NFR-024 | Web trip screen (from the departure board and the line view; address with trip id and service date): line, direction, stop times, status/delay, disruptions, and "Expected crowding (historical estimate)": LOW/MEDIUM/HIGH, "Not available" or "Out of date", never a number. If occupancy fails, the trip still shows, with a "crowding unavailable" note. Unit tests for the label and status helpers. |
 
 Out of scope: published schedule browsing per line (FR-004 `GET /lines/{id}/schedule`), trip detail and expected
 crowding (FR-009, occupancy), notification subscriptions. They are recorded as limitations.

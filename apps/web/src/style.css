@@ -63,3 +63,7 @@ select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6
 .readonly { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem 1rem; margin: 0 0 .5rem; }
 .readonly dt { font-weight: 600; } .readonly dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .readonly { grid-template-columns: max-content minmax(0, 1fr); } .readonly dd { margin: 0; } }
+/* FR-009: trip screen. Crowding is a coarse label (A-11), coloured by level only. */
+.crowding { margin-top: 1rem; } .crowding h3 { margin-top: 0; }
+.crowding-low { background: #dcefe6; color: #0b5e44; } .crowding-medium { background: #fdecd2; color: #6b3d00; }
+.crowding-high { background: #f8d9d4; color: #8d2418; } .crowding-none, .crowding-unknown, .crowding-stale { background: #eceff1; color: #37474f; }

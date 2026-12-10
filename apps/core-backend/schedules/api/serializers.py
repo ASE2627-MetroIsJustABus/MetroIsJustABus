@@ -323,6 +323,20 @@ class LineScheduleTripResponseSerializer(serializers.Serializer):  # type: ignor
     stopTimes = LineScheduleStopTimeResponseSerializer(many=True)
 
 
+class TripDetailQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    serviceDate = serializers.DateField(required=False, help_text="Service date (YYYY-MM-DD); today when omitted.")
+
+
+class TripDetailResponseSerializer(LineScheduleTripResponseSerializer):
+    """One scheduled trip on a service date (FR-009): the line schedule's trip plus its line and date."""
+
+    serviceDate = serializers.DateField()
+    lineId = serializers.UUIDField()
+    lineCode = serializers.CharField()
+    lineName = serializers.CharField()
+    variantCode = serializers.CharField()
+
+
 class LineScheduleResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     lineId = serializers.UUIDField()
     lineCode = serializers.CharField()

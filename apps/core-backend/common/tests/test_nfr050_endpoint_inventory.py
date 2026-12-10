@@ -46,6 +46,7 @@ PUBLIC: dict[tuple[str, str], str] = {
     ("api/core/v1/stops/<uuid:stop_id>/lines", "GET"): "public consultation (FR-003, FR-024)",
     ("api/core/v1/lines/<uuid:line_id>/schedule", "GET"): "public consultation (FR-004, FR-024)",
     ("api/core/v1/stops/<uuid:stop_id>/departures", "GET"): "public consultation (FR-005, FR-024)",
+    ("api/core/v1/trips/<uuid:trip_id>", "GET"): "public consultation of one trip (FR-009, FR-024)",
     ("api/core/v1/disruptions", "GET"): "public disruption information (FR-010, FR-024)",
     ("api/core/v1/disruptions/<uuid:disruption_id>", "GET"): "public disruption information (FR-010, FR-024)",
 }

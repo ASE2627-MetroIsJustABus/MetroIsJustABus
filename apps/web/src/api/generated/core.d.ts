@@ -193,6 +193,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/core/v1/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One scheduled trip on a service date: line, direction, stop times, status (FR-009)
+         * @description Public details of one scheduled trip on a service date (FR-009, FR-011, FR-013, FR-024).
+         */
+        get: operations["trips_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/v1/lines/{line_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show published schedule, active variant, disruptions, and optional time-window filtered trips (FR-004, FR-007, FR-011..013, A-01)
+         * @description Validate serviceDate and time window and return the published schedule, variant, disruptions, and matching trips.
+         */
+        get: operations["lines_schedule_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -279,6 +319,60 @@ export interface components {
             id: string;
             name: string;
         };
+        LineScheduleResponse: {
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            lineCode: string;
+            /** Format: uuid */
+            lineId: string;
+            lineName: string;
+            schedule: components["schemas"]["StaffScheduleSummaryResponse"] | null;
+            /** Format: date */
+            serviceDate: string;
+            trips: components["schemas"]["LineScheduleTripResponse"][];
+            variant: components["schemas"]["StaffScheduleVariantSummaryResponse"] | null;
+        };
+        LineScheduleStopTimeResponse: {
+            arrivalDayOffset: number;
+            arrivalOffsetMinutes: number;
+            arrivalTime: string;
+            departureDayOffset: number;
+            departureOffsetMinutes: number;
+            departureTime: string;
+            /** Format: date-time */
+            expectedArrivalAt: string | null;
+            expectedArrivalDayOffset: number | null;
+            expectedArrivalTime: string | null;
+            /** Format: date-time */
+            expectedDepartureAt: string | null;
+            expectedDepartureDayOffset: number | null;
+            expectedDepartureTime: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patternStopId: string;
+            position: number;
+            /** Format: date-time */
+            scheduledArrivalAt: string;
+            /** Format: date-time */
+            scheduledDepartureAt: string;
+            stopCode: string;
+            /** Format: uuid */
+            stopId: string;
+            stopName: string;
+        };
+        LineScheduleTripResponse: {
+            delayMinutes: number | null;
+            directionLabel: string;
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: uuid */
+            id: string;
+            operationalStatus: components["schemas"]["TripOperationalStatusEnum"];
+            /** Format: uuid */
+            patternId: string;
+            publicIdentifier: string;
+            startTime: string;
+            stopTimes: components["schemas"]["LineScheduleStopTimeResponse"][];
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -307,6 +401,12 @@ export interface components {
             title: string;
             type: components["schemas"]["DisruptionTypeEnum"];
         };
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `INACTIVE` - Inactive
+         * @enum {string}
+         */
+        NetworkStatusEnum: "ACTIVE" | "INACTIVE";
         OrderedStopResponse: {
             code: string;
             disruptions: components["schemas"]["NetworkDisruptionSummary"][];
@@ -413,6 +513,49 @@ export interface components {
             revision: number;
             stops: components["schemas"]["OrderedStopResponse"][];
         };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `PUBLISHED` - Published
+         *     * `RETIRED` - Retired
+         * @enum {string}
+         */
+        ScheduleStatusEnum: "DRAFT" | "PUBLISHED" | "RETIRED";
+        /**
+         * @description * `WEEKLY` - Weekly
+         *     * `HOLIDAY` - Holiday
+         *     * `SPECIAL_DATE` - Special Date
+         * @enum {string}
+         */
+        ScheduleVariantConditionEnum: "WEEKLY" | "HOLIDAY" | "SPECIAL_DATE";
+        StaffScheduleSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lineId: string;
+            name: string;
+            revision: number;
+            status: components["schemas"]["ScheduleStatusEnum"];
+            /** Format: date */
+            validFrom: string | null;
+            /** Format: date */
+            validTo: string | null;
+            version: number;
+        };
+        StaffScheduleVariantSummaryResponse: {
+            code: string;
+            conditionType: components["schemas"]["ScheduleVariantConditionEnum"];
+            /** Format: date */
+            endDate: string | null;
+            holidayDates: string[];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            startDate: string | null;
+            status: components["schemas"]["NetworkStatusEnum"];
+            version: number;
+            weekdays: number[];
+        };
         StopDepartureItemResponse: {
             arrivalDayOffset: number;
             arrivalTime: string;
@@ -491,6 +634,27 @@ export interface components {
          * @enum {string}
          */
         TokenTypeEnum: "Bearer";
+        /** @description One scheduled trip on a service date (FR-009): the line schedule's trip plus its line and date. */
+        TripDetailResponse: {
+            delayMinutes: number | null;
+            directionLabel: string;
+            disruptions: components["schemas"]["NetworkDisruptionSummary"][];
+            /** Format: uuid */
+            id: string;
+            lineCode: string;
+            /** Format: uuid */
+            lineId: string;
+            lineName: string;
+            operationalStatus: components["schemas"]["TripOperationalStatusEnum"];
+            /** Format: uuid */
+            patternId: string;
+            publicIdentifier: string;
+            /** Format: date */
+            serviceDate: string;
+            startTime: string;
+            stopTimes: components["schemas"]["LineScheduleStopTimeResponse"][];
+            variantCode: string;
+        };
         /**
          * @description * `ON_TIME` - On Time
          *     * `DELAYED` - Delayed
@@ -954,6 +1118,87 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trips_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Service date (YYYY-MM-DD); today when omitted. */
+                serviceDate?: string;
+            };
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetailResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_schedule_retrieve: {
+        parameters: {
+            query?: {
+                fromTime?: string;
+                serviceDate?: string;
+                toTime?: string;
+            };
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineScheduleResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
