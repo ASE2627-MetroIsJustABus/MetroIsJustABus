@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.services import audited, model_snapshot
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
@@ -85,16 +86,20 @@ class StaffTicketTypeListCreateView(ListAPIView):  # type: ignore[type-arg]  # D
         serializer = StaffTicketTypeCreateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        ticket_type = services.create_ticket_type(
-            services.TicketTypeCreate(
-                code=data["code"],
-                name=data["name"],
-                description=data["description"],
-                price_cents=data["priceCents"],
-                currency=data.get("currency", "EUR"),
-                terms=data.get("terms", {}),
+        with audited(
+            request, action="ticket_type.created", entity_type="ticket_type", snapshot=model_snapshot(TicketType)
+        ) as audit:
+            ticket_type = services.create_ticket_type(
+                services.TicketTypeCreate(
+                    code=data["code"],
+                    name=data["name"],
+                    description=data["description"],
+                    price_cents=data["priceCents"],
+                    currency=data.get("currency", "EUR"),
+                    terms=data.get("terms", {}),
+                )
             )
-        )
+            audit.entity_id = ticket_type.id
         return Response(StaffTicketTypeResponseSerializer(ticket_type).data, status=201)
 
 
@@ -134,16 +139,23 @@ class StaffTicketTypeDetailView(APIView):
         serializer = StaffTicketTypeUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        updated = services.update_ticket_type(
-            ticket_type_id,
-            services.TicketTypeUpdate(
-                name=data.get("name"),
-                description=data.get("description"),
-                price_cents=data.get("priceCents"),
-                currency=data.get("currency"),
-                terms=data.get("terms"),
-            ),
-        )
+        with audited(
+            request,
+            action="ticket_type.updated",
+            entity_type="ticket_type",
+            snapshot=model_snapshot(TicketType),
+            entity_id=ticket_type_id,
+        ):
+            updated = services.update_ticket_type(
+                ticket_type_id,
+                services.TicketTypeUpdate(
+                    name=data.get("name"),
+                    description=data.get("description"),
+                    price_cents=data.get("priceCents"),
+                    currency=data.get("currency"),
+                    terms=data.get("terms"),
+                ),
+            )
         return Response(StaffTicketTypeResponseSerializer(updated).data)
 
 
@@ -163,5 +175,12 @@ class StaffTicketTypeRetireView(APIView):
         },
     )
     def post(self, request: Request, ticket_type_id: uuid.UUID) -> Response:
-        retired = services.retire_ticket_type(ticket_type_id)
+        with audited(
+            request,
+            action="ticket_type.retired",
+            entity_type="ticket_type",
+            snapshot=model_snapshot(TicketType),
+            entity_id=ticket_type_id,
+        ):
+            retired = services.retire_ticket_type(ticket_type_id)
         return Response(StaffTicketTypeResponseSerializer(retired).data)

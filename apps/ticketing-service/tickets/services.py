@@ -21,7 +21,10 @@ from tickets.models import Ticket, TicketStateChange, ValidationAttempt, Validat
 from tickets.validity import (
     TicketValidityContext,
     ValidationDecision,
+    compute_effective_remaining_journeys,
+    compute_effective_valid_until,
     evaluate_ticket_validity,
+    is_ticket_expired,
     normalize_utc_datetime,
 )
 
@@ -676,3 +679,39 @@ def accept_validation_request(
         if existing is None:
             raise
         return resolve_existing_validation(existing, payload_hash)
+
+
+@dataclass(frozen=True)
+class StaffTicketView:
+    """Support view of one ticket for staff (FR-084). Journeys and validity come from the validation evaluator."""
+
+    ticket: Ticket
+    journeys: dict[str, int | None]
+    validity: dict[str, Any]
+    validations: dict[str, int]
+
+
+def build_staff_ticket_view(ticket: Ticket, *, clock: Clock = default_clock) -> StaffTicketView:
+    """Describe a ticket's entitlement exactly as a validation at this moment would see it (FR-084, FR-041)."""
+    context = build_validity_context(ticket)
+    terms = context.terms or {}
+    return StaffTicketView(
+        ticket=ticket,
+        journeys={
+            "permitted": terms.get("journeys"),
+            "used": context.accepted_validation_count,
+            "remaining": compute_effective_remaining_journeys(context),
+        },
+        validity={
+            "firstUseAt": context.first_accepted_at,
+            "periodEndsAt": compute_effective_valid_until(
+                period_minutes=terms.get("period_minutes"),
+                activated_at=context.activated_at,
+                valid_until=context.valid_until,
+                first_accepted_at=context.first_accepted_at,
+            ),
+            "absoluteExpiry": normalize_utc_datetime(terms.get("expires_at")),
+            "expiredNow": is_ticket_expired(context, clock.now()),
+        },
+        validations=selectors.count_validation_results(ticket),
+    )

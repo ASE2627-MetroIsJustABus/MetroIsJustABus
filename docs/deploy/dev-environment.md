@@ -30,7 +30,7 @@ the job log or in a service specification.
    - no update is in progress, and none was rolled back;
    - no container is `unhealthy` or `health: starting`;
    - core-backend, ticketing-service, notification-service, occupancy-service, payment-sim and web answer
-     `/health/ready` with 200 from inside their container.
+     `/health/ready` with 200 from inside each of their running containers (every replica).
 
    Otherwise the job fails and lists the services that are not ready.
 
@@ -77,6 +77,16 @@ Dev environment check FAILED: 6 missing item(s):
   - 8000 ticketing-service, 8001 core-backend, 8002 notification-service, 8003 occupancy-service, 8080 web;
   - RabbitMQ publishes no port, so AMQP 5672, management 15672 and Prometheus 15692 are internal only;
   - payment-sim publishes no port.
+
+## Replicas (NFR-044)
+
+- The four APIs and web take their replica count from `API_REPLICAS` (default 1; deploy-dev does not set it). Every
+  other service runs one replica: workers, databases, RabbitMQ and payment-sim (SQLite).
+- Example: `API_REPLICAS=2 REPO=... TAG=... docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro`.
+- The post-deploy check probes `/health/ready` in every replica.
+- Before using more than one replica, read the limitations in
+  [docs/testing/nfr-044-horizontal-scaling.md](../testing/nfr-044-horizontal-scaling.md) (concurrent first migrations,
+  per-replica metrics).
 
 ## Start dependencies in Swarm
 

@@ -19,6 +19,10 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _CODE_MAX_LENGTH = 50
 _NAME_MAX_LENGTH = 200
 
+# Keys the validity evaluator (tickets/validity.py) understands; any other key would be silently
+# ignored at validation time and could turn a limited ticket into an unlimited one (FR-048, MET-196).
+SUPPORTED_TERMS_KEYS = frozenset({"journeys", "period_minutes", "expires_at", "valid_from", "allowed_stop_ids"})
+
 
 @dataclass(frozen=True)
 class TicketTypeCreate:
@@ -105,6 +109,13 @@ def validate_ticket_type_terms(terms: Any) -> dict[str, Any]:
     """Validate ticket-type validity and usage-condition terms and return a deep copy (FR-080)."""
     if not isinstance(terms, Mapping):
         raise InvalidTicketTypeData("terms must be a JSON object.")
+
+    unknown_keys = sorted(str(key) for key in terms if key not in SUPPORTED_TERMS_KEYS)
+    if unknown_keys:
+        raise InvalidTicketTypeData(
+            f"terms contains unsupported keys: {', '.join(unknown_keys)}. "
+            f"Supported keys: {', '.join(sorted(SUPPORTED_TERMS_KEYS))}."
+        )
 
     copied = snapshot_terms(terms)
     try:

@@ -1,0 +1,118 @@
+{
+  "reportStatus": "DRAFT",
+  "versionSha": "4a7a107",
+  "prodVersion": "Pending",
+  "openBlockers": [
+    "DEL-02 (`MET-189`) production deployment version is Pending.",
+    "Pending assumption decisions in repository: A-08, A-09.",
+    "REL-01 (`MET-187`) gate verdict is BLOCKED."
+  ],
+  "decisionCount": 14,
+  "decisionCoverage": {
+    "recorded": [
+      "A-01",
+      "A-02",
+      "A-03",
+      "A-04",
+      "A-05",
+      "A-06",
+      "A-07",
+      "A-10",
+      "A-11",
+      "A-12",
+      "A-13",
+      "A-14"
+    ],
+    "pending": [
+      "A-08",
+      "A-09"
+    ],
+    "technicalAdrs": [
+      "docs/decisions/fr-041-ticket-validity-decision-table.md",
+      "docs/decisions/nfr-011-communication-protocols.md",
+      "docs/decisions/nfr-030-ticket-validation-consistency.md"
+    ]
+  },
+  "specCount": 25,
+  "contractCount": 39,
+  "architectureDocCount": 3,
+  "aiMetrics": {
+    "totalRows": 115,
+    "l3Rows": 98,
+    "editedRows": 15,
+    "minDate": "2026-12-06",
+    "maxDate": "2026-12-10",
+    "toolCounts": {
+      "Codex": 4,
+      "antigravity": 68,
+      "claude-code": 32,
+      "codex": 10,
+      "copilot": 1
+    },
+    "toolModelCounts": {
+      "Codex/GPT-6": 4,
+      "antigravity/gemini-4-carbon": 7,
+      "antigravity/gemini-4-hydrogen": 61,
+      "claude-code/claude-opus-5-5": 27,
+      "claude-code/unknown": 5,
+      "codex/GPT-6": 10,
+      "copilot/unknown": 1
+    },
+    "autonomyCounts": {
+      "L3": 98,
+      "unknown": 17
+    },
+    "interventionCounts": {
+      "edited": 15,
+      "none": 92,
+      "unknown": 8
+    },
+    "knownDefectsRows": 89,
+    "totalDefectsFound": 72,
+    "knownReworkRows": 87,
+    "totalReworkIterations": 37,
+    "knownHumanMinutesRows": 1,
+    "totalHumanMinutes": 62
+  },
+  "releaseSummary": {
+    "traceability": {
+      "available": true,
+      "totalRows": 163,
+      "sourceCommit": "789c227fbd2b"
+    },
+    "rel01": {
+      "available": true,
+      "candidateSha": "789c227",
+      "verdict": "BLOCKED",
+      "totalFrNfr": 149,
+      "mustTotalCount": 113,
+      "mustStateCounts": {
+        "Done-with-evidence": 45,
+        "Implemented-no-evidence": 42,
+        "Pending": 10,
+        "Tests-only": 16
+      },
+      "optionalDispositionCounts": {
+        "Deferred": 15,
+        "Excluded": 1,
+        "Implemented": 20
+      },
+      "recordedDecisions": 12,
+      "totalDecisions": 14
+    },
+    "del01": {
+      "available": true,
+      "versionId": "7e1c7d1",
+      "totalFiles": 918,
+      "forbiddenPaths": 0,
+      "sensitiveFindings": 0
+    }
+  },
+  "verificationPolicy": {
+    "available": true,
+    "minLineCoveragePercent": 80,
+    "targetStatus": "provisional",
+    "techniqueCount": 6
+  },
+  "missingSections": []
+}

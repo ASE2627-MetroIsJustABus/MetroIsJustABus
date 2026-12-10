@@ -1,0 +1,298 @@
+{
+  "requirement": "NFR-044",
+  "linear": "MET-112",
+  "environment": "disposable local Docker Compose (MET-83 stack); NOT shared dev",
+  "project": "data01-c15d24d5f9bb",
+  "replicas_per_api": 2,
+  "replica_count_is_a_target": false,
+  "started_at": "2026-12-09T18:16:32.270888+00:00",
+  "router": {
+    "container_id": "c29e6bb34f7a",
+    "image": "nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e",
+    "config": "apps/web/nginx.conf"
+  },
+  "ticket_type": {
+    "id": "d9e7a252-2076-481b-9d09-5e33af4e8430",
+    "journeys": 1
+  },
+  "1_scale_out": {
+    "command": "docker compose up -d --no-deps --no-recreate --scale core-api=2 --scale ticketing-api=2 --scale notification-api=2 core-api ticketing-api notification-api",
+    "ready_after_s": 7.7,
+    "before": {
+      "core-api": [
+        {
+          "container_id": "e745ed170152",
+          "name": "data01-c15d24d5f9bb-core-api-1",
+          "image_id": "sha256:5ef5f141b4b4171eb4069a0251b3580bbeb5afdc98efee7cc2f17831ecb6ca9f",
+          "started_at": "2026-12-09T18:16:24.436200421Z",
+          "ip": "172.18.0.9"
+        }
+      ],
+      "ticketing-api": [
+        {
+          "container_id": "280b13b15a29",
+          "name": "data01-c15d24d5f9bb-ticketing-api-1",
+          "image_id": "sha256:fcee816b5f3564bcc64735da66fe998bb2a9caff43633f6b2e8098a18b5f6125",
+          "started_at": "2026-12-09T18:16:23.958513912Z",
+          "ip": "172.18.0.6"
+        }
+      ],
+      "notification-api": [
+        {
+          "container_id": "aa4b24b4bfe8",
+          "name": "data01-c15d24d5f9bb-notification-api-1",
+          "image_id": "sha256:786e74602a2db358db60b755578755f68221865377b0998db55559e271bacfb4",
+          "started_at": "2026-12-09T18:16:24.120135694Z",
+          "ip": "172.18.0.7"
+        }
+      ]
+    },
+    "after": {
+      "core-api": [
+        {
+          "container_id": "e745ed170152",
+          "name": "data01-c15d24d5f9bb-core-api-1",
+          "image_id": "sha256:5ef5f141b4b4171eb4069a0251b3580bbeb5afdc98efee7cc2f17831ecb6ca9f",
+          "started_at": "2026-12-09T18:16:24.436200421Z",
+          "ip": "172.18.0.9"
+        },
+        {
+          "container_id": "2035bc3285e3",
+          "name": "data01-c15d24d5f9bb-core-api-2",
+          "image_id": "sha256:5ef5f141b4b4171eb4069a0251b3580bbeb5afdc98efee7cc2f17831ecb6ca9f",
+          "started_at": "2026-12-09T18:16:35.719706792Z",
+          "ip": "172.18.0.13"
+        }
+      ],
+      "ticketing-api": [
+        {
+          "container_id": "280b13b15a29",
+          "name": "data01-c15d24d5f9bb-ticketing-api-1",
+          "image_id": "sha256:fcee816b5f3564bcc64735da66fe998bb2a9caff43633f6b2e8098a18b5f6125",
+          "started_at": "2026-12-09T18:16:23.958513912Z",
+          "ip": "172.18.0.6"
+        },
+        {
+          "container_id": "9bbae8861d68",
+          "name": "data01-c15d24d5f9bb-ticketing-api-2",
+          "image_id": "sha256:fcee816b5f3564bcc64735da66fe998bb2a9caff43633f6b2e8098a18b5f6125",
+          "started_at": "2026-12-09T18:16:35.551269265Z",
+          "ip": "172.18.0.12"
+        }
+      ],
+      "notification-api": [
+        {
+          "container_id": "aa4b24b4bfe8",
+          "name": "data01-c15d24d5f9bb-notification-api-1",
+          "image_id": "sha256:786e74602a2db358db60b755578755f68221865377b0998db55559e271bacfb4",
+          "started_at": "2026-12-09T18:16:24.120135694Z",
+          "ip": "172.18.0.7"
+        },
+        {
+          "container_id": "af92ac5476df",
+          "name": "data01-c15d24d5f9bb-notification-api-2",
+          "image_id": "sha256:786e74602a2db358db60b755578755f68221865377b0998db55559e271bacfb4",
+          "started_at": "2026-12-09T18:16:35.878620798Z",
+          "ip": "172.18.0.14"
+        }
+      ]
+    },
+    "first_instance_unchanged": true,
+    "readiness": {
+      "core-api": [
+        200,
+        200
+      ],
+      "ticketing-api": [
+        200,
+        200
+      ],
+      "notification-api": [
+        200,
+        200
+      ]
+    }
+  },
+  "3_sessions": {
+    "login_on": "core-api instance 1",
+    "token_accepted_per_instance": {
+      "core-api": [
+        200,
+        200
+      ],
+      "ticketing-api": [
+        200,
+        200
+      ],
+      "notification-api": [
+        200,
+        200
+      ]
+    },
+    "logout_on_instance_1_seen_by_instance_2": {
+      "session_before_logout_on_instance_2": 200,
+      "logout_on_instance_1": 204,
+      "session_after_logout_on_instance_2": 401
+    }
+  },
+  "2_routing": {
+    "through": "router: apps/web/nginx.conf in the web runner base image, never restarted",
+    "requests_per_api": 60,
+    "core-api": {
+      "path": "/api/core/v1/lines",
+      "statuses": [
+        200
+      ],
+      "served_per_instance": {
+        "e745ed170152": 36,
+        "2035bc3285e3": 24
+      }
+    },
+    "ticketing-api": {
+      "path": "/api/ticketing/v1/ticket-types",
+      "statuses": [
+        200
+      ],
+      "served_per_instance": {
+        "280b13b15a29": 26,
+        "9bbae8861d68": 34
+      }
+    },
+    "notification-api": {
+      "path": "/api/notifications/v1/inbox",
+      "statuses": [
+        200
+      ],
+      "served_per_instance": {
+        "aa4b24b4bfe8": 34,
+        "af92ac5476df": 26
+      }
+    }
+  },
+  "4_purchase_idempotency": {
+    "idempotency_key": "8712d234-d3cb-4197-9176-46212e07bfcd",
+    "concurrent_answers_per_instance": [
+      {
+        "status": 202,
+        "purchase_id": "772df661-f63a-4545-80d8-43bdf05fd9bf",
+        "state": "PENDING"
+      },
+      {
+        "status": 201,
+        "purchase_id": "772df661-f63a-4545-80d8-43bdf05fd9bf",
+        "state": "COMPLETED"
+      }
+    ],
+    "replay_through_web": {
+      "status": 201,
+      "purchase_id": "772df661-f63a-4545-80d8-43bdf05fd9bf"
+    },
+    "purchase_id": "772df661-f63a-4545-80d8-43bdf05fd9bf",
+    "database": {
+      "purchases": 1,
+      "tickets": 1
+    },
+    "payment": {
+      "status": "APPROVED",
+      "charge_count": 1,
+      "request_count": 1
+    },
+    "ticket_id": "6cdedbe1-3382-42f0-b375-a1031af44458"
+  },
+  "5_validation": {
+    "ticket_id": "6cdedbe1-3382-42f0-b375-a1031af44458",
+    "attempts_per_instance": 3,
+    "answers_per_instance": {
+      "280b13b15a29": [
+        {
+          "status": 200,
+          "result": "REJECTED",
+          "reason": "NO_JOURNEYS_LEFT"
+        },
+        {
+          "status": 200,
+          "result": "REJECTED",
+          "reason": "NO_JOURNEYS_LEFT"
+        },
+        {
+          "status": 200,
+          "result": "REJECTED",
+          "reason": "NO_JOURNEYS_LEFT"
+        }
+      ],
+      "9bbae8861d68": [
+        {
+          "status": 200,
+          "result": "ACCEPTED",
+          "reason": null
+        },
+        {
+          "status": 200,
+          "result": "REJECTED",
+          "reason": "NO_JOURNEYS_LEFT"
+        },
+        {
+          "status": 200,
+          "result": "REJECTED",
+          "reason": "NO_JOURNEYS_LEFT"
+        }
+      ]
+    },
+    "accepted_total": 1,
+    "before": {
+      "remaining_before": 1,
+      "status_before": "ISSUED"
+    },
+    "after": {
+      "remaining_after": 0,
+      "status_after": "USED_UP",
+      "attempts": 6,
+      "accepted": 1
+    }
+  },
+  "6_instance_loss": {
+    "stopped_instance": "9bbae8861d68",
+    "stopped_at_s": 2.0,
+    "requests_before_stop": 18,
+    "requests_after_stop": 145,
+    "failed_after_stop": 0,
+    "failure_statuses": [],
+    "last_failure_after_stop_s": null,
+    "purchase_read_back_from_survivor": {
+      "status": 200,
+      "state": "COMPLETED"
+    },
+    "restarted_instance_ready": true
+  },
+  "7_concurrent_migrations": {
+    "database": "new empty core database, dropped afterwards",
+    "command": "docker exec -e POSTGRES_DB=<new db> <core-api instance> python manage.py migrate --noinput",
+    "concurrent_runs": [
+      {
+        "instance": "e745ed170152",
+        "exit_code": 1,
+        "seconds": 3.4,
+        "last_error_line": [
+          "DETAIL:  Key (typname, typnamespace)=(scheduled_trips, 2200) already exists."
+        ]
+      },
+      {
+        "instance": "2035bc3285e3",
+        "exit_code": 0,
+        "seconds": 3.5,
+        "last_error_line": []
+      }
+    ],
+    "both_concurrent_runs_succeeded": false,
+    "rerun": {
+      "instance": "e745ed170152",
+      "exit_code": 0,
+      "seconds": 3.4,
+      "last_error_line": []
+    },
+    "applied_after_rerun": 23,
+    "pending_after_rerun": 0
+  },
+  "result": "passed",
+  "finished_at": "2026-12-09T18:18:03.859683+00:00"
+}

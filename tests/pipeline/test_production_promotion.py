@@ -378,6 +378,15 @@ def test_production_keeps_no_dev_identity_or_host() -> None:
             assert "${PROD_PUBLIC_HOST}" in hosts, service
 
 
+def test_smoked_services_allow_loopback_host() -> None:
+    dev_services = load(DEV_STACK)["services"]
+    for service in ("ticketing-service", "core-backend", "notification-service", "occupancy-service"):
+        dev_hosts = str((dev_services[service].get("environment") or {}).get("ALLOWED_HOSTS", ""))
+        prod_hosts = str(merged_environment(service).get("ALLOWED_HOSTS", ""))
+        assert '"127.0.0.1"' in dev_hosts, service
+        assert '"127.0.0.1"' in prod_hosts, service
+
+
 # --- PP-2, PP-5: promotion-check.sh record / verify (offline mode, no Docker daemon) ---------------------------
 
 

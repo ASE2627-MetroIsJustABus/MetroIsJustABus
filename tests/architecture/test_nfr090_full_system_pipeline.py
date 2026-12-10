@@ -156,10 +156,16 @@ def check_blocking(wf: dict[str, Any]) -> list[str]:
 
     deploy = jobs.get(DEPLOY_JOB, {})
     cond = str(deploy.get("if", "")).replace(" ", "")
+    cond_without_negated_guards = cond.replace("!failure()", "").replace("!cancelled()", "")
     required_deploy_needs = {BUILD_JOB, MANIFEST_JOB, GATE_JOB}
     if not (required_deploy_needs <= _needs(deploy)):
         problems.append(f"{DEPLOY_JOB} must need {', '.join(sorted(required_deploy_needs))}")
-    if "always()" in cond or "failure()" in cond or "cancelled()" in cond:
+    if (
+        "always()" in cond_without_negated_guards
+        or "failure()" in cond_without_negated_guards
+        or "cancelled()" in cond_without_negated_guards
+        or ("!failure()" in cond) != ("!cancelled()" in cond)
+    ):
         problems.append(f"{DEPLOY_JOB} must not bypass failed or cancelled gates")
     if "github.event_name=='push'" not in cond or "github.ref=='refs/heads/main'" not in cond:
         problems.append(f"{DEPLOY_JOB} is not limited to push on main")
@@ -282,6 +288,20 @@ def test_control_deploy_not_behind_gate() -> None:
     problems = check_blocking(wf)
     assert "deploy-dev must need artefact-manifest, build-images, pipeline-gate" in problems
     assert "deploy-dev must not bypass failed or cancelled gates" in problems
+
+
+@pytest.mark.parametrize(
+    "bad_if",
+    [
+        "failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        "!failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    ],
+)
+def test_control_deploy_rejects_partial_or_failure_bypass(bad_if: str) -> None:
+    wf = load_workflow()
+    wf["jobs"][DEPLOY_JOB]["if"] = bad_if
+    assert "deploy-dev must not bypass failed or cancelled gates" in check_blocking(wf)
 
 
 def test_control_self_hosted_on_pull_request() -> None:

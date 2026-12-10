@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from occupancy.crowding import CrowdingLevel
 from occupancy.models import MAX_VEHICLE_CAPACITY, VEHICLE_TYPE_CODE_REGEX
 
 ESTIMATION_NOTE = "Estimated from entrance boardings under A-03; alighting is not tracked."
@@ -231,3 +232,20 @@ class StaffStopHourlyUsageResponseSerializer(serializers.Serializer):  # type: i
     period = UsagePeriodDescriptorSerializer()
     totals = StopHourlyBoardingTotalsSerializer()
     items = StopHourlyBoardingItemSerializer(many=True)
+
+
+class PublicExpectedCrowdingResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    """Allowlisted public coarse expected-crowding DTO excluding operational numbers (FR-053, A-11)."""
+
+    tripId = serializers.UUIDField(source="trip_id")
+    serviceDate = serializers.DateField(source="service_date")
+    lineId = serializers.UUIDField(source="line_id", allow_null=True)
+    expectedCrowding = serializers.ChoiceField(
+        source="expected_crowding",
+        choices=[level.value for level in CrowdingLevel],
+    )
+    basis = serializers.CharField()
+    isHistoricalEstimate = serializers.BooleanField(source="is_historical_estimate")
+    alightingTracked = serializers.BooleanField(source="alighting_tracked")
+    explanation = serializers.CharField()
+    computedAt = serializers.DateTimeField(source="computed_at")

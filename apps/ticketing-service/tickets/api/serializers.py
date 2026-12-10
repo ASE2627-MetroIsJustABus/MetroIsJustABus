@@ -59,3 +59,63 @@ class ValidationResponseSerializer(serializers.Serializer):  # type: ignore[type
     stopId = serializers.UUIDField(source="stop_id")
     usedAt = serializers.DateTimeField(source="used_at")
     decidedAt = serializers.DateTimeField(source="decided_at")
+
+
+# Staff support lookup of one ticket (FR-084). UUIDs only: no passenger name, e-mail or payment data (FR-102, NFR-056).
+class StaffTicketTypeRefSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class StaffJourneysSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    permitted = serializers.IntegerField(allow_null=True, help_text="terms.journeys; null means unlimited")
+    used = serializers.IntegerField(help_text="Accepted validations")
+    remaining = serializers.IntegerField(allow_null=True, help_text="As the validation evaluator computes it")
+
+
+class StaffValidityWindowSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    firstUseAt = serializers.DateTimeField(allow_null=True)
+    periodEndsAt = serializers.DateTimeField(allow_null=True, help_text="Earliest end of the validity period")
+    absoluteExpiry = serializers.DateTimeField(allow_null=True, help_text="terms.expires_at")
+    expiredNow = serializers.BooleanField(help_text="Whether a validation now would be rejected as EXPIRED")
+
+
+class StaffValidationCountsSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    total = serializers.IntegerField()
+    accepted = serializers.IntegerField()
+    rejected = serializers.IntegerField()
+
+
+class StaffStateChangeSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    fromStatus = serializers.CharField(source="from_status", allow_null=True)
+    toStatus = serializers.CharField(source="to_status")
+    reason = serializers.CharField()
+    occurredAt = serializers.DateTimeField(source="created_at")
+
+
+class StaffTicketLookupSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField(source="ticket.id")
+    passengerId = serializers.UUIDField(source="ticket.passenger_id")
+    purchaseId = serializers.UUIDField(source="ticket.purchase_id")
+    ticketType = StaffTicketTypeRefSerializer(source="ticket.ticket_type")
+    status = serializers.ChoiceField(
+        source="ticket.status", choices=["ISSUED", "ACTIVE", "USED_UP", "EXPIRED", "CANCELLED"]
+    )
+    terms = serializers.JSONField(source="ticket.terms_snapshot")
+    journeys = StaffJourneysSerializer()
+    validity = StaffValidityWindowSerializer()
+    validations = StaffValidationCountsSerializer()
+    issuedAt = serializers.DateTimeField(source="ticket.issued_at")
+    updatedAt = serializers.DateTimeField(source="ticket.updated_at")
+    stateChanges = StaffStateChangeSerializer(source="ticket.state_changes.all", many=True)
+
+
+class StaffValidationAttemptSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    attemptId = serializers.UUIDField(source="id")
+    decidedAt = serializers.DateTimeField(source="decided_at")
+    deviceTime = serializers.DateTimeField(source="device_time", allow_null=True)
+    validatorId = serializers.UUIDField(source="validator_id", allow_null=True)
+    stopId = serializers.UUIDField(source="stop_id", allow_null=True)
+    result = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])
+    reason = serializers.CharField(allow_null=True)
