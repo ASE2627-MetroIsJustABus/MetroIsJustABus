@@ -5,7 +5,7 @@
 | Linear issue | [MET-157 - Confirm simulated payment scope](https://linear.app/metroisjustabus-ase/issue/MET-157/a-04-confirm-simulated-payment-scope) |
 | Status | Accepted in the team-reviewed requirements v0.2, recorded here |
 | Decision baseline | 1 October 2026 |
-| Record date | 19 November 2026 |
+| Record date | 19 November 2026; MET-157 completion review 10 December 2026 |
 | Decision evidence | Requirements Specification v0.2, section 7, PDF page 19, tickets/purchase/payment review row |
 | Direct requirements | FR-032, FR-033, FR-036, FR-037 |
 | Related requirements | NFR-012, NFR-013, NFR-015, NFR-022, NFR-025, NFR-056, NFR-085 |
@@ -26,6 +26,20 @@ The inspected source files are identified for reproducible review:
 | `automated_software_engineering_v0.2 (2).pdf` | 3, 16 and 19 | `87e31ab4517b309cc4622e7deb9affa675e11044c8d04fc9a44f2cba3035d635` |
 
 The source review distinguishes ticket acquisition required by the course brief from the simulated payment step introduced by the team's FR-037. FR-037 keeps its recorded Should priority.
+
+### Details the original brief does not specify
+
+The brief PDFs were not available for the MET-157 completion review, so brief v1.0 pages 7-9 were not re-read for it. The findings below rest on two recorded reviews: the 19 November 2026 source review in this record (see Context and source review and the source hashes above), and the [A-12 source review](../../../docs/testing/a12-ticket-scope-review.md), which inspected brief v1.1 pages 7-9 and found their extracted text identical to v1.0.
+
+| Detail | What the recorded reviews state | Source |
+| --- | --- | --- |
+| Whether a ticket purchase requires a payment at all | Not specified. Ticket acquisition and account-associated consultation are required (p7) | 19 November 2026 record |
+| Real versus simulated payment provider | Not specified ("a real payment provider unspecified") | 19 November 2026 record |
+| Payment mechanism (methods, card data, banking or merchant integration) | Not specified ("the payment mechanism ... unspecified") | 19 November 2026 record |
+| Payment outcomes (approval, decline, timeout) and their effect on issuance | Not recorded as a separate finding. The general obligations on temporary failures, retries, duplicate operations and consistency (pp8-9) apply to whatever payment step is chosen | 19 November 2026 record; A-12 review (v1.1 pp8-9) |
+| Refunds or reversals of payments | Refund categories and procedures not specified; scope excluded separately by [A-12](A-12-ticket-transfers-and-refunds.md) | A-12 review (v1.1 pp7-9) |
+
+No new inspection of the brief is claimed. MET-157 completion criterion 5 stays open until a team member re-reads brief v1.0 pages 7-9 against this table and records the result here.
 
 ## Decision
 
@@ -94,3 +108,30 @@ Two implementation limits are relevant to downstream acceptance:
 - The simulator and client checks exercise local boundaries. Live cross-component recovery and final deployment evidence belong to the purchase implementation and release checks.
 
 MET-31 and [MET-187](https://linear.app/metroisjustabus-ase/issue/MET-187/rel-01-review-the-final-release-candidate-and-requirement-coverage) can use this record as A-04 scope evidence. Their implementation and release criteria require their own verification.
+
+## MET-157 completion review
+
+Review date: 10 December 2026. The decision itself is unchanged: payment stays simulated. This section maps the MET-157 completion criteria to evidence.
+
+| Criterion | Evidence | State |
+| --- | --- | --- |
+| Review question and working assumption with the team; teaching-staff clarification where appropriate | Team review: Requirements Specification v0.2, section 7, page 19 ("Kept. Payment stays simulated (A-04)."), with Judit's and Egor's review comments. Teaching-staff clarification: none is recorded in the repository. No clarification is claimed; the brief leaves the detail open (see above) and requires assumptions to be documented and justified, which this record does | Team review recorded; teaching-staff clarification not recorded |
+| Record decision, rationale, date and affected requirement IDs | Decision, Rationale and alternatives, the field table (baseline 1 October 2026, record 19 November 2026) and Impact on components and requirements | Done |
+| Update requirements, design and tests if the decision changes the working assumption | The decision equals the working assumption, so no requirement, design or test change follows. Existing references: [purchase requirements](../../sdd/specs/ticket-purchase/requirements.md) (§2.1, FR-037, PUR-NFR-09, AMB-01, AMB-13), [assumptions register](../../sdd/specs/domain-data-ownership/assumptions.md), [component boundaries](../../sdd/specs/component-boundaries/design.md), [E2E-02 account tickets](../../sdd/specs/e2e-account-tickets/requirements.md) | No change needed |
+| Link the decision record and supporting evidence | This file, the source hashes above, the linked tests and [ticketing acceptance planning](../../sdd/specs/ticketing-tests.md) (MET-157 row) | Done; the Linear link to this file is added by a human when the issue is closed |
+| Check against brief v1.0 pp7-9; record what is not specified | Details the original brief does not specify (above), based on the 19 November 2026 record and the A-12 review; the brief was not re-read for MET-157 | Open: a team member re-reads brief v1.0 pp7-9 |
+| Assess impacts on requirements, component mapping, acceptance tests and delivery evidence | Impact table; Implementation and verification evidence; open limits below | Done; limits below stay open under other issues |
+
+Verification re-run on 10 December 2026 with Python 3.13.18, locked dependencies and throw-away local secrets:
+
+| Command | Result |
+| --- | --- |
+| `uv run --locked --with pytest --with pytest-django pytest --no-migrations payments/tests/test_payment_api.py -q` in `simulators/payment-sim` | 7 passed |
+| `uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations purchases/tests/test_payment_client.py -m unit -q` in `apps/ticketing-service` | 3 passed |
+
+Open limits, unchanged since 19 November 2026 and not closed by this decision:
+
+- `sim_lose_response` still returns 501 and records nothing ([services](../../../simulators/payment-sim/payments/services.py)). The lost-response scenario (AS-07) is covered with a fake client only in [the reconciler test](../../../apps/ticketing-service/purchases/tests/test_reconciler_payment_sim.py). This belongs to MET-31.
+- Live end-to-end and final deployment evidence of the purchase flow belong to MET-31 and MET-187.
+
+Reopen A-04 if real payments, real payment credentials or an external operator requirement for money movement are introduced.

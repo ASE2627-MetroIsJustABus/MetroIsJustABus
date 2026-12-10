@@ -17,7 +17,7 @@ set -euo pipefail
 : "${PAYMENT_SIM_IMAGE:?set PAYMENT_SIM_IMAGE to the payment-sim image of this commit}"
 : "${OUT_DIR:?set OUT_DIR to a new directory for the JUnit reports}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:17}"
-RABBITMQ_IMAGE="${RABBITMQ_IMAGE:-rabbitmq:4}"
+RABBITMQ_IMAGE="${RABBITMQ_IMAGE:-rabbitmq:4.3-management}"
 READY_TIMEOUT_SECONDS="${READY_TIMEOUT_SECONDS:-120}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
