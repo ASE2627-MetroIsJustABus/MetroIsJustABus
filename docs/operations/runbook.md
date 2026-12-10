@@ -54,7 +54,8 @@ curl -s "http://127.0.0.1:$PROM_PORT/api/v1/query" --data-urlencode 'query=outbo
 - **Recover:**
   - fix or restore the dependency;
   - for a defect, roll back the service image (`docker service rollback metro_<service>`) and open an issue with
-    the `correlation_id`.
+    the `correlation_id`; if a whole deployment is wrong, roll the stack back to the last known good
+    ([smoke-checks-and-rollback.md](../deploy/smoke-checks-and-rollback.md)).
 
 ## OutboxBacklog
 
