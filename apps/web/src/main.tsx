@@ -9,7 +9,7 @@ import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
 import { contactChanges, contactErrors, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
-import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView } from "./ConsultationViews";
+import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView, TripView } from "./ConsultationViews";
 import "./style.css";
 
 void i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: { en: { translation: en } } });
@@ -183,7 +183,7 @@ function useView(): View {
 }
 
 const NAV: [string, View, View["name"][]][] = [
-  ["navNetwork", { name: "lines" }, ["lines", "line"]],
+  ["navNetwork", { name: "lines" }, ["lines", "line", "trip"]],
   ["navDepartures", { name: "stops" }, ["stops", "stop"]],
   ["navDisruptions", { name: "disruptions" }, ["disruptions"]],
   ["navAccount", { name: "account" }, ["account"]],
@@ -211,6 +211,7 @@ function App() {
     {view.name === "stops" && <StopsView />}
     {view.name === "stop" && <StopView key={view.id} id={view.id} />}
     {view.name === "disruptions" && <DisruptionsView filters={view.filters ?? {}} />}
+    {view.name === "trip" && <TripView key={`${view.id}-${view.date ?? ""}`} id={view.id} date={view.date} />}
     {view.name === "account" && (session
       ? <Passenger key={session.user.id} session={session} signOut={signOut} />
       : <><p className="muted">{t("signInForAccount")}</p><Auth signedIn={setSession} /></>)}

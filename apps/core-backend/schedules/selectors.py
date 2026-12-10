@@ -428,6 +428,42 @@ def _serialize_trip_for_date(
     }
 
 
+def trip_detail_body(trip_id: uuid.UUID, *, service_date: date, clock: Clock = default_clock) -> dict[str, Any] | None:
+    """One scheduled trip on a service date (FR-009), or None when it does not exist or does not run that date.
+
+    Uses the same resolution (published schedule and variant for the date) and the same status, delay, disruption
+    and timing helpers as line_schedule_body and stop_departures_body, so the three views cannot disagree.
+    """
+    trip = _trip_queryset(active_only=True).select_related("variant__schedule__line").filter(id=trip_id).first()
+    if trip is None:
+        return None
+    line = trip.variant.schedule.line
+    if line.status != Line.Status.ACTIVE:
+        return None
+    schedule, variant = resolve_schedule_and_variant(line, service_date=service_date)
+    if schedule is None or variant is None or variant.id != trip.variant_id:
+        return None
+    window = _trip_service_window(trip, service_date=service_date)
+    disruptions = _load_candidate_disruptions([window], clock=clock)
+    op_status, delay_minutes, trip_disruptions = _trip_impact(
+        trip, line_id=line.id, window=window, disruptions=disruptions, clock=clock
+    )
+    return {
+        "serviceDate": service_date.isoformat(),
+        "lineId": str(line.id),
+        "lineCode": line.code,
+        "lineName": line.name,
+        "variantCode": variant.code,
+        **_serialize_trip_for_date(
+            trip,
+            service_date=service_date,
+            operational_status=op_status,
+            delay_minutes=delay_minutes,
+            disruptions=trip_disruptions,
+        ),
+    }
+
+
 def line_schedule_body(
     line: Line,
     *,

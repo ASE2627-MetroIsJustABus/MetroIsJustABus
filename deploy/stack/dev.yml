@@ -426,8 +426,9 @@ services:
     ports:
       - "8003:8000"
     networks:
-      - default
-      - occupancy-data
+      default:
+        aliases: [occupancy-api] # upstream name in apps/web/nginx.conf (public expected crowding only, FR-009)
+      occupancy-data: {}
     deploy: *app-deploy
 
   occupancy-consumer:

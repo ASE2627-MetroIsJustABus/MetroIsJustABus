@@ -18,11 +18,13 @@ from schedules.api.views import (
     StaffScheduleVariantTripDetailView,
     StaffScheduleVariantTripListCreateView,
     StopDeparturesView,
+    TripDetailView,
 )
 
 urlpatterns = [
     path("lines/<uuid:line_id>/schedule", LineScheduleView.as_view(), name="line-schedule"),
     path("stops/<uuid:stop_id>/departures", StopDeparturesView.as_view(), name="stop-departures"),
+    path("trips/<uuid:trip_id>", TripDetailView.as_view(), name="trip-detail"),
     path("staff/holidays", StaffHolidayListCreateView.as_view(), name="staff-holiday-list-create"),
     path("staff/holidays/<uuid:holiday_id>", StaffHolidayDetailView.as_view(), name="staff-holiday-detail"),
     path(

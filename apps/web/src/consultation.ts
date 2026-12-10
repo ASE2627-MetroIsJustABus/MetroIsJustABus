@@ -52,6 +52,7 @@ export type View =
   | { name: "stops" }
   | { name: "stop"; id: string }
   | { name: "disruptions"; filters?: DisruptionFilters }
+  | { name: "trip"; id: string; date?: string }
   | { name: "account" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -61,6 +62,7 @@ const FILTER_KEYS = ["status", "line", "stop", "from", "to"] as const;
 export function viewHash(view: View): string {
   if (view.name === "line") return `#/lines/${view.id}`;
   if (view.name === "stop") return `#/stops/${view.id}`;
+  if (view.name === "trip") return view.date ? `#/trips/${view.id}?date=${view.date}` : `#/trips/${view.id}`;
   if (view.name === "disruptions" && view.filters) {
     const query = new URLSearchParams();
     for (const key of FILTER_KEYS) { const value = view.filters[key]; if (value) query.set(key, value); }
@@ -85,6 +87,10 @@ export function parseView(hash: string): View {
   const [section, id] = path.split("/");
   if (section === "lines" && id && UUID.test(id)) return { name: "line", id };
   if (section === "stops" && id && UUID.test(id)) return { name: "stop", id };
+  if (section === "trips" && id && UUID.test(id)) {
+    const date = new URLSearchParams(text).get("date");
+    return date && DAY.test(date) ? { name: "trip", id, date } : { name: "trip", id };
+  }
   if (!id && section === "disruptions") {
     const filters = parseFilters(text);
     return filters ? { name: "disruptions", filters } : { name: "disruptions" };
@@ -133,4 +139,11 @@ export function searchResults(lines: { id: string; code: string; name: string }[
     ...lines.map(({ id, code, name }) => ({ type: "line" as const, id, code, name, href: viewHash({ name: "line", id }) })),
     ...stops.map(({ id, code, name }) => ({ type: "stop" as const, id, code, name, href: viewHash({ name: "stop", id }) })),
   ];
+}
+
+// FR-009 / A-11: the public expected crowding is a coarse level or a status, shown as a label, never as a number.
+export type Crowding = { expectedCrowding: "LOW" | "MEDIUM" | "HIGH" | "UNKNOWN" | "STALE" };
+
+export function crowdingKey(result: Crowding | "error"): string {
+  return result === "error" ? "crowdingUnavailable" : `crowding_${result.expectedCrowding}`;
 }

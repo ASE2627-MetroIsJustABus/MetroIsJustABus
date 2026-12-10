@@ -52,3 +52,19 @@ def test_every_consultation_route_of_the_web_app_answers_a_visitor(network: tupl
 def test_account_routes_still_need_a_session() -> None:
     response = APIClient().get(f"{API}/auth/session")
     assert response.status_code == 401
+
+
+@pytest.mark.req("FR-009")
+def test_the_trip_route_used_by_the_web_answers_a_visitor() -> None:
+    from datetime import date, time
+
+    from schedules.tests.test_disruption_adjusted_schedules import _setup_published_corridor
+
+    _, _, trips = _setup_published_corridor(
+        line_code="V9",
+        stop_codes=["V9-1", "V9-2"],
+        service_date=date(2026, 12, 10),
+        trips_spec=[("V9-T", time(8, 0), [0, 5])],
+    )
+    response = APIClient().get(f"{API}/trips/{trips['V9-T'].id}", {"serviceDate": "2026-12-10"})
+    assert response.status_code == 200

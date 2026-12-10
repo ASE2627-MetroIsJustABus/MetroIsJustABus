@@ -17,14 +17,18 @@ const slices = {
     // FR-024: public consultation, no account (FR-001/002/003/005/007/010/011/012/013).
     "/api/core/v1/lines", "/api/core/v1/lines/{line_id}/stops", "/api/core/v1/stops", "/api/core/v1/stops/{stop_id}/lines",
     "/api/core/v1/stops/{stop_id}/departures", "/api/core/v1/disruptions",
+    // FR-009: one scheduled trip on a service date.
+    "/api/core/v1/trips/{trip_id}", "/api/core/v1/lines/{line_id}/schedule",
   ],
   ticketing: ["/api/ticketing/v1/ticket-types", "/api/ticketing/v1/purchases", "/api/ticketing/v1/tickets"],
   notification: ["/api/notifications/v1/inbox"],
+  // FR-009 / A-11: the public, coarse expected crowding of a trip (the only occupancy route the web uses).
+  occupancy: ["/api/occupancy/v1/trips/{trip_id}/expected-crowding"],
 };
 try {
   for (const [service, paths] of Object.entries(slices)) {
     const schemaFile = join(scratch, `${service}.json`);
-    const project = service === "core" ? "apps/core-backend" : service === "ticketing" ? "apps/ticketing-service" : "apps/notification-service";
+    const project = { core: "apps/core-backend", ticketing: "apps/ticketing-service", notification: "apps/notification-service", occupancy: "apps/occupancy-service" }[service];
     const result = spawnSync("uv", ["run", "--project", join(root, project), "python", join(root, "contracts/generate_openapi.py"), "--service", service, "--output", schemaFile, ...paths.flatMap((path) => ["--path", path])], { cwd: scratch, encoding: "utf8" });
     if (result.status !== 0) throw new Error(result.stderr || "OpenAPI generation failed");
     const schema = JSON.parse(readFileSync(schemaFile, "utf8"));
