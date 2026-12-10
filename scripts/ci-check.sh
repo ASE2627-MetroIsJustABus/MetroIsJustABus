@@ -124,6 +124,11 @@ if changed "^contracts/|^tests/system/|$SHARED"; then
     --with cryptography --with 'jsonschema[format]>=4.23,<5' python -m pytest tests/system/tests/test_data01_safety.py \
     -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
+if changed "^tests/system/|$SHARED"; then
+  gate "deployed-contracts: availability calculation (NFR-026)" clean_env uv run --no-project --python 3.13 \
+    --with pytest python -m pytest tests/system/tests/test_nfr026_availability.py \
+    -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
+fi
 if changed "^\.github/workflows/|^deploy/|^scripts/ci/|^tests/system/|$SHARED"; then
   gate "deployed-contracts: dev/prod separation guards (NFR-095)" clean_env uv run --no-project --python 3.13 \
     --with pytest --with 'pyyaml>=6,<7' python -m pytest tests/system/tests/test_nfr095_environment_separation.py \
