@@ -10,45 +10,45 @@
 services:
   core-backend:
     environment:
-      ALLOWED_HOSTS: '["core-backend","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["core-backend","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   core-relay:
     environment:
-      ALLOWED_HOSTS: '["core-backend","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["core-backend","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   ticketing-service:
     environment:
-      ALLOWED_HOSTS: '["ticketing-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   ticketing-relay:
     environment:
-      ALLOWED_HOSTS: '["ticketing-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   ticketing-reconciler:
     environment:
-      ALLOWED_HOSTS: '["ticketing-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   notification-service:
     environment:
-      ALLOWED_HOSTS: '["notification-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["notification-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   notification-consumer:
     environment:
-      ALLOWED_HOSTS: '["notification-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["notification-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   occupancy-service:
     environment:
-      ALLOWED_HOSTS: '["occupancy-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["occupancy-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
 
   occupancy-consumer:
     environment:
-      ALLOWED_HOSTS: '["occupancy-service","localhost","${PROD_PUBLIC_HOST}"]'
+      ALLOWED_HOSTS: '["occupancy-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
       JWT_ISSUER: metro-prod
