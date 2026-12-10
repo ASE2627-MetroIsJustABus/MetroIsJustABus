@@ -129,6 +129,27 @@ jobs:
         run: ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh post
       - name: Smoke check prod through the published ports
         run: bash scripts/deploy/promotion-check.sh smoke
+      # NFR-073 (MET-128): essential functions, read-only, and every published component on this commit.
+      - name: Smoke check essential functions (NFR-073)
+        run: >-
+          python3 scripts/deploy/smoke_check.py --expected-revision "$TAG"
+          --out "$RUNNER_TEMP/smoke/smoke-prod.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the smoke check result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-check-prod
+          path: ${{ runner.temp }}/smoke/
+          if-no-files-found: warn
+          retention-days: 90
+      # Only after a passed smoke check: the target of a manual rollback (docs/deploy/smoke-checks-and-rollback.md).
+      - name: Record prod last known good (NFR-073)
+        env:
+          STACK_FILES: deploy/stack/dev.yml deploy/stack/prod.override.yml
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          bash scripts/deploy/rollback.sh record
       # NFR-094 (MET-142): every application service in prod must run the promoted commit, by its image label and
       # by its own /health/version answer. Exit 2 on any mismatch fails this job. Read-only, no secret is read.
       - name: Reconcile running production version with the promoted commit (NFR-094)
