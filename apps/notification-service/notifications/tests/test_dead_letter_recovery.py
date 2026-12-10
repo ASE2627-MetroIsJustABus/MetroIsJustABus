@@ -94,7 +94,7 @@ def test_failed_event_is_retained_with_context_and_replayed_once_without_duplica
         # 2. Inspection is non-destructive and shows the diagnostic context.
         inspector = DeadLetterQueue(channel, dlq, properties_factory=pika.BasicProperties, confirm_mode_enabled=True)
         (entry,) = inspector.inspect()
-        assert _depth(channel, dlq) == 1
+        assert _wait_for(lambda: _depth(channel, dlq) == 1)
         assert entry.body == body
         assert entry.event_id == str(event_id) and entry.message_id == str(event_id)
         assert entry.event_type == "DisruptionCreated" and entry.producer == "core-backend"
@@ -108,7 +108,7 @@ def test_failed_event_is_retained_with_context_and_replayed_once_without_duplica
         listed = _command_lines("--queue", queue, "list")
         assert [row["eventId"] for row in listed] == [str(event_id)] and "body" not in listed[0]
         assert _command_lines("--queue", queue, "list", "--show-payload")[0]["body"] == body.decode()
-        assert _depth(channel, dlq) == 1
+        assert _wait_for(lambda: _depth(channel, dlq) == 1)
 
         # 3. Cause fixed: a selected replay is applied exactly once.
         consumer.dispatchers = None

@@ -6,9 +6,11 @@
 #   bash scripts/ci-check.sh --base <ref>
 #   bash scripts/ci-check.sh --allow-skip   # exit 0 even if a scanner is missing (result is then partial)
 #
-# Gates: ruff, contracts, deployed-contract unit guards, containerisation guards, commit trailers, gitleaks, security (bandit + Trivy),
-# makemigrations --check (ticketing, occupancy) and the pytest command of each changed component. A gate whose tool is
-# missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is given: it is not a full CI result.
+# Gates: ruff, the NFR-084 gate self-test, contracts, deployed-contract unit guards, containerisation guards,
+# pipeline guards (NFR-091, NFR-093), architecture guards (NFR-004, NFR-020, NFR-032, NFR-090), commit trailers, gitleaks,
+# security (bandit + Trivy), makemigrations --check (ticketing, occupancy) and the pytest command of each changed
+# component. A gate whose tool is missing is SKIPPED, and a run with a skipped gate fails unless --allow-skip is
+# given: it is not a full CI result.
 # Every component runs in its own process with a clean environment (only OS variables plus that CI job's env block),
 # so nothing leaks between components. ticketing-service runs on a throw-away postgres:17 container and
 # occupancy-service runs on throw-away postgres:17 and rabbitmq:4 containers, like CI. Secrets are dummy values,
@@ -87,8 +89,11 @@ changed() { [ "$ALL" -eq 1 ] && return 0; printf '%s\n' "$CHANGED" | grep -qE "$
 SHARED='^(packages/metro_common/|\.github/workflows/|scripts/ci-check\.sh$)'
 
 # ---------- static gates ----------
-gate "lint: ruff check" uvx ruff check .
-gate "lint: ruff format --check" uvx ruff format --check .
+# ruff is pinned as in ci.yml (NFR-084); tests/quality checks that both use the same version.
+gate "lint: ruff check" uvx ruff@0.16.9 check .
+gate "lint: ruff format --check" uvx ruff@0.16.9 format --check .
+gate "static-analysis gate self-test" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
 
 contracts() {
   uv sync -q --locked --project packages/metro_common --group contracts &&
@@ -116,12 +121,34 @@ if changed "^contracts/|^tests/system/|$SHARED"; then
     --with cryptography --with 'jsonschema[format]>=4.23,<5' python -m pytest tests/system/tests/test_data01_safety.py \
     -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
 fi
+if changed "^\.github/workflows/|^deploy/|^scripts/ci/|^tests/system/|$SHARED"; then
+  gate "deployed-contracts: dev/prod separation guards (NFR-095)" clean_env uv run --no-project --python 3.13 \
+    --with pytest --with 'pyyaml>=6,<7' python -m pytest tests/system/tests/test_nfr095_environment_separation.py \
+    -o pythonpath=tests/system -o 'markers=req: Requirement traceability' -q
+fi
 
 # NFR-096: static guards on the container definitions. The full-environment run
 # (tests/system/run_containerised_environment.py) builds every image and runs only in GitHub CI.
 if changed "Dockerfile$|^deploy/|^tests/deployment/|^\.dockerignore$|^\.gitignore$|^docs/architecture/|$SHARED"; then
   gate "containerisation guards (NFR-096)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
     python -m pytest tests/deployment -o 'markers=req: Requirement traceability' -q
+fi
+
+gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
+  python -m pytest tests/pipeline -q
+
+# Fast (plain pytest over repository files), so it always runs: boundaries, isolation, ownership and pipeline coverage.
+gate "architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
+  --with pyyaml python -m pytest tests/architecture -q
+
+if changed "^scripts/release/|^tests/release/|$SHARED"; then
+  gate "tests: release (DEL-01, REL-01)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/release -o pythonpath=. -q
+fi
+
+if changed "^scripts/report/|^tests/report/|$SHARED"; then
+  gate "tests: report (DEL-03)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/report -o pythonpath=. -q
 fi
 
 trailers() {
@@ -245,7 +272,7 @@ start_rabbitmq() {
   docker run -d --rm --name "$RMQ_CONTAINER" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
-    docker exec "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
+    docker exec --user rabbitmq "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
     sleep 1
   done
   RMQ_PORT="$(docker port "$RMQ_CONTAINER" 5672/tcp | head -1 | sed 's/.*://')"

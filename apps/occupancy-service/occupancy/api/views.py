@@ -4,6 +4,7 @@ from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from metro_common.correlation import get_correlation_id
 from rest_framework.generics import ListAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,10 +13,11 @@ from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
 from common.schema import ErrorResponseSerializer
-from occupancy import selectors, services
+from occupancy import crowding, selectors, services
 from occupancy.api.serializers import (
     ESTIMATION_NOTE,
     CapacityConfigurationRequestSerializer,
+    PublicExpectedCrowdingResponseSerializer,
     StaffPeakUsageResponseSerializer,
     StaffStopHourlyUsageResponseSerializer,
     StaffStopUsageResponseSerializer,
@@ -311,3 +313,28 @@ class StaffStopHourlyUsageAnalyticsView(APIView):
                 **summary,
             }
         )
+
+
+class PublicTripExpectedCrowdingView(APIView):
+    """Public coarse historical expected-crowding endpoint for upcoming trips (FR-053, A-11)."""
+
+    permission_classes = [AllowAny]  # public on purpose: visitors and passengers share coarse crowding (A-11)
+    authentication_classes: list[type[object]] = []
+
+    @extend_schema(
+        summary="Get public coarse historical expected crowding for a trip occurrence (FR-053, A-11)",
+        parameters=[TripOccupancyDetailQuerySerializer],
+        responses={
+            200: PublicExpectedCrowdingResponseSerializer,
+            400: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, trip_id: uuid.UUID) -> Response:
+        query = TripOccupancyDetailQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        result = crowding.get_public_expected_crowding(
+            trip_id,
+            query.validated_data["serviceDate"],
+            clock=default_clock,
+        )
+        return Response(PublicExpectedCrowdingResponseSerializer(result).data)
