@@ -59,6 +59,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/core/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View my profile (FR-022)
+         * @description The caller's own profile (FR-022). Only contact data is editable; identity is read-only (A-14).
+         */
+        get: operations["me_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update my contact data: contactEmail, phone (FR-022, A-14)
+         * @description The caller's own profile (FR-022). Only contact data is editable; identity is read-only (A-14).
+         */
+        patch: operations["me_profile_partial_update"];
+        trace?: never;
+    };
     "/api/core/v1/lines": {
         parameters: {
             query?: never;
@@ -344,6 +368,30 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             status: components["schemas"]["UserStatusEnum"];
         };
+        PatchedProfileUpdateRequest: {
+            /** Format: email */
+            contactEmail?: string;
+            /** @description Up to 32 characters: digits, spaces and + - ( ) . (may be blank). */
+            phone?: string;
+        };
+        ProfileResponse: {
+            /**
+             * Format: email
+             * @description Where email notifications go; editable.
+             */
+            contactEmail: string;
+            /**
+             * Format: email
+             * @description Login email; read-only (A-14).
+             */
+            readonly email: string;
+            /** @description Read-only after registration (A-14). */
+            readonly fullName: string;
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Optional contact phone; editable. */
+            phone: string;
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
@@ -561,6 +609,88 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_profile_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_profile_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

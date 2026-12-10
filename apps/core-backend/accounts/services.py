@@ -157,3 +157,20 @@ def end_session(*, session_id: uuid.UUID, user_id: uuid.UUID, clock: Clock = def
     ).update(revoked_at=clock.now())
     if revoked:
         logger.info("user_session_ended", user_id=str(user_id), session_id=str(session_id))
+
+
+def update_contact_data(
+    *, user_id: uuid.UUID, contact_email: str | None = None, phone: str | None = None
+) -> AccountProfile:
+    """Change only the contact data used for notifications (FR-022); identity stays as registered (A-14)."""
+    with transaction.atomic():
+        profile = AccountProfile.objects.select_for_update().select_related("user").get(user_id=user_id)
+        fields = []
+        if contact_email is not None:
+            profile.contact_email = contact_email
+            fields.append("contact_email")
+        if phone is not None:
+            profile.phone = phone
+            fields.append("phone")
+        profile.save(update_fields=[*fields, "updated_at"])
+    return profile

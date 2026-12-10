@@ -56,3 +56,14 @@ def session_body(session: AuthSession) -> dict[str, Any]:
         "expiresAt": to_iso(session.expires_at),
         "user": account_body(session.user, role=session.role),
     }
+
+
+def profile_body(profile: AccountProfile) -> dict[str, Any]:
+    """The passenger's own profile (FR-022): identity read-only, contact data editable (A-14)."""
+    return {
+        "id": str(profile.user_id),
+        "email": profile.user.email,
+        "fullName": profile.full_name,
+        "contactEmail": profile.contact_email,
+        "phone": profile.phone,
+    }
