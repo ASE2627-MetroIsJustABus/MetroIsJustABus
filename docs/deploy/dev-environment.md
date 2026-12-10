@@ -90,16 +90,19 @@ Dev environment check FAILED: 6 missing item(s):
 
 ## Start dependencies in Swarm
 
-Swarm ignores `depends_on`. Start order is handled by retries and health instead:
+Swarm ignores `depends_on`. Start order is handled by retries and health instead. Every service uses
+`restart_policy: condition: any` (NFR-099, NFR-027): a task that exits for any reason, including a clean stop by a
+host reboot or Docker daemon restart, is replaced. With `on-failure`, a reboot left every task "Complete" and the
+stack stayed at 0/1 until each service was force-updated by hand.
 - **Databases and RabbitMQ:** each has a healthcheck (`pg_isready`, `rabbitmq-diagnostics -q ping`) and
-  `restart_policy: on-failure`.
+  `restart_policy: any`.
 - **APIs:**
-  - They connect with a bounded timeout and restart on failure.
+  - They connect with a bounded timeout and are restarted when they exit.
   - Docker `HEALTHCHECK` (from the image) probes `/health/live`.
   - `/health/ready` reports the database, and the post-deploy check waits for it.
   - Updates use `start-first` with `failure_action: rollback`, except payment-sim (`stop-first`, because of SQLite).
 - **Workers** (relays, consumers, reconciler):
-  - They exit non-zero when the broker or database is unavailable, and are restarted by `on-failure` with a 5 s
+  - They exit non-zero when the broker or database is unavailable, and are restarted (`any`) with a 5 s
     delay (NFR-012).
   - The image `HEALTHCHECK` probes HTTP port 8000, which workers do not serve, so it is disabled for them
     (`healthcheck: disable: true`). Otherwise Swarm would keep replacing them as unhealthy.

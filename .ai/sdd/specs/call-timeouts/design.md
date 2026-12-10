@@ -75,5 +75,5 @@ publish); the publish then raises, the relay stops (CT-05) and the row stays `PE
 
 - `tests/system/distributed-architecture.compose.yml` (local MET-83 stack): `relay` and `notification-consumer`
   get `restart: unless-stopped` (CT-05).
-- `deploy/stack/dev.yml`: no relay or consumer services exist yet; the existing services use
-  `restart_policy: condition: on-failure`. Adding the worker roles is MET-147.
+- `deploy/stack/dev.yml`: every service, workers included, uses `restart_policy: condition: any` (environments
+  T-08), which also covers CT-05's non-zero exits.
