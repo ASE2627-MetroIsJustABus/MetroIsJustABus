@@ -14,7 +14,7 @@ test("NFR-001: browser passenger uses core, ticketing and independent notificati
     const url = new URL(response.url());
     if (url.pathname.startsWith("/api/")) observed.push({ path: url.pathname, status: response.status() });
   });
-  await page.goto("/");
+  await page.goto("/#/account");
   writeFileSync("/evidence/runtime.json", JSON.stringify(await page.evaluate(() => ({ secure_context: window.isSecureContext, random_uuid_available: typeof crypto.randomUUID === "function" }))));
   await page.getByLabel("Full name").fill("Architecture passenger");
   await page.getByLabel("Email", { exact: true }).fill(process.env.DEMO_EMAIL);

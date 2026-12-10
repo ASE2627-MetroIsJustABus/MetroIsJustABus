@@ -35,3 +35,20 @@ footer { font-size: .85rem; margin-top: 1.5rem; } [role=alert] { color: #8d2418;
   .card { padding: 1.75rem; border-radius: 16px; }
 }
 @media (min-width: 760px) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } footer { margin-top: 2rem; } }
+/* FR-024: public consultation. Mobile-first like the rest (NFR-060): the nav wraps, links are 44 px touch targets. */
+.nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.nav a, .row-link { display: inline-flex; align-items: center; min-height: 44px; }
+.nav a { padding: .4rem .9rem; border-radius: 999px; background: #e8f1ec; color: #17352b; font-weight: 600; text-decoration: none; }
+.nav a[aria-current=page] { background: #196047; color: white; }
+a { color: #0b5e44; text-decoration: underline; text-underline-offset: 2px; }
+a:focus-visible, select:focus-visible { outline: 3px solid #0075aa; outline-offset: 3px; }
+.plain > li, .stops > li, .board > li { border-top: 1px solid #d5e0da; padding: .35rem 0; overflow-wrap: anywhere; }
+.stops { list-style: decimal; padding-inline-start: 1.5rem; }
+.row-link { gap: .4rem; flex-wrap: wrap; }
+.muted { color: #4d6a5e; font-size: .95rem; }
+.badge { display: inline-block; margin: .25rem 0; padding: .15rem .6rem; border-radius: 6px; background: #fdecd2; color: #6b3d00; font-size: .9rem; }
+select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6rem; font-size: 1rem; border: 1px solid #7d978b; border-radius: 6px; background: white; }
+.window { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; max-width: none; }
+.board .time { font-size: 1.25rem; font-weight: 650; }
+.status { font-weight: 600; } .status-delayed { color: #8a4b00; } .status-cancelled, .status-diverted { color: #8d2418; }
+@media (min-width: 640px) { .window { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; } .window button { margin-bottom: .9rem; } }

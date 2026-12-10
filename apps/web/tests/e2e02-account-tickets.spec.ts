@@ -25,7 +25,7 @@ function isPurchasePost(url: string, method: string): boolean {
 async function register(page: Page, label: string): Promise<Passenger> {
   const email = `e2e02-${label}-${crypto.randomUUID()}@example.invalid`;
   const password = `pw-${crypto.randomUUID()}`;
-  await page.goto("/");
+  await page.goto("/#/account");
   await page.getByLabel("Full name").fill(`E2E-02 passenger ${label}`);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
