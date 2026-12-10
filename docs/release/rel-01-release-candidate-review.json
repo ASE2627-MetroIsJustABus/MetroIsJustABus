@@ -1,0 +1,1671 @@
+{
+  "candidateSha": "789c227",
+  "verdict": "BLOCKED",
+  "summary": {
+    "totalFrNfr": 149,
+    "totalReqTests": 92,
+    "totalEvidenceDocs": 89,
+    "recordedDecisions": 12,
+    "totalDecisions": 14,
+    "mustTotalCount": 113,
+    "mustDoneCount": 37,
+    "mustPendingCount": 68,
+    "mustStateCounts": {
+      "Done-with-evidence": 45,
+      "Implemented-no-evidence": 42,
+      "Pending": 10,
+      "Tests-only": 16
+    },
+    "optionalDispositionCounts": {
+      "Deferred": 15,
+      "Excluded": 1,
+      "Implemented": 20
+    }
+  },
+  "decisions": [
+    {
+      "id": "A-01",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Pending",
+      "files": [
+        ".ai/steering/decisions/A-01-schedule-variants.md"
+      ]
+    },
+    {
+      "id": "A-02",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Pending",
+      "files": [
+        ".ai/steering/decisions/A-02-disruption-sources.md"
+      ]
+    },
+    {
+      "id": "A-03",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Pending",
+      "files": [
+        ".ai/steering/decisions/A-03-boarding-attribution.md"
+      ]
+    },
+    {
+      "id": "A-04",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "files": [
+        ".ai/steering/decisions/A-04-simulated-payment-scope.md"
+      ]
+    },
+    {
+      "id": "A-05",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Pending",
+      "files": [
+        "docs/decisions/a05-a13-validation-input-context.md"
+      ]
+    },
+    {
+      "id": "A-06",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Done-with-evidence",
+      "files": [
+        ".ai/steering/decisions/A-06-notification-channels.md"
+      ]
+    },
+    {
+      "id": "A-07",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Pending",
+      "files": [
+        ".ai/steering/decisions/A-07-staff-roles.md"
+      ]
+    },
+    {
+      "id": "A-08",
+      "recorded": false,
+      "status": "Backlog",
+      "matrixState": "Pending",
+      "files": []
+    },
+    {
+      "id": "A-09",
+      "recorded": false,
+      "status": "Backlog",
+      "matrixState": "Pending",
+      "files": []
+    },
+    {
+      "id": "A-10",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "files": [
+        ".ai/steering/decisions/A-10-network-size-and-performance-load.md"
+      ]
+    },
+    {
+      "id": "A-11",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "files": [
+        ".ai/steering/decisions/A-11-public-expected-crowding.md"
+      ]
+    },
+    {
+      "id": "A-12",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "files": [
+        ".ai/steering/decisions/A-12-ticket-transfers-and-refunds.md"
+      ]
+    },
+    {
+      "id": "A-13",
+      "recorded": true,
+      "status": "Backlog",
+      "matrixState": "Pending",
+      "files": [
+        "docs/decisions/a05-a13-validation-input-context.md"
+      ]
+    },
+    {
+      "id": "A-14",
+      "recorded": true,
+      "status": "Done",
+      "matrixState": "Pending",
+      "files": [
+        ".ai/steering/decisions/A-14-identity-edit-limits.md"
+      ]
+    }
+  ],
+  "mustGaps": [
+    {
+      "id": "FR-001",
+      "linearIssue": "MET-5",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-002",
+      "linearIssue": "MET-6",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 3,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-003",
+      "linearIssue": "MET-7",
+      "matrixState": "Tests-only",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-005",
+      "linearIssue": "MET-9",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-006",
+      "linearIssue": "MET-10",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-009",
+      "linearIssue": "MET-13",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "FR-011",
+      "linearIssue": "MET-15",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-012",
+      "linearIssue": "MET-16",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-020",
+      "linearIssue": "MET-19",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-021",
+      "linearIssue": "MET-20",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-031",
+      "linearIssue": "MET-25",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-032",
+      "linearIssue": "MET-26",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-033",
+      "linearIssue": "MET-27",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 4,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-034",
+      "linearIssue": "MET-28",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-035",
+      "linearIssue": "MET-29",
+      "matrixState": "Tests-only",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-040",
+      "linearIssue": "MET-32",
+      "matrixState": "Tests-only",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-041",
+      "linearIssue": "MET-33",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 3,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-042",
+      "linearIssue": "MET-34",
+      "matrixState": "Tests-only",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-043",
+      "linearIssue": "MET-35",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-044",
+      "linearIssue": "MET-36",
+      "matrixState": "Tests-only",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-046",
+      "linearIssue": "MET-38",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-050",
+      "linearIssue": "MET-41",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-051",
+      "linearIssue": "MET-42",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 4,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-055",
+      "linearIssue": "MET-46",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-060",
+      "linearIssue": "MET-48",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-061",
+      "linearIssue": "MET-49",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-070",
+      "linearIssue": "MET-58",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-071",
+      "linearIssue": "MET-59",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-072",
+      "linearIssue": "MET-60",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-073",
+      "linearIssue": "MET-61",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-074",
+      "linearIssue": "MET-62",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-075",
+      "linearIssue": "MET-63",
+      "matrixState": "Tests-only",
+      "ciTestCount": 4,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-080",
+      "linearIssue": "MET-65",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-082",
+      "linearIssue": "MET-67",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-090",
+      "linearIssue": "MET-70",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-091",
+      "linearIssue": "MET-71",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-092",
+      "linearIssue": "MET-72",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-095",
+      "linearIssue": "MET-75",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 2,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "FR-105",
+      "linearIssue": "MET-82",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-001",
+      "linearIssue": "MET-83",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-002",
+      "linearIssue": "MET-84",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 3,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-005",
+      "linearIssue": "MET-87",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-010",
+      "linearIssue": "MET-89",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-011",
+      "linearIssue": "MET-90",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-025",
+      "linearIssue": "MET-101",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-027",
+      "linearIssue": "MET-103",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-030",
+      "linearIssue": "MET-104",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-031",
+      "linearIssue": "MET-105",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-032",
+      "linearIssue": "MET-106",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 4,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-051",
+      "linearIssue": "MET-114",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 4,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-052",
+      "linearIssue": "MET-115",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-054",
+      "linearIssue": "MET-117",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-060",
+      "linearIssue": "MET-121",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-072",
+      "linearIssue": "MET-127",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 2,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-073",
+      "linearIssue": "MET-128",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-081",
+      "linearIssue": "MET-130",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-082",
+      "linearIssue": "MET-131",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-084",
+      "linearIssue": "MET-133",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 2,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-085",
+      "linearIssue": "MET-134",
+      "matrixState": "Tests-only",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Tests-only: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-087",
+      "linearIssue": "MET-136",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 1,
+      "evidenceDocCount": 0,
+      "gapReason": "Implemented-no-evidence: missing docs/testing evidence"
+    },
+    {
+      "id": "NFR-090",
+      "linearIssue": "MET-138",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-091",
+      "linearIssue": "MET-139",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 2,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-092",
+      "linearIssue": "MET-140",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-093",
+      "linearIssue": "MET-141",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-094",
+      "linearIssue": "MET-142",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 2,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-095",
+      "linearIssue": "MET-143",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-096",
+      "linearIssue": "MET-144",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 3,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-097",
+      "linearIssue": "MET-145",
+      "matrixState": "Done-with-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Tests exist outside CI; missing CI test execution and/or evidence doc"
+    },
+    {
+      "id": "NFR-098",
+      "linearIssue": "MET-146",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-099",
+      "linearIssue": "MET-147",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-100",
+      "linearIssue": "MET-148",
+      "matrixState": "Pending",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Pending implementation and automated tests"
+    },
+    {
+      "id": "NFR-110",
+      "linearIssue": "MET-149",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 1,
+      "gapReason": "Implemented-no-evidence: missing CI test coverage"
+    },
+    {
+      "id": "NFR-111",
+      "linearIssue": "MET-150",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-112",
+      "linearIssue": "MET-151",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-113",
+      "linearIssue": "MET-152",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    },
+    {
+      "id": "NFR-114",
+      "linearIssue": "MET-153",
+      "matrixState": "Implemented-no-evidence",
+      "ciTestCount": 0,
+      "evidenceDocCount": 0,
+      "gapReason": "Missing CI tests and docs/testing evidence"
+    }
+  ],
+  "optionalDispositions": [
+    {
+      "id": "FR-007",
+      "priority": "Should",
+      "title": "Filter schedules by date and time range",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for core-backend, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-008",
+      "priority": "Should",
+      "title": "Search lines and stops by name or identifier",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Search lines and stops by name or identifier (Should) is unavailable in this candidate for core-backend, web; no mandatory obligation breached."
+    },
+    {
+      "id": "FR-014",
+      "priority": "Should",
+      "title": "List and filter active disruptions",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "List and filter active disruptions (Should) is unavailable in this candidate for core-backend, web; no mandatory obligation breached."
+    },
+    {
+      "id": "FR-022",
+      "priority": "Should",
+      "title": "View profiles and edit contact details",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Deferred",
+      "rationale": "Only decision A-14 is recorded; docs/testing/nfr-055-security.md notes the passenger profile endpoint is not implemented in core-backend yet.",
+      "impact": "Passengers cannot view or edit contact profile details via API/UI in this candidate."
+    },
+    {
+      "id": "FR-023",
+      "priority": "Should",
+      "title": "Delete a passenger account and handle associated data",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Deferred",
+      "rationale": "A-14 records identity edit constraints and A-09 (history retention) remains open; no deletion endpoint or automated test exists.",
+      "impact": "Self-service account deletion and cross-service anonymisation remain unavailable."
+    },
+    {
+      "id": "FR-024",
+      "priority": "Should",
+      "title": "Allow public network consultation without an account",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) present (Linear: Backlog); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for core-backend, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-036",
+      "priority": "Should",
+      "title": "Confirm purchases, including asynchronous completion",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "7 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for notification-service, ticketing-service, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-037",
+      "priority": "Should",
+      "title": "Integrate a simulated payment step",
+      "linearStatus": "In Review",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "3 CI test file(s) present (Linear: In Review); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for simulators, ticketing-service, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-047",
+      "priority": "Should",
+      "title": "Record failed validation attempts for audit",
+      "linearStatus": "Done",
+      "matrixState": "Tests-only",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for ticketing-service; low residual documentation risk."
+    },
+    {
+      "id": "FR-048",
+      "priority": "Should",
+      "title": "Configure validity rules by ticket type",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Configure validity rules by ticket type (Should) is unavailable in this candidate for ticketing-service; no mandatory obligation breached."
+    },
+    {
+      "id": "FR-053",
+      "priority": "Should",
+      "title": "Show expected crowding based on historical boardings",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Deferred",
+      "rationale": "ADR A-11 approves the coarse public crowding policy, but docs/testing/a11-public-crowding-review.md states historical algorithm, rules, and API/UI implementation remain prerequisites.",
+      "impact": "Passengers and visitors do not receive historical expected-crowding levels on public views."
+    },
+    {
+      "id": "FR-065",
+      "priority": "Should",
+      "title": "Expand subscriptions and deduplicate overlapping matches",
+      "linearStatus": "Done",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "3 CI test file(s) and 1 evidence doc(s) (Linear: Done).",
+      "impact": "Delivered and verified in notification-service; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "FR-067",
+      "priority": "Should",
+      "title": "Provide a passenger notification inbox and history",
+      "linearStatus": "Done",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) and 2 evidence doc(s) (Linear: Done).",
+      "impact": "Delivered and verified in notification-service, web; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "FR-076",
+      "priority": "Could",
+      "title": "Schedule changes to take effect in the future",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Excluded",
+      "rationale": "Listed under 'Future Features (v2+)' ('Scheduled future-dated network changes') in .ai/steering/product.md; no implementation or tests exist in v1.",
+      "impact": "Staff network/schedule changes apply directly; future-dated cutovers are out of v1 scope."
+    },
+    {
+      "id": "FR-083",
+      "priority": "Should",
+      "title": "Show aggregated boarding and ticket-sales indicators",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for occupancy-service, ticketing-service, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-084",
+      "priority": "Should",
+      "title": "Look up tickets and validation history for support",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Look up tickets and validation history for support (Should) is unavailable in this candidate for ticketing-service, web; no mandatory obligation breached."
+    },
+    {
+      "id": "FR-094",
+      "priority": "Should",
+      "title": "Plan disruptions with a future start",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for core-backend, web; low residual documentation risk."
+    },
+    {
+      "id": "FR-096",
+      "priority": "Should",
+      "title": "Simulate disruptions through the staff interface",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for simulators, core-backend; low residual documentation risk."
+    },
+    {
+      "id": "FR-104",
+      "priority": "Should",
+      "title": "Allow staff to query historical data",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Allow staff to query historical data (Should) is unavailable in this candidate for web; no mandatory obligation breached."
+    },
+    {
+      "id": "NFR-016",
+      "priority": "Should",
+      "title": "Retain failed events for inspection and recovery",
+      "linearStatus": "Backlog",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "4 CI test file(s) and 1 evidence doc(s) (Linear: Backlog).",
+      "impact": "Delivered and verified in cross-cutting; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "NFR-023",
+      "priority": "Should",
+      "title": "Keep consultation available when supporting services fail",
+      "linearStatus": "Backlog",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) and 2 evidence doc(s) (Linear: Backlog).",
+      "impact": "Delivered and verified in core-backend, web; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "NFR-024",
+      "priority": "Should",
+      "title": "Display degraded or stale information visibly",
+      "linearStatus": "Backlog",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) and 2 evidence doc(s) (Linear: Backlog).",
+      "impact": "Delivered and verified in core-backend, web; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "NFR-026",
+      "priority": "Should",
+      "title": "Confirm and measure the proposed availability target",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Confirm and measure the proposed availability target (Should) is unavailable in this candidate for ticketing-service, core-backend; no mandatory obligation breached."
+    },
+    {
+      "id": "NFR-033",
+      "priority": "Should",
+      "title": "Store UTC timestamps and display local time",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "4 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for cross-cutting; low residual documentation risk."
+    },
+    {
+      "id": "NFR-040",
+      "priority": "Should",
+      "title": "Measure the proposed read latency target",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Deferred",
+      "rationale": "A-10 defines the dataset and offered-load profile (tests/performance/test_a10_profile.py), but docs/benchmarks/a10-review.md records that read latency targets and benchmarks remain open.",
+      "impact": "Read latency p95 (<500 ms proposed) is not yet benchmarked under A-10 load."
+    },
+    {
+      "id": "NFR-041",
+      "priority": "Should",
+      "title": "Measure the proposed validation latency target",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "2 CI test file(s) present (Linear: Backlog); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for ticketing-service; low residual documentation risk."
+    },
+    {
+      "id": "NFR-042",
+      "priority": "Should",
+      "title": "Measure the proposed notification delay target",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for notification-service; low residual documentation risk."
+    },
+    {
+      "id": "NFR-043",
+      "priority": "Should",
+      "title": "Define and verify peak-load behaviour",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Deferred",
+      "rationale": "A-10 defines the offered-load profile, but docs/benchmarks/a10-review.md states peak-load targets and compliance remain unverified.",
+      "impact": "System behaviour and headroom under peak-load saturation are unverified."
+    },
+    {
+      "id": "NFR-044",
+      "priority": "Could",
+      "title": "Support horizontal scaling of stateless components",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Support horizontal scaling of stateless components (Could) is unavailable in this candidate for cross-cutting; no mandatory obligation breached."
+    },
+    {
+      "id": "NFR-053",
+      "priority": "Should",
+      "title": "Authenticate inter-component calls",
+      "linearStatus": "Done",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "10 CI test file(s) and 2 evidence doc(s) (Linear: Done).",
+      "impact": "Delivered and verified in cross-cutting; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "NFR-057",
+      "priority": "Should",
+      "title": "Audit staff changes",
+      "linearStatus": "Backlog",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) present (Linear: Backlog); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for cross-cutting; low residual documentation risk."
+    },
+    {
+      "id": "NFR-061",
+      "priority": "Should",
+      "title": "Verify WCAG 2.1 Level AA accessibility",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Verify WCAG 2.1 Level AA accessibility (Should) is unavailable in this candidate for web; no mandatory obligation breached."
+    },
+    {
+      "id": "NFR-062",
+      "priority": "Could",
+      "title": "Define the interface language and externalise text",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "Portuguese localisation is listed under 'Future Features (v2+)' in .ai/steering/product.md; only English i18n conventions are defined without automated verification.",
+      "impact": "Multi-language UI switching is deferred beyond v1; UI stays English-only."
+    },
+    {
+      "id": "NFR-063",
+      "priority": "Should",
+      "title": "Show understandable errors without technical internals",
+      "linearStatus": "Done",
+      "matrixState": "Done-with-evidence",
+      "disposition": "Implemented",
+      "rationale": "8 CI test file(s) and 1 evidence doc(s) (Linear: Done).",
+      "impact": "Delivered and verified in cross-cutting; enhances v1 capability without scope drift."
+    },
+    {
+      "id": "NFR-086",
+      "priority": "Should",
+      "title": "Agree coverage thresholds and additional verification",
+      "linearStatus": "Backlog",
+      "matrixState": "Pending",
+      "disposition": "Deferred",
+      "rationale": "No automated tests or runtime implementation verified (Linear: Backlog).",
+      "impact": "Agree coverage thresholds and additional verification (Should) is unavailable in this candidate for cross-cutting; no mandatory obligation breached."
+    },
+    {
+      "id": "NFR-088",
+      "priority": "Should",
+      "title": "Manage database changes with versioned migrations",
+      "linearStatus": "Done",
+      "matrixState": "Implemented-no-evidence",
+      "disposition": "Implemented",
+      "rationale": "1 CI test file(s) present (Linear: Done); standalone docs/testing evidence file pending.",
+      "impact": "Functionality implemented and tested in CI for cross-cutting; low residual documentation risk."
+    }
+  ],
+  "journeyVerifications": [
+    {
+      "id": "E2E-05",
+      "kind": "normal",
+      "docPath": "docs/testing/e2e-05-subscriptions-disruptions-notifications.md",
+      "resultPath": null,
+      "outcome": "passed",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "E2E-06",
+      "kind": "failure",
+      "docPath": "docs/testing/e2e-06-notification-outage-recovery.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "E2E-07",
+      "kind": "security",
+      "docPath": "docs/testing/e2e-07-staff-auth-and-passenger-isolation.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "DATA-01",
+      "kind": "failure",
+      "docPath": "docs/testing/data01-deterministic-fixtures.md",
+      "resultPath": "docs/testing/data01-final.json",
+      "outcome": "passed",
+      "details": "result=passed"
+    },
+    {
+      "id": "NFR-001",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-001-distributed-architecture.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "NFR-002",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-002-component-boundaries.md",
+      "resultPath": "docs/testing/nfr-002-review-fixed-verified.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-08T01:14:48.584286+00:00)"
+    },
+    {
+      "id": "NFR-003",
+      "kind": "deployment",
+      "docPath": "docs/testing/nfr-003-independent-components.md",
+      "resultPath": "docs/testing/nfr-003-independent-components/results.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-08T16:00:02.960630+00:00)"
+    },
+    {
+      "id": "NFR-004",
+      "kind": "security",
+      "docPath": "docs/testing/nfr-004-private-interfaces.md",
+      "resultPath": "docs/testing/nfr-004-local.json",
+      "outcome": "passed",
+      "details": "result=passed"
+    },
+    {
+      "id": "NFR-010",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-010-sync-async.md",
+      "resultPath": "docs/testing/nfr-010-sync-async/results.json",
+      "outcome": "documented",
+      "details": "Recorded 3 scenario section(s) (2026-12-08T03:00:05.831729+00:00)"
+    },
+    {
+      "id": "NFR-012",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-012-timeouts.md",
+      "resultPath": "docs/testing/nfr-012-timeouts/final/results.json",
+      "outcome": "documented",
+      "details": "Recorded 4 scenario section(s) (2026-12-07T17:56:38.920820+00:00)"
+    },
+    {
+      "id": "NFR-013",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-013-retry-safety.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "NFR-014",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-014-message-ordering.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Markdown scenario & test references recorded (no standalone JSON artefact)."
+    },
+    {
+      "id": "NFR-015",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-015-consistency.md",
+      "resultPath": "docs/testing/nfr-015-consistency/results.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-08T20:25:30.830784+00:00)"
+    },
+    {
+      "id": "NFR-020",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-020-component-isolation.md",
+      "resultPath": "docs/testing/nfr-020-component-isolation.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-09T12:47:02.495383+00:00)"
+    },
+    {
+      "id": "NFR-022",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-022-duplicate-effects.md",
+      "resultPath": "docs/testing/met98-worktree-validation.json",
+      "outcome": "passed",
+      "details": "result=passed"
+    },
+    {
+      "id": "NFR-053",
+      "kind": "security",
+      "docPath": "docs/testing/nfr-053-service-authentication.md",
+      "resultPath": "docs/testing/nfr-053-final.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-07T14:34:52.736541+00:00)"
+    },
+    {
+      "id": "NFR-071",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-071-health-metrics.md",
+      "resultPath": "docs/testing/nfr-071-health-metrics/results.json",
+      "outcome": "documented",
+      "details": "Recorded 6 scenario section(s) (2026-12-07T20:37:13.952036+00:00)"
+    },
+    {
+      "id": "NFR-072",
+      "kind": "failure",
+      "docPath": "docs/testing/nfr-072-failure-detection.md",
+      "resultPath": "docs/testing/nfr-072-failure-detection/final/results.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-08T20:11:37.962621+00:00)"
+    },
+    {
+      "id": "NFR-083",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-083-interface-contracts.md",
+      "resultPath": "docs/testing/nfr-083-final.json",
+      "outcome": "passed",
+      "details": "result=passed (2026-12-07T13:41:33.192445+00:00)"
+    },
+    {
+      "id": "NFR-096",
+      "kind": "deployment",
+      "docPath": "docs/testing/nfr-096-containerisation.md",
+      "resultPath": "docs/testing/nfr-096-containerisation.json",
+      "outcome": "passed",
+      "details": "pass; 85/85 checks passed (2026-12-09T10:16:33.583571Z)"
+    },
+    {
+      "id": "A11-PUBLIC-CROWDING-REVIEW",
+      "kind": "normal",
+      "docPath": "docs/testing/a11-public-crowding-review.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "A12-TICKET-SCOPE-REVIEW",
+      "kind": "normal",
+      "docPath": "docs/testing/a12-ticket-scope-review.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "FR-004-PUBLISHED-SCHEDULES",
+      "kind": "normal",
+      "docPath": "docs/testing/fr-004-published-schedules.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "FR-093-DISRUPTION-PROPAGATION",
+      "kind": "normal",
+      "docPath": "docs/testing/fr-093-disruption-propagation.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-032-ENTITY-OWNERSHIP",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-032-entity-ownership.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-050-AUTHZ-MATRIX",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-050-authz-matrix.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-055-SECURITY",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-055-security.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-063-ERRORS",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-063-errors.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-070-CORRELATED-LOGS",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-070-correlated-logs.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-080-UNIT-TESTS",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-080-unit-tests.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-084-STATIC-ANALYSIS",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-084-static-analysis.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-090-FULL-SYSTEM-PIPELINE",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-090-full-system-pipeline.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-091-QUALITY-GATES-ARTEFACTS",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-091-quality-gates-artefacts.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    },
+    {
+      "id": "NFR-095-SELF-HOSTED-RUNNER",
+      "kind": "normal",
+      "docPath": "docs/testing/nfr-095-self-hosted-runner.md",
+      "resultPath": null,
+      "outcome": "documented",
+      "details": "Verification report present in docs/testing/."
+    }
+  ],
+  "journeyEvidence": [
+    "docs/testing/a11-public-crowding-review.md",
+    "docs/testing/a12-ticket-scope-review.md",
+    "docs/testing/data01-deterministic-fixtures.md",
+    "docs/testing/e2e-05-subscriptions-disruptions-notifications.md",
+    "docs/testing/e2e-06-notification-outage-recovery.md",
+    "docs/testing/e2e-07-staff-auth-and-passenger-isolation.md",
+    "docs/testing/fr-004-published-schedules.md",
+    "docs/testing/fr-093-disruption-propagation.md",
+    "docs/testing/nfr-001-distributed-architecture.md",
+    "docs/testing/nfr-002-component-boundaries.md",
+    "docs/testing/nfr-003-independent-components.md",
+    "docs/testing/nfr-004-private-interfaces.md",
+    "docs/testing/nfr-010-sync-async.md",
+    "docs/testing/nfr-012-timeouts.md",
+    "docs/testing/nfr-013-retry-safety.md",
+    "docs/testing/nfr-014-message-ordering.md",
+    "docs/testing/nfr-015-consistency.md",
+    "docs/testing/nfr-020-component-isolation.md",
+    "docs/testing/nfr-022-duplicate-effects.md",
+    "docs/testing/nfr-032-entity-ownership.md",
+    "docs/testing/nfr-050-authz-matrix.md",
+    "docs/testing/nfr-053-service-authentication.md",
+    "docs/testing/nfr-055-security.md",
+    "docs/testing/nfr-063-errors.md",
+    "docs/testing/nfr-070-correlated-logs.md",
+    "docs/testing/nfr-071-health-metrics.md",
+    "docs/testing/nfr-072-failure-detection.md",
+    "docs/testing/nfr-080-unit-tests.md",
+    "docs/testing/nfr-083-interface-contracts.md",
+    "docs/testing/nfr-084-static-analysis.md",
+    "docs/testing/nfr-090-full-system-pipeline.md",
+    "docs/testing/nfr-091-quality-gates-artefacts.md",
+    "docs/testing/nfr-095-self-hosted-runner.md",
+    "docs/testing/nfr-096-containerisation.md"
+  ],
+  "blockerReasons": [
+    "Unrecorded assumption decisions in repo: A-08, A-09.",
+    "76 Must (M) requirement(s) lack verified Done-with-evidence coverage (examples: FR-001, FR-002, FR-003, FR-005, FR-006, FR-009, FR-011, FR-012).",
+    "Production environment/VM is not yet provisioned (NFR-093 / NFR-095).",
+    "15 unresolved code-vs-spec / security follow-up item(s) recorded."
+  ],
+  "technicalReview": {
+    "decisionsSummary": {
+      "recordedCount": 12,
+      "totalCount": 14,
+      "missingDecisionFiles": [
+        "A-08",
+        "A-09"
+      ],
+      "assumptionsRegisterPresent": true,
+      "openDecisionItems": [
+        "A-03: boarding attribution formula/weights remain unchosen for live trip occupancy.",
+        "A-08: ticket validity scope (network-wide vs zone/line constraints) has no dedicated ADR.",
+        "A-09: history retention TTL, purge, and anonymisation period remain undecided.",
+        "A-10: dataset/load profile approved, but latency/error SLA thresholds remain unconfirmed.",
+        "A-11: public historical crowding policy approved, but algorithm/freshness/UI remain open."
+      ]
+    },
+    "architectureTradeoffs": [
+      {
+        "area": "Communication protocols (NFR-011)",
+        "summary": "Synchronous REST/JSON over HTTP for user queries/commands; asynchronous RabbitMQ topic exchange (metro.events) for domain events.",
+        "source": "docs/decisions/nfr-011-communication-protocols.md"
+      },
+      {
+        "area": "Cross-component consistency (NFR-015)",
+        "summary": "Transactional outbox + idempotent inbox tables per service instead of 2PC/sagas; strong consistency inside validation/purchase DBs, eventual consistency across consumers.",
+        "source": "docs/testing/nfr-015-consistency.md"
+      },
+      {
+        "area": "Private data ownership (NFR-004, NFR-032)",
+        "summary": "Dedicated PostgreSQL databases per service with UUID-only cross-service references; no shared schemas or foreign keys.",
+        "source": "docs/architecture/entity-ownership.json"
+      }
+    ],
+    "originalBriefObligations": {
+      "frCount": 78,
+      "nfrCount": 71,
+      "totalFrNfr": 149,
+      "expectedFrNfr": 149,
+      "decisionCount": 14,
+      "expectedDecisions": 14,
+      "mustTotal": 113,
+      "mustDoneWithEvidence": 45,
+      "mustWithGaps": 68,
+      "waiverAllowed": false,
+      "note": "Unresolved mandatory obligations cannot be waived; A-12 excludes optional v2 extensions only."
+    },
+    "contractCompatibility": {
+      "openApiFiles": [
+        "contracts/openapi/occupancy.v1.json",
+        "contracts/openapi/payment-sim.v1.json",
+        "contracts/openapi/ticketing.v1.json"
+      ],
+      "eventContractFiles": [
+        "contracts/events/ticket-purchased.v1.schema.json",
+        "contracts/events/ticket-validated.v1.schema.json",
+        "contracts/events/ticketing.asyncapi.v1.json"
+      ],
+      "consistencyContractPresent": true,
+      "knownGaps": [
+        "core-backend and notification-service OpenAPI schemas are served dynamically rather than committed as static files.",
+        "payment-sim error responses use its contracted shape rather than the platform correlationId envelope."
+      ]
+    },
+    "secretsAndPersistence": {
+      "composeDefined": true,
+      "devStackDefined": true,
+      "prodOverrideDefined": true,
+      "gitleaksConfigured": true,
+      "prodEnvironmentProvisioned": false,
+      "secretPattern": "*_FILE / Swarm & Compose file secrets (no plaintext secrets in git)",
+      "persistenceVolumes": [
+        "core-db-data",
+        "ticketing-db-data",
+        "notification-db-data",
+        "occupancy-db-data",
+        "payment-sim-data",
+        "rabbitmq-data"
+      ],
+      "knownGaps": [
+        "Production VM/Swarm is not provisioned yet (NFR-095 / MET-141).",
+        "Only ticketing-service runs migrations as a pre-deploy job; other DB services migrate on container startup."
+      ]
+    },
+    "monitoringAndRecovery": {
+      "prometheusConfigured": true,
+      "alertsConfigured": [
+        "HighErrorRate",
+        "NotificationFailures",
+        "OutboxBacklog",
+        "OutboxMetricsUnavailable",
+        "QueueBacklog",
+        "ServiceDown"
+      ],
+      "runbookPresent": true,
+      "knownGaps": [
+        "No centralised log aggregation (e.g., Loki); operators inspect per-container logs by correlation_id.",
+        "payment-sim does not log X-Correlation-Id (docs/operations/runbook.md).",
+        "No automated stack-wide rollback (only Swarm per-service rollback on update failure)."
+      ]
+    },
+    "unresolvedDefects": [
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Validation idempotency key",
+        "detail": "Spec: TV-REQ-01: a request is sent \"with an idempotency key\" | Code: The key is optional; without it there is no deduplication (`tickets/api/views.py` (`extract_optional_idempotency_key`))"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Ticket expiry and cancellation",
+        "detail": "Spec: FR-035 lifecycle includes EXPIRED and CANCELLED | Code: Transitions exist (`expire_ticket`, `cancel_ticket`) but nothing calls them; expiry only rejects at validation (`tickets/lifecycle.py`, `tickets/validity.py`)"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Disruption status over time",
+        "detail": "Spec: FR-094: status follows the operating period | Code: The stored status changes only on writes; the effective status is computed on read; no event when a period starts or ends (`disruptions/selectors.py`)"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Notification consumption failures",
+        "detail": "Spec: tech-stack.md: retries and a dead-letter queue (NFR-016) | Code: Any exception is nacked straight to the DLQ: no retry, no replay command (occupancy has retry queues) (`notifications/events/consumer.py`)"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Errors while a dependency is down",
+        "detail": "Spec: conventions.md: 503 for an unavailable dependency | Code: `GET /ticket-types` with the database down answered `500 INTERNAL_ERROR` (MET-127 live run) (ticketing error handling)"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Append-only ticket history",
+        "detail": "Spec: FR-035: append-only `TicketStateChange` | Code: Database-level UPDATE/DELETE blocking is \"task T-04, not done yet\" (model docstring) (`tickets/models.py`)"
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Open implementation / defect item",
+        "detail": "**Not implemented:** ticket expiry and cancellation flows; an event when a disruption period starts or ends; notification retry and DLQ replay; pre-deploy migration jobs for services other than `ticketing-service` and automatic stack-wide rollback in `deploy-dev`."
+      },
+      {
+        "source": "docs/architecture/behaviour-models.md",
+        "topic": "Open implementation / defect item",
+        "detail": "**Defects to fix in code:** the 500 instead of 503 during a database outage ([MET-127 finding](../testing/nfr-072-failure-detection.md)) and `payment-sim` not logging `correlationId`."
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "Review of the tested endpoints (Open) \u2014 `apps/core-backend/disruptions` (`description`), `apps/ticketing-service/ticket_types` (`description`, `terms`)",
+        "detail": "Free-text fields without a maximum length and a free-form JSON field on staff-only endpoints [Deferred]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "ZAP 20020 (re-run) (High) \u2014 nginx 1.31.7",
+        "detail": "CVE-2026-113425 (mail proxy), CVE-2026-118899 (request body over TLS 1.3), CVE-2026-123007 (HTTP/2 flow control); fixed upstream in 1.31.9+/1.30.7+, but no `nginx-unprivileged` image newer than 1.31.7 is published [Accepted, follow-up]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "ZAP 10055 CSP: Failure to Define Directive with No Fallback (Medium) \u2014 `apps/web/nginx.conf`",
+        "detail": "The CSP lacks directives without a `default-src` fallback (`form-action`, `base-uri`) [Deferred]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "ZAP 90004 COEP/COOP/CORP missing; 10063 Permissions-Policy not set (Low) \u2014 `apps/web/nginx.conf`",
+        "detail": "Missing isolation headers [Deferred]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "ZAP 10036 Server header leaks version (Low) \u2014 `apps/web/nginx.conf`",
+        "detail": "`Server: nginx/<version>` [Deferred]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "Trivy image scan (local, not in CI) (1 CRITICAL / 26 HIGH) \u2014 web runner base `nginx-unprivileged:1.31.7-alpine` (OS packages)",
+        "detail": "Alpine package vulnerabilities; 0 in nginx itself by Trivy's data (before the fix: 9 CRITICAL / 96 HIGH) [Recorded, follow-up (team decision)]"
+      },
+      {
+        "source": "docs/testing/nfr-055-security.md",
+        "topic": "Trivy image scan (local, not in CI) (2 CRITICAL / 33 HIGH (24 without a fix yet)) \u2014 `python:3.13-slim-bookworm` (core-backend, ticketing-service, notification-service, payment-sim)",
+        "detail": "OS and bundled-package vulnerabilities; the base is pinned by tag only, not by digest as conventions.md requires [Recorded, follow-up (team decision)]"
+      }
+    ]
+  },
+  "artefacts": {
+    "candidateSha": "789c227",
+    "matrixSourceCommit": "789c227fbd2b",
+    "promotionGatesConfigured": true,
+    "images": [
+      {
+        "component": "core-backend",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/core-backend:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "notification-service",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/notification-service:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "occupancy-service",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/occupancy-service:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "ticketing-service",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/ticketing-service:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "payment-sim",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/payment-sim:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "validator-sim",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/validator-sim:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "disruption-sim",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/disruption-sim:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      },
+      {
+        "component": "web",
+        "image": "ghcr.io/ase2627-metroisjustabus/metroisjustabus/web:789c227",
+        "status": "Defined in ci.yml build-images (built on CI push/PR)"
+      }
+    ],
+    "acceptedLimitations": [
+      "A-04: Payment processing uses payment-sim rather than a real payment gateway.",
+      "A-06: External notifications use sandboxed Mailpit SMTP; SMTP delivery is at-least-once and not guaranteed deduplicated after uncertain send.",
+      "A-10: Academic dataset and load profile approved, but latency/error thresholds and peak-load compliance remain unconfirmed.",
+      "A-11: Public coarse historical crowding policy approved, but algorithm/freshness rules and public API/UI remain incomplete.",
+      "A-12: Issued-ticket transfers/gifting, business refunds, beneficiary purchase, and new interchange features are excluded from academic v1 scope.",
+      "Production VM/Swarm is not yet provisioned; deployment verification covers local Compose and dev Swarm host exercise only."
+    ]
+  }
+}
