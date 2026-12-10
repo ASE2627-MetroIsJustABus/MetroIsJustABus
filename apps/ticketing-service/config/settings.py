@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "ticket_types",
     "tickets",
     "purchases",
+    "audit",
 ]
 
 MIDDLEWARE = [
