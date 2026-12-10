@@ -18,4 +18,5 @@
 
 - A central, cross-service audit view and audit events on RabbitMQ (each service keeps its own trail).
 - occupancy-service, which keeps its own `StaffAuditLog` for capacity configuration (FR-054).
-- **Retention:** records are kept; the retention period is **Pending A-09** (MET-162, history retention), a team decision.
+- **Retention:** records are kept. See the [A-09 policy](../../../steering/decisions/A-09-history-retention.md)
+  for closed operational history and the verification required before enforcement.
