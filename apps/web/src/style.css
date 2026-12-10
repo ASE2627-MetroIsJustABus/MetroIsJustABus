@@ -1,20 +1,32 @@
 @import "tailwindcss";
 @theme { --font-sans: "Segoe UI", system-ui, sans-serif; }
-body { margin: 0; background: #eef4f1; color: #17352b; font-family: var(--font-sans); }
-main { max-width: 1080px; margin: auto; padding: 2rem 1.25rem; }
-header { max-width: 700px; padding: 1.5rem 0 2rem; }
-h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.15; font-weight: 650; }
-h2 { font-size: 1.5rem; font-weight: 650; margin-bottom: 1rem; }
+/* NFR-060: mobile-first. Base rules are for phones; the breakpoints only add room and a second column. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: #eef4f1; color: #17352b; font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; }
+main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 1rem 1rem 1.5rem; }
+header { max-width: 700px; padding: .5rem 0 1.25rem; }
+h1 { font-size: clamp(1.75rem, 1.1rem + 3.5vw, 3.25rem); line-height: 1.15; font-weight: 650; }
+h2 { font-size: 1.35rem; font-weight: 650; margin-bottom: .75rem; }
 h3 { font-weight: 650; margin: 1rem 0 .4rem; }
-.eyebrow { letter-spacing: .12em; font-weight: 700; margin-bottom: 1rem; }
-.card { background: white; padding: 1.75rem; border-radius: 16px; border: 1px solid #c4d6ce; }
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+p, h1, h2, h3, [role=status] { overflow-wrap: anywhere; }
+.eyebrow { letter-spacing: .12em; font-weight: 700; margin-bottom: .75rem; }
+.card { min-width: 0; background: white; padding: 1.1rem; border-radius: 12px; border: 1px solid #c4d6ce; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 form { max-width: 480px; } label { display: block; margin: .9rem 0; }
-input { display: block; margin-top: .35rem; padding: .7rem; width: 100%; border: 1px solid #7d978b; border-radius: 6px; }
-button { cursor: pointer; background: #196047; color: white; padding: .65rem 1rem; border-radius: 7px; margin-top: .7rem; font-weight: 600; }
+/* 16 px inputs: no zoom-on-focus in mobile Safari. 44 px: minimum touch target (WCAG 2.5.5). */
+input { display: block; margin-top: .35rem; padding: .6rem .7rem; width: 100%; min-height: 44px; font-size: 1rem; border: 1px solid #7d978b; border-radius: 6px; }
+button { cursor: pointer; background: #196047; color: white; min-height: 44px; min-width: 44px; padding: .6rem 1rem; border-radius: 7px; margin-top: .7rem; font-weight: 600; white-space: nowrap; }
 button:disabled { opacity: .6; cursor: wait; } button.secondary { background: #e8f1ec; color: #17352b; }
 button:focus-visible, input:focus-visible { outline: 3px solid #0075aa; outline-offset: 3px; }
 article { border-top: 1px solid #d5e0da; margin-top: 1rem; padding: .5rem 0; overflow-wrap: anywhere; }
-.price { font-size: 1.4rem; font-weight: 600; }.session { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
-footer { font-size: .85rem; margin-top: 2rem; } [role=alert] { color: #8d2418; padding: .5rem 0; }
-@media (max-width: 700px) { .columns { grid-template-columns: 1fr; } }
+.price { font-size: 1.4rem; font-weight: 600; }
+/* Session bar: the name wraps, the sign-out button keeps its one-line label. */
+.session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1rem; }
+.session p { flex: 1 1 12rem; min-width: 0; } .session button { margin-top: 0; }
+footer { font-size: .85rem; margin-top: 1.5rem; } [role=alert] { color: #8d2418; padding: .5rem 0; }
+@media (min-width: 640px) {
+  main { padding: 2rem 1.25rem; } header { padding: 1.5rem 0 2rem; }
+  h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .card { padding: 1.75rem; border-radius: 16px; }
+}
+@media (min-width: 760px) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } footer { margin-top: 2rem; } }
