@@ -5,7 +5,8 @@ Scope: the shared dev environment.
 - Defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml).
 - Deployed by the `deploy-dev` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 
-Production is MET-141 / MET-143. This page holds **names only**: no secret value appears in git, in this page, in
+Production promotion (MET-141): [production-promotion.md](production-promotion.md). How dev and prod are kept apart, and what the self-hosted runner's `integration-dev` job
+touches: [environments.md](environments.md) (NFR-095, MET-143). This page holds **names only**: no secret value appears in git, in this page, in
 the job log or in a service specification.
 
 ## How a deploy runs (`deploy-dev`, push to `main`)
@@ -29,7 +30,7 @@ the job log or in a service specification.
    - no update is in progress, and none was rolled back;
    - no container is `unhealthy` or `health: starting`;
    - core-backend, ticketing-service, notification-service, occupancy-service, payment-sim and web answer
-     `/health/ready` with 200 from inside their container.
+     `/health/ready` with 200 from inside each of their running containers (every replica).
 
    Otherwise the job fails and lists the services that are not ready.
 
@@ -76,6 +77,16 @@ Dev environment check FAILED: 6 missing item(s):
   - 8000 ticketing-service, 8001 core-backend, 8002 notification-service, 8003 occupancy-service, 8080 web;
   - RabbitMQ publishes no port, so AMQP 5672, management 15672 and Prometheus 15692 are internal only;
   - payment-sim publishes no port.
+
+## Replicas (NFR-044)
+
+- The four APIs and web take their replica count from `API_REPLICAS` (default 1; deploy-dev does not set it). Every
+  other service runs one replica: workers, databases, RabbitMQ and payment-sim (SQLite).
+- Example: `API_REPLICAS=2 REPO=... TAG=... docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro`.
+- The post-deploy check probes `/health/ready` in every replica.
+- Before using more than one replica, read the limitations in
+  [docs/testing/nfr-044-horizontal-scaling.md](../testing/nfr-044-horizontal-scaling.md) (concurrent first migrations,
+  per-replica metrics).
 
 ## Start dependencies in Swarm
 
@@ -191,5 +202,6 @@ Notes:
   a dev mail sink (for example Mailpit) or keep in-app only.
 - **Occupancy → core service token: not defined.** occupancy-service can send `CORE_SERVICE_TOKEN_FILE`, but
   core-backend has no setting that checks such a token. It is left unset.
-- **Not managed here:** `validator-sim` and `disruption-sim` are command-line tools run on demand (NFR-003). The
-  self-hosted runner and Docker on the VM are not managed here either.
+- **Not managed here:** `validator-sim` and `disruption-sim` are command-line tools run on demand (NFR-003). Docker
+  on the VM and the runner registration are not managed here either. The runner's environment check and its one-time
+  node label are in [environments.md](environments.md).

@@ -31,10 +31,34 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      # NFR-084: ruff is pinned so a new release cannot change the gate without a commit. Keep the version in sync
+      # with scripts/ci-check.sh; tests/quality checks both. Violations appear as annotations on the PR diff.
       - name: Ruff lint
-        run: uvx ruff check .
+        run: uvx ruff@0.16.9 check . --output-format=github
       - name: Ruff format check
-        run: uvx ruff format --check .
+        run: uvx ruff@0.16.9 format --check .
+      - name: Record ruff results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx ruff@0.16.9 check . --exit-zero --output-format=json --output-file "$out/ruff-check.json"
+          uvx ruff@0.16.9 format --check . > "$out/ruff-format.txt" 2>&1 || true
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg ruff "$(uvx ruff@0.16.9 --version)" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $ruff}' \
+            > "$out/revision.json"
+          echo "ruff findings: $(jq length "$out/ruff-check.json") (revision $GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload ruff results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-lint-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
 
   contracts:
     name: Versioned interface contracts (NFR-006)
@@ -90,6 +114,11 @@ jobs:
           uv run --no-project --python 3.13 --with pytest --with cryptography --with 'jsonschema[format]>=4.23,<5'
           python -m pytest tests/system/tests/test_data01_safety.py -o pythonpath=tests/system
           -o 'markers=req: Requirement traceability' -q
+      - name: Check dev/prod separation and self-hosted runner guards (NFR-095)
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with 'pyyaml>=6,<7'
+          python -m pytest tests/system/tests/test_nfr095_environment_separation.py -o pythonpath=tests/system
+          -o 'markers=req: Requirement traceability' -q
       - name: Verify real interfaces and incompatible candidates
         run: uv run tests/system/run_distributed_architecture.py --verify-service-auth --evidence "$RUNNER_TEMP/nfr083/evidence.json"
       - name: Preserve redacted evidence
@@ -142,9 +171,34 @@ jobs:
           path: ${{ runner.temp }}/nfr083/
           if-no-files-found: warn
 
+  deployed-contracts-isolation:
+    name: Deployed interface contracts — isolation (NFR-020)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify consultation and purchase during a notification outage (NFR-020)
+        run: uv run tests/system/run_component_isolation.py --evidence "$RUNNER_TEMP/nfr083/nfr020.json"
+      - name: Preserve redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr083-isolation
+          path: ${{ runner.temp }}/nfr083/
+          if-no-files-found: warn
+
   deployed-contracts:
     name: Deployed interface contracts (NFR-083)
-    needs: [deployed-contracts-architecture, deployed-contracts-data01, deployed-contracts-duplicates]
+    needs:
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts-isolation
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -154,9 +208,10 @@ jobs:
           ARCH_RESULT: ${{ needs.deployed-contracts-architecture.result }}
           DATA01_RESULT: ${{ needs.deployed-contracts-data01.result }}
           DUPLICATES_RESULT: ${{ needs.deployed-contracts-duplicates.result }}
+          ISOLATION_RESULT: ${{ needs.deployed-contracts-isolation.result }}
         run: |
-          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ]; then
-            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT"
+          if [ "$ARCH_RESULT" != "success" ] || [ "$DATA01_RESULT" != "success" ] || [ "$DUPLICATES_RESULT" != "success" ] || [ "$ISOLATION_RESULT" != "success" ]; then
+            echo "Deployed contract check failed: architecture=$ARCH_RESULT data01=$DATA01_RESULT duplicates=$DUPLICATES_RESULT isolation=$ISOLATION_RESULT"
             exit 1
           fi
 
@@ -186,6 +241,42 @@ jobs:
           name: nfr096-containerised-environment
           path: ${{ runner.temp }}/nfr096/
           if-no-files-found: warn
+
+  pipeline-guards:
+    name: Pipeline gate and artefact guards (NFR-091)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Fails when a gate job is not wired into build-images, an image is not versioned by revision,
+      # deployment no longer waits for the artefact manifest, or the dev/prod promotion gate list/workflow drifts.
+      # Specs: .ai/sdd/specs/pipeline-artefacts/ (NFR-091) and .ai/sdd/specs/production-promotion/ (NFR-093).
+      - name: Check pipeline guards
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/pipeline -q
+
+  architecture:
+    name: Architecture and pipeline guards (NFR-004, NFR-020, NFR-032, NFR-090)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Plain pytest over the repository files: component boundaries, data ownership, and that this workflow
+      # tests every component, builds every deployed image and blocks deployment on any failure.
+      - name: Run pytest
+        run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -295,6 +386,32 @@ jobs:
         run: >-
           uvx bandit==1.9.4 -r apps simulators packages -lll -ii
           -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+      # NFR-084: keep the full report (all severities and confidences) for this revision; the gate above
+      # still fails only on HIGH. tests/quality checks the gate's threshold and exclusions.
+      - name: Record bandit results for this revision (NFR-084)
+        if: always()
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nfr084"
+          mkdir -p "$out"
+          uvx bandit==1.9.4 -q -r apps simulators packages --exit-zero -f json -o "$out/bandit.json" \
+            -x '*/tests/*,*/.venv/*,*/migrations/*,*/node_modules/*,*/test_*.py'
+          jq -n --arg sha "$GITHUB_SHA" --arg pr_head "${PR_HEAD:-}" --arg event "$GITHUB_EVENT_NAME" \
+            --arg ref "$GITHUB_REF" --arg run "$GITHUB_RUN_ID" --arg tool "bandit 1.9.4" \
+            '{sha: $sha, pr_head_sha: $pr_head, event: $event, ref: $ref, run_id: $run, tool: $tool}' \
+            > "$out/revision.json"
+          jq -r '"bandit findings by severity: " + ([.results[].issue_severity] | group_by(.)
+            | map("\(.[0])=\(length)") | join(", ")) + " (revision '"$GITHUB_SHA"')"' "$out/bandit.json" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload bandit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr084-static-analysis-security-${{ github.sha }}
+          path: ${{ runner.temp }}/nfr084/
+          if-no-files-found: warn
       - name: Install Trivy CLI
         env:
           TRIVY_VERSION: "0.77.0"
@@ -315,6 +432,24 @@ jobs:
           trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .
           trivy version
 
+  quality-gate-selftest:
+    name: Static-analysis gate self-test (NFR-084)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Runs the ruff and bandit commands of this file on seeded violations and checks that each one fails its gate,
+    # so a change that weakens a gate fails here. See docs/testing/nfr-084-static-analysis.md.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Seeded violations fail ruff, ruff format and bandit
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with pyyaml
+          python -m pytest tests/quality -o 'markers=req: Requirement traceability' -q
+
   test-metro-common:
     name: Tests (metro_common)
     runs-on: ubuntu-latest
@@ -328,7 +463,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: packages/metro_common
-        run: uv run --with pytest pytest -m "not integration and not system"
+        run: uv run --with pytest --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-disruption-sim:
     name: Tests (disruption-sim)
@@ -343,7 +478,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: simulators/disruption-sim
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-validator-sim:
     name: Tests (validator-sim)
@@ -358,7 +493,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: simulators/validator-sim
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-web:
     name: Tests (web)
@@ -406,7 +541,7 @@ jobs:
           SIM_DB_PATH: ${{ runner.temp }}/payment_sim.sqlite3
           ALLOWED_HOSTS: '["localhost","testserver"]'
         # Build tests from the models; the local architecture demo also exercises versioned migrations.
-        run: uv run --locked --with pytest --with pytest-django pytest --no-migrations -m "not system"
+        run: uv run --locked --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-ticketing:
     name: Tests (ticketing-service)
@@ -474,7 +609,7 @@ jobs:
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
         # The test schema is built from the models (--no-migrations); the step above fails if they differ
         # from the committed migrations. The tests still use PostgreSQL.
-        run: uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m "not system"
+        run: uv run --locked --group contracts --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-core:
     name: Tests (core-backend)
@@ -489,7 +624,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: apps/core-backend
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
   test-notification:
     name: Tests (notification-service)
@@ -530,12 +665,12 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Run pytest
         working-directory: apps/notification-service
-        run: uv run --group dev pytest -m "not integration and not system"
+        run: uv run --group dev --with pytest-cov pytest -m "not integration and not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
       - name: Create task-only message test configuration
         run: |
           printf '%s' 'ci-only-password' > "$RUNNER_TEMP/met93-password"
-      - name: Verify message ordering on PostgreSQL and RabbitMQ (NFR-014)
+      - name: Verify message ordering and dead-letter recovery on PostgreSQL and RabbitMQ (NFR-014, NFR-016)
         working-directory: apps/notification-service
         env:
           DJANGO_SETTINGS_MODULE: config.settings
@@ -549,7 +684,7 @@ jobs:
           RABBITMQ_PORT: '5672'
           RABBITMQ_USER: notification_ci
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/met93-password
-        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py
+        run: uv run --group dev pytest --no-migrations -m integration notifications/tests/test_message_ordering.py notifications/tests/test_ticket_purchased.py notifications/tests/test_dead_letter_recovery.py
 
   test-occupancy:
     name: Tests (occupancy-service)
@@ -625,11 +760,83 @@ jobs:
           RABBITMQ_HOST: localhost
           RABBITMQ_PORT: "5672"
           RABBITMQ_PASSWORD_FILE: ${{ runner.temp }}/secrets/rabbitmq_password
-        run: uv run --locked --group dev pytest --no-migrations -m "not system"
+        run: uv run --locked --group dev --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
 
+  verification-policy:
+    name: Coverage & verification policy (NFR-086)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify NFR-086 policy and run unit tests
+        run: |
+          uv run --no-project --python 3.13 python -m scripts.testing.check_verification_policy --check
+          uv run --no-project --python 3.13 --with pytest python -m pytest tests/testing/test_verification_policy.py -o pythonpath=. -o 'markers=req: Requirement traceability' -q
+
+  test-release:
+    name: Tests (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run release packager and reviewer tests
+        run: uv run --no-project --python 3.13 --with pytest python -m pytest tests/release -o pythonpath=. -q
+
+  test-report:
+    name: Tests (report)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run final report builder tests
+        run: uv run --no-project --python 3.13 --with pytest python -m pytest tests/report -o pythonpath=. -q
+
+  # NFR-091: no deployable artefact is created before every quality gate passed. `needs` lists every gate job
+  # except commit-trailers, which runs on pull requests only (a skipped need would skip the build on push);
+  # it still blocks the PR. tests/pipeline fails when a new gate job is not listed here.
   build-images:
     name: Build image (${{ matrix.name }})
-    needs: [lint, contracts, deployed-contracts, secret-scan, containerisation, test-metro-common, test-disruption-sim, test-validator-sim, test-web, test-payment-sim, test-ticketing, test-core, test-notification, test-occupancy]
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts-isolation
+      - deployed-contracts
+      - containerisation
+      - pipeline-guards
+      - architecture
+      - secret-scan
+      - security
+      - quality-gate-selftest
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
+      - verification-policy
+      - test-release
+      - test-report
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -663,20 +870,136 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build (and push on main)
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }} # empty (final stage) except for web
           push: ${{ github.event_name == 'push' }}
+          # Image tag = git SHA (conventions.md); the labels tie the image to its source revision (NFR-091).
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.sha }}
+      - name: Record artefact (reference and digest)
+        id: record
+        env:
+          COMPONENT: ${{ matrix.name }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          REVISION: ${{ github.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PUBLISHED: ${{ github.event_name == 'push' }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py record --component "$COMPONENT" --image "ghcr.io/${REPO}/${COMPONENT}"
+          --revision "$REVISION" --dockerfile "$DOCKERFILE" --digest "$DIGEST" --published "$PUBLISHED"
+          --out "$RUNNER_TEMP/artefacts/artefact-${COMPONENT}.json"
+      - name: Keep artefact record
+        id: upload-record
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-${{ matrix.name }}
+          path: ${{ runner.temp }}/artefacts/artefact-${{ matrix.name }}.json
+          if-no-files-found: error
+          retention-days: 90
+
+  # NFR-091: one manifest per run, marked `created`. Promotion to an environment is a separate record (deploy-*).
+  # Runs only when every image of the matrix was built; it fails on a missing component or digest.
+  artefact-manifest:
+    name: Artefact manifest (NFR-091)
+    needs: [build-images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      COMPONENTS: core-backend notification-service occupancy-service ticketing-service payment-sim validator-sim disruption-sim web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download artefact records
+        uses: actions/download-artifact@v4
+        with:
+          pattern: artefact-*
+          path: ${{ runner.temp }}/records
+          merge-multiple: true
+      - name: Combine, validate and summarise
+        id: combine
+        env:
+          REVISION: ${{ github.sha }}
+          HEAD_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py combine --records "$RUNNER_TEMP/records" --expect "$COMPONENTS"
+          --revision "$REVISION" --head-revision "$HEAD_REVISION" --ref "$REF" --event "$EVENT"
+          --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/manifest/artefacts.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep artefact manifest
+        id: upload-manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest/artefacts.json
+          if-no-files-found: error
+          retention-days: 90
+
+  # NFR-090: one check for the whole pipeline. It reports every job's result and fails if any job failed, was
+  # cancelled or was skipped (except commit-trailers outside pull requests). Make this the required status check.
+  pipeline-gate:
+    name: Full-system pipeline gate (NFR-090)
+    if: always()
+    needs:
+      - lint
+      - contracts
+      - deployed-contracts-architecture
+      - deployed-contracts-data01
+      - deployed-contracts-duplicates
+      - deployed-contracts-isolation
+      - deployed-contracts
+      - containerisation
+      - pipeline-guards
+      - architecture
+      - secret-scan
+      - commit-trailers
+      - security
+      - quality-gate-selftest
+      - test-metro-common
+      - test-disruption-sim
+      - test-validator-sim
+      - test-web
+      - test-payment-sim
+      - test-ticketing
+      - test-core
+      - test-notification
+      - test-occupancy
+      - verification-policy
+      - test-release
+      - test-report
+      - build-images
+      - artefact-manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/ci/pipeline_gate.py
 
   deploy-dev:
     name: Deploy to dev
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-images]
+    if: "!failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    needs: [build-images, artefact-manifest, pipeline-gate]
     runs-on: [self-hosted, dev]
-    environment: dev # protected environment: add required reviewers in repo settings
+    # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
+    # promote-prod.yml.
+    environment: dev
     timeout-minutes: 15
     permissions:
       contents: read
@@ -711,56 +1034,10 @@ jobs:
       - name: Run ticketing-service migrations (new image, before the update)
         env:
           TAG: ${{ github.sha }}
+          MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
         run: |
-          set -euo pipefail
-          echo "Docker server version: $(docker version --format '{{.Server.Version}}') (replicated-job needs >= 20.10)"
           export REPO="${GITHUB_REPOSITORY,,}"
-          if ! docker network inspect metro_default >/dev/null 2>&1 || ! docker service inspect metro_ticketing-db >/dev/null 2>&1; then
-            echo "::error::Stack not deployed yet (network metro_default or service metro_ticketing-db is missing); deploy once manually, see the header of deploy/stack/dev.yml."
-            exit 1
-          fi
-          # MET-147: ticketing-db is only on metro_ticketing-data. Until the first deploy of that stack version the
-          # network does not exist and ticketing-db is still on metro_default.
-          db_network=metro_ticketing-data
-          docker network inspect "$db_network" >/dev/null 2>&1 || db_network=metro_default
-          job="ticketing-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          trap 'docker service rm "$job" >/dev/null 2>&1 || true' EXIT
-          # Keep these env vars and secrets in sync with ticketing-service in deploy/stack/dev.yml.
-          docker service create --detach --quiet --name "$job" \
-            --mode replicated-job --restart-condition none --no-resolve-image \
-            --network "$db_network" \
-            --secret ticketing_secret_key --secret ticketing_db_password \
-            --secret core_jwt_public_key --secret payment_sim_service_token \
-            --env SECRET_KEY_FILE=/run/secrets/ticketing_secret_key \
-            --env 'ALLOWED_HOSTS=["ticketing-service","localhost","10.17.0.81","metro.dei.uc.pt"]' \
-            --env POSTGRES_HOST=ticketing-db \
-            --env POSTGRES_PORT=5432 \
-            --env POSTGRES_DB=ticketing \
-            --env POSTGRES_USER=ticketing \
-            --env POSTGRES_PASSWORD_FILE=/run/secrets/ticketing_db_password \
-            --env JWT_PUBLIC_KEY_FILE=/run/secrets/core_jwt_public_key \
-            --env PAYMENT_SIM_URL=http://payment-sim:8000 \
-            --env PAYMENT_SIM_TOKEN_FILE=/run/secrets/payment_sim_service_token \
-            "ghcr.io/${REPO}/ticketing-service:${TAG}" \
-            python manage.py migrate --noinput
-          result=timeout
-          deadline=$((SECONDS + 300))
-          while [ "$SECONDS" -lt "$deadline" ]; do
-            state=$(docker service ps --no-trunc --format '{{.CurrentState}}' "$job" 2>/dev/null | head -n 1 || true)
-            case "$state" in
-              Complete*) result=complete; break ;;
-              Failed*|Rejected*|Shutdown*|Orphaned*) result=failed; break ;;
-            esac
-            sleep 3
-          done
-          echo "--- migrate output ---"
-          docker service logs --raw "$job" 2>&1 || true
-          docker service ps --no-trunc --format 'Task state: {{.CurrentState}} {{.Error}}' "$job" || true
-          if [ "$result" != complete ]; then
-            echo "::error::ticketing-service migrate ${result}; the stack was not deployed."
-            exit 1
-          fi
-          echo "ticketing-service migrations applied."
+          bash scripts/deploy/run-ticketing-migrations.sh
       - name: Deploy stack
         env:
           TAG: ${{ github.sha }}
@@ -769,6 +1046,28 @@ jobs:
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
       - name: Check dev environment after deploy (replicas and health)
         run: bash scripts/deploy/check-dev-environment.sh post
+      # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
+      - name: Download artefact manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: artefact-manifest
+          path: ${{ runner.temp }}/manifest
+      - name: Record promotion to dev
+        id: promote
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          python3 scripts/pipeline/artefacts.py promote --manifest "$RUNNER_TEMP/manifest/artefacts.json"
+          --environment dev --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --run-url "$RUN_URL"
+          --out "$RUNNER_TEMP/promotion/promotion-dev.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep promotion record
+        id: upload-promotion
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-dev
+          path: ${{ runner.temp }}/promotion/promotion-dev.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Prune old Docker images and cache
         if: always()
         run: |
@@ -779,22 +1078,98 @@ jobs:
         if: always()
         run: docker logout ghcr.io || true
 
-  # ---------------------------------------------------------------------------
-  # Integration / system tests on the self-hosted runner (dev VM), NFR-095.
-  # NEVER run this on pull requests: a PR could execute arbitrary code on the VM.
-  # It runs only after a merge to main, i.e. after a code-owner-approved review.
-  # Uncomment when integration tests exist.
-  #
-  # integration-dev:
-  #   name: Integration and system tests (dev VM)
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   needs: [lint, secret-scan, test-metro-common, test-payment-sim, test-ticketing]
-  #   runs-on: [self-hosted, dev]
-  #   environment: dev        # protected environment: add required reviewers in repo settings
-  #   timeout-minutes: 30
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         persist-credentials: false
-  #     - run: echo "run integration/system tests here"
-  # ---------------------------------------------------------------------------
+  verify-dev:
+    name: Verify dev deployment (NFR-093)
+    if: "!failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    needs: [deploy-dev]
+    runs-on: [self-hosted, dev]
+    # Automatic (NFR-093): the `dev` environment must have no required reviewers.
+    environment: dev
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # Gate for production promotion (deploy/promotion-gates.yml): dev runs this commit's images and answers through
+    # its published ports. The image digests are recorded so production deploys the same artefacts.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that dev runs this commit and record the image digests
+        env:
+          TAG: ${{ github.sha }}
+          MANIFEST: ${{ runner.temp }}/promotion/promotion-manifest.txt
+        run: |
+          export REPO="${GITHUB_REPOSITORY,,}"
+          mkdir -p "$(dirname "$MANIFEST")"
+          bash scripts/deploy/promotion-check.sh record
+          { echo "### Dev promotion manifest"; echo '```'; cat "$MANIFEST"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke check dev through the published ports
+        run: bash scripts/deploy/promotion-check.sh smoke
+      - name: Keep the manifest for the production promotion
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-promotion-manifest
+          path: ${{ runner.temp }}/promotion/promotion-manifest.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  # Integration and system tests on the self-hosted runner (dev VM), NFR-095 / MET-143.
+  # NEVER run this on pull requests: a PR could execute arbitrary code on the VM. It runs only after a merge to
+  # main. Every dependency is throw-away and task-owned (no `metro` stack data, volume, network or secret is used);
+  # see docs/deploy/environments.md. The first step refuses any host whose Swarm node is not labelled
+  # metro.environment=dev.
+  integration-dev:
+    name: Integration and system tests (dev VM)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-images]
+    runs-on: [self-hosted, dev]
+    environment: dev # protected environment: add required reviewers in repo settings
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that this runner is the development environment
+        id: guard
+        run: bash scripts/ci/check-runner-environment.sh dev
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the payment-sim image of this commit
+        run: docker pull "ghcr.io/${GITHUB_REPOSITORY,,}/payment-sim:${GITHUB_SHA}"
+      - name: Integration tests (PostgreSQL, RabbitMQ, payment-sim; throw-away, no skips allowed)
+        run: |
+          export PAYMENT_SIM_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/payment-sim:${GITHUB_SHA}"
+          OUT_DIR="$RUNNER_TEMP/nfr095/integration" bash scripts/ci/run-dev-integration.sh
+      # Each runner builds, starts, verifies and removes its own Compose project (random name, loopback-only ports).
+      - name: "System test: distributed architecture (NFR-001)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_distributed_architecture.py --evidence "$RUNNER_TEMP/nfr095/system/nfr001.json"
+      - name: "System test: synchronous and asynchronous flows (NFR-010)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_sync_async.py --out "$RUNNER_TEMP/nfr095/system/nfr010"
+      - name: "System test: call timeouts and dependency outages (NFR-012)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_call_timeouts.py --out "$RUNNER_TEMP/nfr095/system/nfr012"
+      - name: "System test: health and metrics (NFR-071)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_health_metrics.py --out "$RUNNER_TEMP/nfr095/system/nfr071"
+      - name: Preserve test reports and redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfr095-dev-runner-tests
+          path: ${{ runner.temp }}/nfr095/
+          if-no-files-found: warn
+      - name: Log out from GHCR
+        if: always()
+        run: docker logout ghcr.io || true

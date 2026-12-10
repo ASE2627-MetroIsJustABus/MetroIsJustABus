@@ -1,0 +1,54 @@
+# Production overrides for the Docker Swarm stack (NFR-093, MET-141). Production = dev.yml + this file:
+#   REPO=<owner/repo, lowercase> TAG=<git sha> PROD_PUBLIC_HOST=<host name> \
+#     docker stack deploy --resolve-image never -c deploy/stack/dev.yml -c deploy/stack/prod.override.yml metro
+# Deployed by the `deploy-prod` job in .github/workflows/promote-prod.yml on the prod VM (its own Swarm, MET-143).
+# Only what differs from dev is here, so the two environments cannot drift apart. Secrets have the same names as
+# in dev.yml and are created on the prod VM with their own values (docs/deploy/production-promotion.md).
+# PROD_PUBLIC_HOST comes from the variable of the GitHub environment `production`.
+# Replica counts and rollout settings stay as in dev.yml until the deployment strategy is decided (MET-146).
+
+services:
+  core-backend:
+    environment:
+      ALLOWED_HOSTS: '["core-backend","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  core-relay:
+    environment:
+      ALLOWED_HOSTS: '["core-backend","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  ticketing-service:
+    environment:
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  ticketing-relay:
+    environment:
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  ticketing-reconciler:
+    environment:
+      ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  notification-service:
+    environment:
+      ALLOWED_HOSTS: '["notification-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  notification-consumer:
+    environment:
+      ALLOWED_HOSTS: '["notification-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  occupancy-service:
+    environment:
+      ALLOWED_HOSTS: '["occupancy-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod
+
+  occupancy-consumer:
+    environment:
+      ALLOWED_HOSTS: '["occupancy-service","localhost","127.0.0.1","${PROD_PUBLIC_HOST}"]'
+      JWT_ISSUER: metro-prod

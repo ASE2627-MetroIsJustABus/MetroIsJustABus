@@ -9,15 +9,17 @@
 #       (the deploy job pulls them first). Exits 1 with the list of what is missing.
 # post: waits until every service of the stack has its desired replicas, no update is in progress or rolled back,
 #       no task is unhealthy or still starting its healthcheck, and every HTTP service answers /health/ready with
-#       200 from inside its container. Exits 1 after POST_TIMEOUT_SECONDS with the services that are not ready.
+#       200 from inside each of its running containers (every replica, NFR-044). Exits 1 after POST_TIMEOUT_SECONDS with the services that are not ready.
 #
-# Settings (environment): STACK_FILE (deploy/stack/dev.yml), STACK_NAME (metro), POST_TIMEOUT_SECONDS (300).
+# Settings (environment): STACK_FILE (deploy/stack/dev.yml), STACK_NAME (metro), POST_TIMEOUT_SECONDS (300),
+# ENV_LABEL (Dev; promote-prod.yml sets Prod, the prod stack uses the same secrets and images as dev.yml).
 # Offline check without a Swarm (used to demonstrate the report): CHECK_SECRET_NAMES_FILE (one existing secret
 # name per line) and CHECK_PRESENT_IMAGES_FILE (one present image reference per line) replace the docker queries.
 set -euo pipefail
 
 STACK_FILE="${STACK_FILE:-deploy/stack/dev.yml}"
 STACK_NAME="${STACK_NAME:-metro}"
+ENV_LABEL="${ENV_LABEL:-Dev}" # "Prod" when promote-prod.yml runs this against the prod Swarm
 POST_TIMEOUT_SECONDS="${POST_TIMEOUT_SECONDS:-300}"
 # Services that serve HTTP on port 8000 inside the container and expose /health/ready.
 HTTP_SERVICES=(core-backend ticketing-service notification-service occupancy-service payment-sim)
@@ -83,7 +85,7 @@ pre_deploy() {
     if [[ "$(docker info --format '{{.Swarm.LocalNodeState}} {{.Swarm.ControlAvailable}}' 2>/dev/null)" == "active true" ]]; then
       echo "ok       this node is an active Swarm manager"
     else
-      echo "MISSING  active Swarm manager (run on the dev VM after the one-time docker swarm init)"
+      echo "MISSING  active Swarm manager (run on the VM after the one-time docker swarm init)"
       missing+=("swarm manager")
     fi
   fi
@@ -118,23 +120,18 @@ pre_deploy() {
 
   if ((${#missing[@]})); then
     echo
-    echo "Dev environment check FAILED: ${#missing[@]} missing item(s):"
+    echo "${ENV_LABEL} environment check FAILED: ${#missing[@]} missing item(s):"
     printf '  - %s\n' "${missing[@]}"
-    echo "Create missing secrets once on the dev VM as described in docs/deploy/dev-environment.md."
+    echo "Create missing secrets once on the VM as described in docs/deploy/dev-environment.md (dev) or docs/deploy/production-promotion.md (prod)."
     return 1
   fi
   echo
-  echo "Dev environment check passed."
+  echo "${ENV_LABEL} environment check passed."
 }
 
-# Status of /health/ready from inside the service's running container ("none" when no container runs yet).
-ready_status() {
-  local service="$1" container
-  container="$(docker ps -q --filter "label=com.docker.swarm.service.name=${STACK_NAME}_${service}" | head -n 1)"
-  [[ -z "$container" ]] && {
-    echo none
-    return
-  }
+# Status of /health/ready from inside one container.
+container_ready_status() {
+  local service="$1" container="$2"
   if [[ "$service" == "$WEB_SERVICE" ]]; then
     docker exec "$container" wget -q -O /dev/null http://127.0.0.1:8080/health/ready >/dev/null 2>&1 &&
       echo 200 || echo failed
@@ -142,6 +139,31 @@ ready_status() {
     docker exec "$container" python -c \
       "import urllib.request as u; print(u.urlopen('http://localhost:8000/health/ready', timeout=5).status)" \
       2>/dev/null || echo failed
+  fi
+}
+
+# Status of /health/ready from inside every running container of the service ("none" when no container runs yet).
+# With several replicas (NFR-044), 200 only when every instance answers 200; otherwise the first other status and
+# how many instances gave it, for example "failed (1 of 2 instances)".
+ready_status() {
+  local service="$1" container status bad="" bad_count=0 total=0
+  while read -r container; do
+    [[ -z "$container" ]] && continue
+    total=$((total + 1))
+    status="$(container_ready_status "$service" "$container")"
+    if [[ "$status" != "200" ]]; then
+      bad_count=$((bad_count + 1))
+      [[ -z "$bad" ]] && bad="$status"
+    fi
+  done < <(docker ps -q --filter "label=com.docker.swarm.service.name=${STACK_NAME}_${service}")
+  if ((total == 0)); then
+    echo none
+  elif ((bad_count == 0)); then
+    echo 200
+  elif ((total == 1)); then
+    echo "$bad"
+  else
+    echo "$bad ($bad_count of $total instances)"
   fi
 }
 
@@ -188,7 +210,7 @@ post_deploy() {
       return 0
     fi
     if ((SECONDS >= deadline)); then
-      echo "Dev environment post-deploy check FAILED after ${POST_TIMEOUT_SECONDS}s. Not ready:"
+      echo "${ENV_LABEL} environment post-deploy check FAILED after ${POST_TIMEOUT_SECONDS}s. Not ready:"
       while IFS= read -r line; do echo "  - $line"; done <<<"$report"
       return 1
     fi

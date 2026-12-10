@@ -8,10 +8,12 @@ from rest_framework.views import APIView
 
 from common.auth import ValidatorTokenAuthentication
 from common.pagination import LimitCursorPagination
-from common.permissions import IsPassenger, IsValidatorDevice
+from common.permissions import IsPassenger, IsStaff, IsValidatorDevice
 from common.schema import ErrorResponseSerializer
 from tickets import selectors, services
 from tickets.api.serializers import (
+    StaffTicketLookupSerializer,
+    StaffValidationAttemptSerializer,
     TicketResponseSerializer,
     ValidationRequestSerializer,
     ValidationResponseSerializer,
@@ -105,3 +107,49 @@ class ValidationCreateView(APIView):
             )
         )
         return Response(ValidationResponseSerializer(outcome).data, status=200)
+
+
+class StaffValidationAttemptPagination(LimitCursorPagination):
+    ordering = ("-decided_at", "-id")
+
+
+class StaffTicketLookupView(APIView):
+    """Staff support lookup of any ticket: state, journeys, validity window, state changes (FR-084, FR-101)."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary="Look up a ticket for support (FR-084)",
+        responses={
+            200: StaffTicketLookupSerializer,
+            401: ErrorResponseSerializer,
+            403: ErrorResponseSerializer,
+            404: ErrorResponseSerializer,
+        },
+    )
+    def get(self, request: Request, ticket_id: uuid.UUID) -> Response:
+        ticket = selectors.get_ticket_for_staff(ticket_id)
+        if ticket is None:
+            raise TicketNotFound()
+        return Response(StaffTicketLookupSerializer(services.build_staff_ticket_view(ticket)).data)
+
+
+@extend_schema(
+    summary="List a ticket's validation attempts newest first for support (FR-084)",
+    responses={
+        200: StaffValidationAttemptSerializer(many=True),
+        401: ErrorResponseSerializer,
+        403: ErrorResponseSerializer,
+        404: ErrorResponseSerializer,
+    },
+)
+class StaffTicketValidationListView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
+    permission_classes = [IsStaff]
+    serializer_class = StaffValidationAttemptSerializer
+    pagination_class = StaffValidationAttemptPagination
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]  # signature fixed by DRF
+        ticket_id = self.kwargs["ticket_id"]
+        if selectors.get_ticket_by_id(ticket_id) is None:
+            raise TicketNotFound()
+        return selectors.list_ticket_validation_attempts(ticket_id)
