@@ -27,14 +27,14 @@
     "Disruption": {"owner": "core-backend", "in_design": true, "models": ["disruptions.Disruption"], "write": "/api/core/v1/staff/disruptions"},
     "DisruptionScope": {"owner": "core-backend", "in_design": true, "models": ["disruptions.DisruptionScope"], "write": "/api/core/v1/staff/disruptions"},
     "DisruptionChange": {"owner": "core-backend", "in_design": true, "models": ["disruptions.DisruptionChange"], "write": "append-only, with each disruption change"},
-    "core StaffAudit": {"owner": "core-backend", "in_design": true, "models": [], "write": "not implemented as a separate model"},
+    "core StaffAudit": {"owner": "core-backend", "in_design": true, "models": [], "write": "append-only audit.AuditRecord in per_component_records, read via /api/core/v1/staff/audit"},
     "TicketType": {"owner": "ticketing-service", "in_design": true, "models": ["ticket_types.TicketType"], "write": "/api/ticketing/v1/staff/ticket-types"},
     "Purchase": {"owner": "ticketing-service", "in_design": true, "models": ["purchases.Purchase"], "write": "POST /api/ticketing/v1/purchases"},
     "Ticket": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.Ticket"], "write": "issued by the purchase flow; state via validations"},
     "TicketStateChange": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.TicketStateChange"], "write": "append-only, with each ticket state change"},
     "Validator": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.Validator"], "write": "server-side provisioning"},
     "ValidationAttempt": {"owner": "ticketing-service", "in_design": true, "models": ["tickets.ValidationAttempt"], "write": "POST /api/ticketing/v1/validations"},
-    "ticketing StaffAudit": {"owner": "ticketing-service", "in_design": true, "models": [], "write": "not implemented as a separate model"},
+    "ticketing StaffAudit": {"owner": "ticketing-service", "in_design": true, "models": [], "write": "append-only audit.AuditRecord in per_component_records, read via /api/ticketing/v1/staff/audit"},
     "BoardingObservation": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.BoardingObservation"], "write": "event TicketValidated (consumer)"},
     "BoardingAttribution": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.BoardingAttribution"], "write": "derived by the consumer"},
     "TripCapacity": {"owner": "occupancy-service", "in_design": true, "models": ["occupancy.TripCapacity"], "write": "/api/occupancy/v1/staff/trips/{id}/capacity"},
@@ -58,8 +58,8 @@
     }
   },
   "per_component_records": {
-    "core-backend": ["outbox.OutboxEvent"],
-    "ticketing-service": ["outbox.OutboxEvent"],
+    "core-backend": ["outbox.OutboxEvent", "audit.AuditRecord"],
+    "ticketing-service": ["outbox.OutboxEvent", "audit.AuditRecord"],
     "notification-service": ["inbox.InboxEvent"],
     "occupancy-service": ["occupancy.InboxEvent", "occupancy.LineProjectionLock"]
   }
