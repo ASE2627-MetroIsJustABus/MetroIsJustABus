@@ -10,6 +10,9 @@
 # non-zero when the broker or database is unavailable and are restarted by `restart_policy`, and readiness
 # (/health/ready) reports dependencies. The images' HEALTHCHECK probes /health/live on port 8000, so it is disabled
 # for worker roles, which serve no HTTP.
+# Restart (NFR-099, NFR-027): every service uses `restart_policy: condition: any`, so tasks stopped cleanly by a host
+# reboot or Docker daemon restart (exit 0, "Complete") come back too; `on-failure` left the whole stack at 0/1 after
+# a dev VM reboot on 2026-12-10. Tasks that Swarm itself stops (update, rollback, scale down) are not restarted.
 
 # Stateless HTTP roles (the four APIs and web) keep no authoritative state in the process, so they can run several
 # replicas behind Swarm's service VIP (NFR-044, .ai/sdd/specs/horizontal-scaling/). API_REPLICAS sets how many; the
@@ -25,7 +28,7 @@
 x-app-deploy: &app-deploy
   replicas: ${API_REPLICAS:-1}
   restart_policy:
-    condition: on-failure
+    condition: any
   update_config:
     parallelism: 1 # one task at a time: with several replicas the others keep serving
     delay: 10s # pause between tasks so the next one starts only after the previous one settled
@@ -45,7 +48,7 @@ x-app-deploy: &app-deploy
 x-worker-deploy: &worker-deploy
   replicas: 1
   restart_policy:
-    condition: on-failure
+    condition: any
     delay: 5s
   update_config:
     parallelism: 1
@@ -140,7 +143,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
 
   ticketing-db:
     image: postgres:17
@@ -160,7 +163,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
 
   notification-db:
     image: postgres:17
@@ -180,7 +183,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
 
   occupancy-db:
     image: postgres:17
@@ -200,7 +203,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
 
   rabbitmq:
     # Same pinned image as the local MET-83 stack. No ports are published: AMQP (5672), management (15672) and
@@ -235,7 +238,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
       update_config:
         order: stop-first # one broker node owns the data volume
 
@@ -261,7 +264,7 @@ services:
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
       update_config:
         parallelism: 1
         order: stop-first # the SQLite file must never be opened by two tasks at once

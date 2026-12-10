@@ -15,3 +15,13 @@ Status: proposed with the implementation in the same pull request; approval is t
 | T-05 | CI job `integration-dev` on `[self-hosted, dev]`, push to `main` only, environment `dev`, after `build-images`: guard, integration tests, system tests (`run_distributed_architecture`, `run_sync_async`, `run_call_timeouts`, `run_health_metrics`), evidence artifact | job defined; first VM run recorded in `docs/testing/nfr-095-self-hosted-runner.md` |
 | T-06 | `tests/system/tests/test_nfr095_environment_separation.py` (`req("NFR-095")`) in `deployed-contracts` and `scripts/ci-check.sh` | runs without Docker or VM on every PR |
 | T-07 | Link the page from `dev-environment.md`, the working agreement CI table and AGENTS.md | links present |
+
+## Restart after a host reboot (NFR-099, NFR-027)
+
+Added 2026-12-10 at the repository owner's request after a dev VM reboot (disk resize) left every stack service at
+0/1: `on-failure` does not replace tasks that a reboot stopped cleanly (exit 0, "Complete"), and Deploy to dev then
+failed because the ticketing migrate job could not resolve `ticketing-db`.
+
+| ID | Task | Done when |
+|---|---|---|
+| T-08 | Guard first: `tests/deployment/test_nfr099_restart_policy.py` requires `restart_policy: condition: any` on every service of `deploy/stack/dev.yml`, no narrower policy in `prod.override.yml`, and the migrate job still `--restart-condition none`. Then switch the stack to `any` and update `docs/deploy/dev-environment.md` | guard failed on `on-failure` (16 services) and passes after the change; runs in the CI job `containerisation` (step "Check container definitions") and `scripts/ci-check.sh` |
