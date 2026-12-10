@@ -26,5 +26,11 @@ class Env(BaseSettings):
 
     prometheus_multiproc_dir: Path | None = None  # NFR-071, set in the Dockerfile
 
+    # NFR-094 build identity, baked into the image by CI (Dockerfile ARG -> ENV); empty outside CI, reported "unknown".
+    git_sha: str = ""
+    build_run_id: str = ""
+    build_time: str = ""
+    image_ref: str = ""
+
 
 env = Env()  # type: ignore[call-arg]  # values come from the environment, validated at startup

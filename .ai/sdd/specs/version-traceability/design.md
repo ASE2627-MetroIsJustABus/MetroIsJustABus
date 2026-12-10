@@ -21,8 +21,12 @@ last two links: `promote-prod.yml` `deploy-prod` deploys the same digests with `
 Anything else is reported as `unknown`, so a mistaken build arg cannot expose free text. The `ARG`s are declared late
 in the runner stage, so changing them does not invalidate the dependency layers.
 
-`metro_common.build_info.build_identity(service)` implements this for the four Django services that use
-`metro-common`; payment-sim has no `metro-common` dependency and keeps an identical copy in `config/build_info.py`.
+`metro_common.build_info.build_identity(service, *, git_sha, build_run_id, build_time, image_ref)` implements this for
+the four Django services that use `metro-common`; payment-sim has no `metro-common` dependency and keeps an identical
+copy in `config/build_info.py`. It never reads the environment: each service reads the four variables through its
+pydantic-settings object (`config/env.py`: `git_sha`, `build_run_id`, `build_time`, `image_ref`) and passes them in
+(conventions.md, Code). payment-sim copies them into the Django setting `BUILD_IDENTITY`, because its settings object
+has required secret paths and `contracts/generate_openapi.py` imports its URLconf without them.
 `/health/version` is a plain Django view next to `live`/`ready`; `build_info` is a scrape-time collector in each
 service's `SERVICE_REGISTRY` (multiprocess-safe: computed per scrape, not stored per worker). occupancy-service has no
 `/metrics`, so only `/health/version`.

@@ -1,8 +1,11 @@
 """NFR-094: the running build identifies itself (.ai/sdd/specs/version-traceability)."""
 
 import pytest
+from django.conf import settings as django_settings
 from django.test import Client
 from prometheus_client.parser import text_string_to_metric_families
+
+from config.env import Env, env
 
 pytestmark = [pytest.mark.req("NFR-094")]
 
@@ -15,16 +18,30 @@ BUILD = {
 }
 
 
+def set_build(monkeypatch: pytest.MonkeyPatch, values: dict[str, str]) -> None:
+    """The views read the build values from settings (conventions.md: no os.environ reads elsewhere)."""
+    monkeypatch.setattr(django_settings, "BUILD_IDENTITY", {name.lower(): value for name, value in values.items()})
+
+
 @pytest.fixture
 def no_build(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in BUILD:
-        monkeypatch.delenv(name, raising=False)
+    set_build(monkeypatch, dict.fromkeys(BUILD, ""))
 
 
 @pytest.fixture
 def ci_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_build(monkeypatch, BUILD)
+
+
+def test_django_settings_take_the_build_values_from_env() -> None:
+    assert django_settings.BUILD_IDENTITY == {name.lower(): getattr(env, name.lower()) for name in BUILD}
+
+
+def test_settings_read_the_build_values_baked_into_the_image(monkeypatch: pytest.MonkeyPatch) -> None:
     for name, value in BUILD.items():
         monkeypatch.setenv(name, value)
+    loaded = Env(_env_file=None)  # type: ignore[call-arg]  # remaining values come from the test environment
+    assert {name: getattr(loaded, name.lower()) for name in BUILD} == BUILD
 
 
 def test_version_is_public_and_unknown_outside_ci(no_build: None) -> None:
@@ -56,8 +73,7 @@ def test_version_never_echoes_malformed_or_secret_like_values(monkeypatch: pytes
         "BUILD_TIME": "yesterday; token=abc",
         "IMAGE_REF": "https://user:s3cret@registry.example/app:1",
     }
-    for name, value in leaked.items():
-        monkeypatch.setenv(name, value)
+    set_build(monkeypatch, leaked)
     response = Client().get("/health/version")
     body = response.json()
     assert {body[field] for field in ("revision", "runId", "builtAt", "image")} == {"unknown"}

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import DatabaseError, connection
 from django.http import HttpRequest, JsonResponse
 from django.urls import include, path
@@ -21,7 +22,7 @@ def ready(request: HttpRequest) -> JsonResponse:
 
 def version(request: HttpRequest) -> JsonResponse:
     """Which build is running: revision, CI run, build time, image (NFR-094). Public, like /health/live."""
-    return JsonResponse(build_identity("payment-sim"))
+    return JsonResponse(build_identity("payment-sim", **settings.BUILD_IDENTITY))
 
 
 urlpatterns = [

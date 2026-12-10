@@ -4,6 +4,8 @@ import pytest
 from django.test import Client
 from prometheus_client.parser import text_string_to_metric_families
 
+from config.env import Env, env
+
 pytestmark = [pytest.mark.req("NFR-094")]
 
 SERVICE = "notification-service"
@@ -15,16 +17,27 @@ BUILD = {
 }
 
 
+def set_build(monkeypatch: pytest.MonkeyPatch, values: dict[str, str]) -> None:
+    """The views read the build values from the settings object (conventions.md: no os.environ reads elsewhere)."""
+    for name, value in values.items():
+        monkeypatch.setattr(env, name.lower(), value)
+
+
 @pytest.fixture
 def no_build(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in BUILD:
-        monkeypatch.delenv(name, raising=False)
+    set_build(monkeypatch, dict.fromkeys(BUILD, ""))
 
 
 @pytest.fixture
 def ci_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_build(monkeypatch, BUILD)
+
+
+def test_settings_read_the_build_values_baked_into_the_image(monkeypatch: pytest.MonkeyPatch) -> None:
     for name, value in BUILD.items():
         monkeypatch.setenv(name, value)
+    settings = Env(_env_file=None)  # type: ignore[call-arg]  # remaining values come from the test environment
+    assert {name: getattr(settings, name.lower()) for name in BUILD} == BUILD
 
 
 def test_version_is_public_and_unknown_outside_ci(no_build: None) -> None:
@@ -56,8 +69,7 @@ def test_version_never_echoes_malformed_or_secret_like_values(monkeypatch: pytes
         "BUILD_TIME": "yesterday; token=abc",
         "IMAGE_REF": "https://user:s3cret@registry.example/app:1",
     }
-    for name, value in leaked.items():
-        monkeypatch.setenv(name, value)
+    set_build(monkeypatch, leaked)
     response = Client().get("/health/version")
     body = response.json()
     assert {body[field] for field in ("revision", "runId", "builtAt", "image")} == {"unknown"}

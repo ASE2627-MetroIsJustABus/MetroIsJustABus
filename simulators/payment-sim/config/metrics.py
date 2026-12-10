@@ -19,13 +19,13 @@ from config.build_info import build_identity
 
 
 class BuildInfoCollector(Collector):
-    """Constant `build_info{...} 1` naming the running build (NFR-094); read from the environment per scrape."""
+    """Constant `build_info{...} 1` naming the running build (NFR-094); values from the settings object."""
 
     def describe(self) -> list[Metric]:
         return []
 
     def collect(self) -> Iterator[Metric]:
-        identity = build_identity("payment-sim")
+        identity = build_identity("payment-sim", **settings.BUILD_IDENTITY)
         gauge = GaugeMetricFamily(
             "build_info",
             "Build of the running service: source revision, CI run, build time and image (always 1).",

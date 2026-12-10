@@ -18,6 +18,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, CollectorRegistry, 
 from prometheus_client.core import GaugeMetricFamily, Metric
 from prometheus_client.registry import Collector
 
+from config.env import env
 from notifications.models import DeliveryStatus, NotificationRecord
 
 
@@ -56,13 +57,19 @@ class NotificationRecordCollector(Collector):
 
 
 class BuildInfoCollector(Collector):
-    """Constant `build_info{...} 1` naming the running build (NFR-094); read from the environment per scrape."""
+    """Constant `build_info{...} 1` naming the running build (NFR-094); values from the settings object."""
 
     def describe(self) -> list[Metric]:
         return []
 
     def collect(self) -> Iterator[Metric]:
-        identity = build_identity("notification-service")
+        identity = build_identity(
+            "notification-service",
+            git_sha=env.git_sha,
+            build_run_id=env.build_run_id,
+            build_time=env.build_time,
+            image_ref=env.image_ref,
+        )
         gauge = GaugeMetricFamily(
             "build_info",
             "Build of the running service: source revision, CI run, build time and image (always 1).",
