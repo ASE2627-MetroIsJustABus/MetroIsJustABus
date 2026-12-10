@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "network",
     "schedules",
     "disruptions",
+    "audit",
 ]
 
 MIDDLEWARE = [

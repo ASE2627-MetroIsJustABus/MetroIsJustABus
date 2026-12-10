@@ -1,4 +1,9 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
+
+// NFR-060 browser/viewport matrix (docs/testing/nfr-060-responsive.md). The NFR-001 purchase test keeps its own
+// project: the MET-83 runner coordinates with exactly one browser purchase, so `npm run test:browser` runs only it,
+// and `npm run test:responsive` runs the matrix.
+const responsive = /responsive\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./tests",
@@ -7,5 +12,13 @@ export default defineConfig({
   expect: { timeout: 90000 },
   reporter: "list",
   outputDir: "/tmp/met83-playwright",
-  use: { baseURL: process.env.WEB_URL ?? "http://web:8080", headless: true, viewport: { width: 1200, height: 900 }, trace: "off", screenshot: "off" },
+  use: { baseURL: process.env.WEB_URL ?? "http://web:8080", headless: true, trace: "off", screenshot: "off" },
+  projects: [
+    { name: "nfr001-purchase", testMatch: /purchase\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1200, height: 900 } } },
+    { name: "desktop-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
+    // A tablet is a touch device: hasTouch makes the 44x44 px touch-target check apply.
+    { name: "tablet-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true } },
+    { name: "mobile-chromium", testMatch: responsive, use: { ...devices["Pixel 7"] } },
+    { name: "mobile-webkit", testMatch: responsive, use: { ...devices["iPhone 13"] } },
+  ],
 });

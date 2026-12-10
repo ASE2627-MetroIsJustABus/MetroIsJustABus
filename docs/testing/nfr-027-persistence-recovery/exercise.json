@@ -1,0 +1,2287 @@
+{
+  "requirement": "NFR-027",
+  "ticket": "MET-103",
+  "environment": "disposable local Docker Compose (deploy/compose/compose.yml), own project; NOT the dev VM",
+  "project": "metro-nfr027-39b5843a",
+  "started_at": "2026-12-10T01:19:45.046014Z",
+  "finished_at": "2026-12-10T01:23:04.444658Z",
+  "tools": {
+    "docker_server": "29.9.3",
+    "docker_compose": "5.7.0",
+    "git_commit": "02a7dc1662bfcfe98c1614f96ffbff82047f023a",
+    "git_dirty": true
+  },
+  "result": "pass",
+  "error": null,
+  "timings_seconds": {
+    "first_up_seconds": 19.0,
+    "restart_seconds": 11.7,
+    "recreate_seconds": 13.4,
+    "backup_seconds": 16.6,
+    "restore_script_seconds": 4.4,
+    "rabbitmq_definitions_import_seconds": 2.5
+  },
+  "known_data": {
+    "ticket_type_id": "dd7fbf7a-0654-48f0-9980-ff6ebb102dcf",
+    "validator_id": "c2217bd3-12b7-4121-bbaf-cb7a99249235",
+    "line_id": "cd080dc0-764b-4ad6-82e2-26acfaa7fa35",
+    "subscription_id": "589ee7fc-9177-47b6-b63e-4605e3e109d1",
+    "purchase_id": "85d216eb-42e9-44fa-b206-bcd95ac34a8f",
+    "ticket_id": "93eb3b3e-994e-427c-a4a4-11a4bfdea31a",
+    "validation": "ACCEPTED",
+    "disruption": {
+      "id": "3382244a-5969-40fe-b5cd-728302003402",
+      "status": "ACTIVE"
+    },
+    "vehicle_type_capacity_id": "5a739273-b23c-4849-b7f1-0c2b08378795",
+    "payment": {
+      "status": "APPROVED",
+      "charge_count": 1
+    }
+  },
+  "baseline": {
+    "user_rows": {
+      "core-db": 93,
+      "ticketing-db": 53,
+      "notification-db": 48,
+      "occupancy-db": 63,
+      "payment-sim": 26
+    },
+    "rabbitmq": {
+      "queues": [
+        [
+          "notification-service.events",
+          true,
+          0
+        ],
+        [
+          "notification-service.events.dlq",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.dlq",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.1",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.2",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.3",
+          true,
+          0
+        ]
+      ],
+      "exchanges": 11,
+      "bindings": 22,
+      "users": [
+        "metro"
+      ]
+    },
+    "ticket_status": "USED_UP",
+    "inbox_items": 2
+  },
+  "backup_manifest": {
+    "requirement": "NFR-027",
+    "created_at": "2026-12-10T01:21:25Z",
+    "duration_seconds": 16,
+    "target": "compose project metro-nfr027-39b5843a",
+    "docker_server": "29.9.3",
+    "entries": [
+      {
+        "service": "core-db",
+        "status": "ok",
+        "file": "core-db.dump",
+        "bytes": 75140,
+        "sha256": "69f94d4c73cd99a9322419399623acb30bb971a70b545aef440d5ae5a3795ae0",
+        "user_rows": 9,
+        "versions": {
+          "server": "17.12 (Debian 17.12-1.pgdg13+1)",
+          "pg_dump": "pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)"
+        }
+      },
+      {
+        "service": "ticketing-db",
+        "status": "ok",
+        "file": "ticketing-db.dump",
+        "bytes": 46853,
+        "sha256": "0166ccccd60b5a34c82121d63963e7b254463631850bda6cf86ed9e817f61c9a",
+        "user_rows": 9,
+        "versions": {
+          "server": "17.12 (Debian 17.12-1.pgdg13+1)",
+          "pg_dump": "pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)"
+        }
+      },
+      {
+        "service": "notification-db",
+        "status": "ok",
+        "file": "notification-db.dump",
+        "bytes": 41072,
+        "sha256": "6f4cce1a6f5b6ffa803316b9fc2882627a47aa00373845c12d5f22a4e63202c6",
+        "user_rows": 8,
+        "versions": {
+          "server": "17.12 (Debian 17.12-1.pgdg13+1)",
+          "pg_dump": "pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)"
+        }
+      },
+      {
+        "service": "occupancy-db",
+        "status": "ok",
+        "file": "occupancy-db.dump",
+        "bytes": 51861,
+        "sha256": "20d545180d81d707aec8a18308486bd80b26cb8d0e430a42c61fb3e0ca404bd5",
+        "user_rows": 3,
+        "versions": {
+          "server": "17.12 (Debian 17.12-1.pgdg13+1)",
+          "pg_dump": "pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)"
+        }
+      },
+      {
+        "service": "payment-sim",
+        "status": "ok",
+        "file": "payment-sim.sqlite3",
+        "bytes": 118784,
+        "sha256": "dd63a94e80fe88c4387e8abbcf55db754e3711bd58624b292b9c8672b8ad3796",
+        "user_rows": 1,
+        "versions": {
+          "sqlite": "3.40.1"
+        }
+      },
+      {
+        "service": "rabbitmq",
+        "status": "ok",
+        "file": "rabbitmq-definitions.json",
+        "bytes": 5059,
+        "sha256": "5cf0c94b79b4b1a477e6246efbf89197b22ca05ff7c79ba4072e51d790437636",
+        "user_rows": null,
+        "versions": {
+          "rabbitmq": "4.3.8"
+        }
+      }
+    ],
+    "folder": "<scratch>/20261210T012125Z"
+  },
+  "restore_dry_run": [
+    "Restore into compose project metro-nfr027-39b5843a from <tmp>/nfr027-backups-gjir7xgy/20261210T012125Z (dry run: nothing is changed)",
+    "  core-db: core-db.dump checksum ok, container 55c417cc3a2e, live user rows 9",
+    "  ticketing-db: ticketing-db.dump checksum ok, container 284b453fbff8, live user rows 9",
+    "  notification-db: notification-db.dump checksum ok, container 82a915c6ead0, live user rows 8",
+    "  occupancy-db: occupancy-db.dump checksum ok, container 89801ef701ab, live user rows 3",
+    "  payment-sim: payment-sim.sqlite3 checksum ok, container de26f13a2265, live user rows 1",
+    "  rabbitmq: rabbitmq-definitions.json checksum ok, container b5752c0cf8de, live user rows 0",
+    "Dry run: would restore 6 service(s)."
+  ],
+  "restore_output": [
+    "Restore into compose project metro-nfr027-39b5843a from <tmp>/nfr027-backups-gjir7xgy/20261210T012125Z",
+    "  ticketing-db: ticketing-db.dump checksum ok, container 2adc84c8ccdd, live user rows 0",
+    "  payment-sim: payment-sim.sqlite3 checksum ok, container 5d6f924ca993, live user rows 0",
+    "  ticketing-db: restored in 1 s, user rows now 9",
+    "  payment-sim: restored in 1 s, user rows now 1",
+    "Done. Start the application roles again and run the verification steps."
+  ],
+  "recovery_objectives": {
+    "rpo_seconds": 9.4,
+    "rpo_meaning": "age of the backup when the volumes were destroyed; nothing was written in between",
+    "rto_seconds": 33.1,
+    "rto_meaning": "volumes destroyed -> empty database started -> restore-dev.sh -> ticketing API serving",
+    "restore_script_seconds": 4.4
+  },
+  "passenger_logins": 1,
+  "checks_passed": 36,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "check": "passenger registered through core-api",
+      "result": "pass",
+      "observed": 201
+    },
+    {
+      "check": "passenger subscribed to the line",
+      "result": "pass",
+      "observed": 201
+    },
+    {
+      "check": "purchase completed with a real payment-sim payment",
+      "result": "pass",
+      "observed": {
+        "status": 201,
+        "purchase": "COMPLETED"
+      }
+    },
+    {
+      "check": "validation accepted (device token read inside the container)",
+      "result": "pass",
+      "observed": "ACCEPTED"
+    },
+    {
+      "check": "passenger inbox holds the purchase confirmation and the disruption notification",
+      "result": "pass",
+      "observed": [
+        "NFR-027 recovery drill",
+        "Purchase confirmed"
+      ]
+    },
+    {
+      "check": "payment approved once",
+      "result": "pass",
+      "observed": {
+        "status": "APPROVED",
+        "charge_count": 1
+      }
+    },
+    {
+      "check": "restart: core-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 25,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "restart: ticketing-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 15,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "restart: notification-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 14,
+        "user_rows": 8,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "restart: occupancy-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 19,
+        "user_rows": 3,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "restart: payment-sim has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 10,
+        "user_rows": 6,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "restart: RabbitMQ keeps its users, exchanges, bindings and durable queues",
+      "result": "pass",
+      "observed": {
+        "queues": [
+          [
+            "notification-service.events",
+            true,
+            0
+          ],
+          [
+            "notification-service.events.dlq",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.dlq",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.1",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.2",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.3",
+            true,
+            0
+          ]
+        ],
+        "exchanges": 11,
+        "bindings": 22,
+        "users": [
+          "metro"
+        ]
+      }
+    },
+    {
+      "check": "restart: the API serves the same ticket, purchase, inbox, line and disruption",
+      "result": "pass",
+      "observed": {
+        "ticket": "USED_UP",
+        "inbox_items": 2
+      }
+    },
+    {
+      "check": "recreate: every stateful container is new",
+      "result": "pass",
+      "observed": {
+        "core-db": [
+          "b69fefb6635c",
+          "55c417cc3a2e"
+        ],
+        "ticketing-db": [
+          "609b2eea31f0",
+          "284b453fbff8"
+        ],
+        "notification-db": [
+          "52d77e1ff4ba",
+          "82a915c6ead0"
+        ],
+        "occupancy-db": [
+          "230dd0736e7d",
+          "89801ef701ab"
+        ],
+        "rabbitmq": [
+          "3dcc71a75aaa",
+          "b5752c0cf8de"
+        ],
+        "payment-sim": [
+          "9eb0b4516094",
+          "de26f13a2265"
+        ]
+      }
+    },
+    {
+      "check": "recreate: core-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 25,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "recreate: ticketing-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 15,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "recreate: notification-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 14,
+        "user_rows": 8,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "recreate: occupancy-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 19,
+        "user_rows": 3,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "recreate: payment-sim has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 10,
+        "user_rows": 6,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "recreate: RabbitMQ keeps its users, exchanges, bindings and durable queues",
+      "result": "pass",
+      "observed": {
+        "queues": [
+          [
+            "notification-service.events",
+            true,
+            0
+          ],
+          [
+            "notification-service.events.dlq",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.dlq",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.1",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.2",
+            true,
+            0
+          ],
+          [
+            "occupancy-service.events.retry.3",
+            true,
+            0
+          ]
+        ],
+        "exchanges": 11,
+        "bindings": 22,
+        "users": [
+          "metro"
+        ]
+      }
+    },
+    {
+      "check": "recreate: the API serves the same ticket, purchase, inbox, line and disruption",
+      "result": "pass",
+      "observed": {
+        "ticket": "USED_UP",
+        "inbox_items": 2
+      }
+    },
+    {
+      "check": "backup: every stateful service written with a checksum",
+      "result": "pass",
+      "observed": [
+        [
+          "core-db",
+          "ok",
+          75140
+        ],
+        [
+          "ticketing-db",
+          "ok",
+          46853
+        ],
+        [
+          "notification-db",
+          "ok",
+          41072
+        ],
+        [
+          "occupancy-db",
+          "ok",
+          51861
+        ],
+        [
+          "payment-sim",
+          "ok",
+          118784
+        ],
+        [
+          "rabbitmq",
+          "ok",
+          5059
+        ]
+      ]
+    },
+    {
+      "check": "restore refuses to overwrite a non-empty database without --force",
+      "result": "pass",
+      "observed": {
+        "exit_code": 3,
+        "stderr_tail": [
+          "  ticketing-db: REFUSED, the live database has 9 user rows (use --force to replace it)",
+          "Nothing restored."
+        ]
+      }
+    },
+    {
+      "check": "restore --dry-run --force passes pre-flight and changes nothing",
+      "result": "pass",
+      "observed": 0
+    },
+    {
+      "check": "destroy: ticketing-db and payment-sim volumes are gone",
+      "result": "pass",
+      "observed": [
+        "core-db-data",
+        "mailpit-data",
+        "notification-db-data",
+        "occupancy-db-data",
+        "rabbitmq-data"
+      ]
+    },
+    {
+      "check": "start empty: ticketing-db has no tables, payment-sim has no payments",
+      "result": "pass",
+      "observed": {
+        "ticketing_tables": 0,
+        "payment_rows": 0
+      }
+    },
+    {
+      "check": "restore-dev.sh restores ticketing-db and payment-sim",
+      "result": "pass",
+      "observed": 0
+    },
+    {
+      "check": "after restore: core-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 25,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "after restore: ticketing-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 15,
+        "user_rows": 9,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "after restore: notification-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 14,
+        "user_rows": 8,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "after restore: occupancy-db has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 19,
+        "user_rows": 3,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "after restore: payment-sim has the same tables, row counts and row checksums",
+      "result": "pass",
+      "observed": {
+        "tables": 10,
+        "user_rows": 6,
+        "changed_tables": []
+      }
+    },
+    {
+      "check": "after restore: the API serves the same ticket with its validation history, purchase, inbox, line and disruption",
+      "result": "pass",
+      "observed": {
+        "ticket": "USED_UP",
+        "validation_history": 1,
+        "state_changes": 2,
+        "inbox_items": 2
+      }
+    },
+    {
+      "check": "after restore: outbox fully published and no duplicate notification",
+      "result": "pass",
+      "observed": {
+        "outbox": {
+          "PUBLISHED": 2
+        },
+        "notification_counts": {
+          "inbox_events": 2,
+          "inbox_notifications": 2,
+          "notification_records": 3
+        }
+      }
+    },
+    {
+      "check": "after restore: no message left waiting in any queue",
+      "result": "pass",
+      "observed": [
+        [
+          "notification-service.events",
+          true,
+          0
+        ],
+        [
+          "notification-service.events.dlq",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.dlq",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.1",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.2",
+          true,
+          0
+        ],
+        [
+          "occupancy-service.events.retry.3",
+          true,
+          0
+        ]
+      ]
+    },
+    {
+      "check": "rabbitmq definitions import is idempotent on the live broker",
+      "result": "pass",
+      "observed": {
+        "exit_code": 0,
+        "exchanges": 11,
+        "users": [
+          "metro"
+        ]
+      }
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "300",
+        "--no-build"
+      ],
+      "exit_code": 0,
+      "seconds": 19.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "300",
+        "--no-build"
+      ],
+      "exit_code": 0,
+      "seconds": 4.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,uuid; from ticket_types.models import TicketType; from tickets.models import Validator; t=TicketType.objects.create(code='NFR02739B5843A',name='NFR-027 single',description='One journey',price_cents=180,currency='EUR',terms={'journeys':1}); v=Validator.objects.create(stop_id=uuid.uuid4(),code='NFR027-39B5843A'); print('NFR027_JSON='+json.dumps({'type':str(t.id),'validator':str(v.id),'price':t.price_cents}))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from network.models import Line; l=Line.objects.create(code='NFR027-39B5843A',name='NFR-027 recovery line'); print('NFR027_JSON='+json.dumps({'id':str(l.id)}))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "-c",
+        "import json,urllib.request\ntoken=open('/run/secrets/validator_device_token').read().strip()\nbody=json.dumps({'ticketId':'93eb3b3e-994e-427c-a4a4-11a4bfdea31a','validatorId':'c2217bd3-12b7-4121-bbaf-cb7a99249235','usedAt':__import__('datetime').datetime.now(__import__('datetime').UTC).isoformat()}).encode()\nr=urllib.request.Request('http://localhost:8000/api/ticketing/v1/validations',data=body,method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Idempotency-Key':'ec797368-9d28-4a50-bc0a-ec5fbf9aa990'})\nprint('NFR027_JSON='+urllib.request.urlopen(r,timeout=10).read().decode())"
+      ],
+      "exit_code": 0,
+      "seconds": 1.3
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json,uuid; from disruptions import services; d=services.register_disruption(author_id=uuid.uuid4(),disruption_type='OTHER',title='NFR-027 recovery drill',description='Exercise disruption',line_ids=[uuid.UUID('cd080dc0-764b-4ad6-82e2-26acfaa7fa35')],correlation_id='nfr027-exercise'); print('NFR027_JSON='+json.dumps({'id':str(d.id),'status':d.status}))"
+      ],
+      "exit_code": 0,
+      "seconds": 2.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from occupancy.models import VehicleTypeCapacity; c=VehicleTypeCapacity.objects.create(vehicle_type_code='NFR027-39B5843A',capacity=80); print('NFR027_JSON='+json.dumps({'id':str(c.id)}))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from outbox.models import OutboxEvent; print('NFR027_JSON='+json.dumps(OutboxEvent.objects.exclude(status='PUBLISHED').count()))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.8
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from payments.models import Payment; p=Payment.objects.get(idempotency_key='85d216eb-42e9-44fa-b206-bcd95ac34a8f'); print('NFR027_JSON='+json.dumps({'status':p.status,'charge_count':p.charge_count}))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.8
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_exchanges"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_bindings"
+      ],
+      "exit_code": 0,
+      "seconds": 1.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_users"
+      ],
+      "exit_code": 0,
+      "seconds": 1.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "occupancy-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "restart",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "occupancy-db",
+        "rabbitmq",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 2.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "300",
+        "--no-build"
+      ],
+      "exit_code": 0,
+      "seconds": 8.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "occupancy-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_exchanges"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_bindings"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_users"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "occupancy-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0,
+      "seconds": 0.5
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--force-recreate",
+        "--no-deps",
+        "--wait",
+        "--no-build",
+        "core-db",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 9.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "300",
+        "--no-build"
+      ],
+      "exit_code": 0,
+      "seconds": 4.4
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "core-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "notification-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "occupancy-db"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "rabbitmq"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-q",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_exchanges"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_bindings"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_users"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "bash",
+        "<repo>/scripts/infra/backup-dev.sh",
+        "--project",
+        "metro-nfr027-39b5843a",
+        "--out",
+        "<tmp>/nfr027-backups-gjir7xgy"
+      ],
+      "exit_code": 0,
+      "seconds": 16.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "stop",
+        "ticketing-api",
+        "ticketing-relay",
+        "ticketing-reconciler",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 2.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "rm",
+        "-f",
+        "-s",
+        "ticketing-db",
+        "ticketing-migrate",
+        "payment-sim",
+        "payment-sim-migrate"
+      ],
+      "exit_code": 0,
+      "seconds": 1.0
+    },
+    {
+      "argv": [
+        "docker",
+        "volume",
+        "rm",
+        "metro-nfr027-39b5843a_ticketing-db-data"
+      ],
+      "exit_code": 0,
+      "seconds": 0.3
+    },
+    {
+      "argv": [
+        "docker",
+        "volume",
+        "rm",
+        "metro-nfr027-39b5843a_payment-sim-data"
+      ],
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "argv": [
+        "docker",
+        "volume",
+        "ls",
+        "-q",
+        "--filter",
+        "name=metro-nfr027-39b5843a_"
+      ],
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--no-deps",
+        "--no-build",
+        "ticketing-db"
+      ],
+      "exit_code": 0,
+      "seconds": 6.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--no-deps",
+        "--no-build",
+        "payment-sim-migrate"
+      ],
+      "exit_code": 0,
+      "seconds": 0.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-a",
+        "--format",
+        "{{.State}}",
+        "payment-sim-migrate"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "ps",
+        "-a",
+        "--format",
+        "{{.State}}",
+        "payment-sim-migrate"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--no-deps",
+        "--no-build",
+        "payment-sim"
+      ],
+      "exit_code": 0,
+      "seconds": 0.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "300",
+        "--no-build"
+      ],
+      "exit_code": 0,
+      "seconds": 10.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "occupancy-db",
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$(cat \"$POSTGRES_PASSWORD_FILE\")\" psql -X -At -F \"|\" -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f -"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "import hashlib,json,os,sqlite3\ndb=sqlite3.connect(os.environ['SIM_DB_PATH'])\nout={}\nfor (n,) in db.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"):\n    rows=sorted(repr(r) for r in db.execute(f'SELECT * FROM \"{n}\"'))\n    out[n]=[len(rows),hashlib.md5('|'.join(rows).encode()).hexdigest()]\nprint('NFR027_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0,
+      "seconds": 0.7
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from outbox.models import OutboxEvent; from django.db.models import Count; print('NFR027_JSON='+json.dumps(dict(OutboxEvent.objects.values_list('status').annotate(n=Count('id')))))"
+      ],
+      "exit_code": 0,
+      "seconds": 2.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from inbox.models import InboxEvent, InboxNotification; from notifications.models import NotificationRecord; print('NFR027_JSON='+json.dumps({'inbox_events':InboxEvent.objects.count(),'inbox_notifications':InboxNotification.objects.count(),'notification_records':NotificationRecord.objects.count()}))"
+      ],
+      "exit_code": 0,
+      "seconds": 1.9
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_exchanges"
+      ],
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_bindings"
+      ],
+      "exit_code": 0,
+      "seconds": 1.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_users"
+      ],
+      "exit_code": 0,
+      "seconds": 1.0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_exchanges"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_bindings"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "exec",
+        "-T",
+        "-u",
+        "rabbitmq",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_users"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-f",
+        "<repo>/deploy/compose/compose.yml",
+        "--profile",
+        "simulators",
+        "down",
+        "-v",
+        "--remove-orphans"
+      ],
+      "exit_code": 0,
+      "seconds": 5.8
+    }
+  ]
+}

@@ -116,6 +116,7 @@ def test_integration_runner_starts_only_throw_away_containers() -> None:
     # Swarm names the dev stack's resources metro_<name> (metro_default, metro_ticketing-db, ...).
     assert not re.findall(r"\bmetro_(?!ci\b)[\w-]+", script)
     assert "docker rm -fv $ids" in script and "trap cleanup EXIT" in script
+    assert "--user rabbitmq" in script or "gosu rabbitmq" in script
 
 
 def _fake_docker(tmp_path: Path, swarm_state: str, label: str) -> dict[str, str]:

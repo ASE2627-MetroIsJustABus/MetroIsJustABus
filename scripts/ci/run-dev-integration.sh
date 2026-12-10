@@ -96,7 +96,8 @@ run payment-sim -p 127.0.0.1::8000 \
     exec gunicorn config.wsgi:application --config config/gunicorn.py --bind 0.0.0.0:8000 --workers 2'
 
 wait_until postgres docker exec "${RUN_ID}-postgres" pg_isready -U metro_ci -d metro_ci -h 127.0.0.1
-wait_until rabbitmq docker exec "${RUN_ID}-rabbitmq" rabbitmq-diagnostics -q check_port_connectivity
+# Probe as rabbitmq so docker exec never creates a root-owned /var/lib/rabbitmq/.erlang.cookie during boot.
+wait_until rabbitmq docker exec --user rabbitmq "${RUN_ID}-rabbitmq" rabbitmq-diagnostics -q check_port_connectivity
 PAYMENT_PORT="$(host_port payment-sim 8000)"
 wait_until payment-sim curl -fsS "http://127.0.0.1:${PAYMENT_PORT}/health/ready"
 

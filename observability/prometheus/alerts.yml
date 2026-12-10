@@ -71,3 +71,14 @@ groups:
           description: >-
             Queue {{ $labels.queue }} has held {{ $value }} message(s) for 30 s: its consumer is stopped or failing.
             Runbook: docs/operations/runbook.md#queuebacklog
+
+      - alert: DeadLetterRetained
+        expr: rabbitmq_detailed_queue_messages{queue=~".*\\.dlq"} > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dead-letter queue {{ $labels.queue }} holds failed events"
+          description: >-
+            {{ $value }} event(s) failed processing and are retained in {{ $labels.queue }} (NFR-016). They are not
+            applied until an operator replays them. Runbook: docs/operations/runbook.md#deadletterretained

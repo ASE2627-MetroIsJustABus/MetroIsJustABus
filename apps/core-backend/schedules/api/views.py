@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.services import audited, model_snapshot
 from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
@@ -134,7 +135,11 @@ class StaffHolidayListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF 
         serializer = StaffHolidayCreateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        holiday = services.create_holiday(service_date=data["serviceDate"], name=data["name"])
+        with audited(
+            request, action="holiday.created", entity_type="holiday", snapshot=model_snapshot(Holiday)
+        ) as audit:
+            holiday = services.create_holiday(service_date=data["serviceDate"], name=data["name"])
+            audit.entity_id = holiday.id
         return Response(StaffHolidayResponseSerializer(holiday).data, status=201)
 
 
@@ -178,11 +183,18 @@ class StaffHolidayDetailView(APIView):
         serializer = StaffHolidayUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        updated = services.update_holiday(
-            holiday,
-            service_date=data.get("serviceDate"),
-            name=data.get("name"),
-        )
+        with audited(
+            request,
+            action="holiday.updated",
+            entity_type="holiday",
+            snapshot=model_snapshot(Holiday),
+            entity_id=holiday.id,
+        ):
+            updated = services.update_holiday(
+                holiday,
+                service_date=data.get("serviceDate"),
+                name=data.get("name"),
+            )
         return Response(StaffHolidayResponseSerializer(updated).data)
 
 
@@ -205,7 +217,14 @@ class StaffHolidayDeactivateView(APIView):
         holiday = selectors.find_holiday(holiday_id)
         if holiday is None:
             raise NotFound("Holiday not found.")
-        deactivated = services.deactivate_holiday(holiday)
+        with audited(
+            request,
+            action="holiday.deactivated",
+            entity_type="holiday",
+            snapshot=model_snapshot(Holiday),
+            entity_id=holiday.id,
+        ):
+            deactivated = services.deactivate_holiday(holiday)
         return Response(StaffHolidayResponseSerializer(deactivated).data)
 
 
@@ -247,13 +266,17 @@ class StaffScheduleListCreateView(ListAPIView):  # type: ignore[type-arg]  # DRF
         if line is None:
             raise NotFound("Line not found.")
         variant_specs = [_variant_spec_from_data(item) for item in data.get("variants", ())]
-        schedule = services.create_schedule(
-            line=line,
-            name=data["name"],
-            valid_from=data.get("validFrom"),
-            valid_to=data.get("validTo"),
-            variants=variant_specs,
-        )
+        with audited(
+            request, action="schedule.created", entity_type="schedule", snapshot=model_snapshot(Schedule)
+        ) as audit:
+            schedule = services.create_schedule(
+                line=line,
+                name=data["name"],
+                valid_from=data.get("validFrom"),
+                valid_to=data.get("validTo"),
+                variants=variant_specs,
+            )
+            audit.entity_id = schedule.id
         return _schedule_response(schedule.id, status_code=201)
 
 
@@ -293,18 +316,25 @@ class StaffScheduleDetailView(APIView):
         serializer = StaffScheduleUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        services.update_schedule(
-            schedule,
-            **{
-                key: data[api_key]
-                for api_key, key in (
-                    ("name", "name"),
-                    ("validFrom", "valid_from"),
-                    ("validTo", "valid_to"),
-                )
-                if api_key in data
-            },
-        )
+        with audited(
+            request,
+            action="schedule.updated",
+            entity_type="schedule",
+            snapshot=model_snapshot(Schedule),
+            entity_id=schedule.id,
+        ):
+            services.update_schedule(
+                schedule,
+                **{
+                    key: data[api_key]
+                    for api_key, key in (
+                        ("name", "name"),
+                        ("validFrom", "valid_from"),
+                        ("validTo", "valid_to"),
+                    )
+                    if api_key in data
+                },
+            )
         return _schedule_response(schedule.id)
 
 
@@ -330,11 +360,18 @@ class StaffSchedulePublishView(APIView):
         schedule = _get_schedule_or_404(schedule_id)
         serializer = StaffSchedulePublishRequestSerializer(data=request.data or {})
         serializer.is_valid(raise_exception=True)
-        services.publish_schedule(
-            schedule,
-            supersede_existing=serializer.validated_data["supersedeExisting"],
-            clock=default_clock,
-        )
+        with audited(
+            request,
+            action="schedule.published",
+            entity_type="schedule",
+            snapshot=model_snapshot(Schedule),
+            entity_id=schedule.id,
+        ):
+            services.publish_schedule(
+                schedule,
+                supersede_existing=serializer.validated_data["supersedeExisting"],
+                clock=default_clock,
+            )
         return _schedule_response(schedule.id)
 
 
@@ -355,7 +392,14 @@ class StaffScheduleRetireView(APIView):
     )
     def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
         schedule = _get_schedule_or_404(schedule_id)
-        services.retire_schedule(schedule, clock=default_clock)
+        with audited(
+            request,
+            action="schedule.retired",
+            entity_type="schedule",
+            snapshot=model_snapshot(Schedule),
+            entity_id=schedule.id,
+        ):
+            services.retire_schedule(schedule, clock=default_clock)
         return _schedule_response(schedule.id)
 
 
@@ -377,7 +421,11 @@ class StaffScheduleReviseView(APIView):
     )
     def post(self, request: Request, schedule_id: uuid.UUID) -> Response:
         schedule = _get_schedule_or_404(schedule_id)
-        draft = services.revise_schedule(schedule)
+        with audited(
+            request, action="schedule.revised", entity_type="schedule", snapshot=model_snapshot(Schedule)
+        ) as audit:
+            draft = services.revise_schedule(schedule)
+            audit.entity_id = draft.id
         return _schedule_response(draft.id, status_code=201)
 
 
@@ -403,7 +451,14 @@ class StaffScheduleVariantCreateView(APIView):
         schedule = _get_schedule_or_404(schedule_id)
         serializer = StaffScheduleVariantInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        variant = services.add_schedule_variant(schedule, _variant_spec_from_data(serializer.validated_data))
+        with audited(
+            request,
+            action="schedule_variant.created",
+            entity_type="schedule_variant",
+            snapshot=model_snapshot(ScheduleVariant),
+        ) as audit:
+            variant = services.add_schedule_variant(schedule, _variant_spec_from_data(serializer.validated_data))
+            audit.entity_id = variant.id
         return _variant_response(schedule, variant.id, status_code=201)
 
 
@@ -431,7 +486,14 @@ class StaffScheduleVariantDetailView(APIView):
         serializer = StaffScheduleVariantUpdateRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         fields = coerce_variant_fields(serializer.validated_data)
-        updated = services.update_schedule_variant(schedule, variant, **fields)
+        with audited(
+            request,
+            action="schedule_variant.updated",
+            entity_type="schedule_variant",
+            snapshot=model_snapshot(ScheduleVariant),
+            entity_id=variant.id,
+        ):
+            updated = services.update_schedule_variant(schedule, variant, **fields)
         return _variant_response(schedule, updated.id)
 
 
@@ -454,7 +516,14 @@ class StaffScheduleVariantDeactivateView(APIView):
     def post(self, request: Request, schedule_id: uuid.UUID, variant_id: uuid.UUID) -> Response:
         schedule = _get_schedule_or_404(schedule_id)
         variant = _get_variant_or_404(schedule, variant_id)
-        deactivated = services.deactivate_schedule_variant(schedule, variant)
+        with audited(
+            request,
+            action="schedule_variant.deactivated",
+            entity_type="schedule_variant",
+            snapshot=model_snapshot(ScheduleVariant),
+            entity_id=variant.id,
+        ):
+            deactivated = services.deactivate_schedule_variant(schedule, variant)
         return _variant_response(schedule, deactivated.id)
 
 
@@ -501,14 +570,21 @@ class StaffScheduleVariantTripListCreateView(ListAPIView):  # type: ignore[type-
         pattern = selectors.find_pattern(data["patternId"])
         if pattern is None:
             raise NotFound("Route pattern not found.")
-        trip = services.create_scheduled_trip(
-            schedule,
-            variant,
-            pattern=pattern,
-            public_identifier=data["publicIdentifier"],
-            start_time=data["startTime"],
-            stop_times=_stop_time_specs_from_data(data["stopTimes"]),
-        )
+        with audited(
+            request,
+            action="scheduled_trip.created",
+            entity_type="scheduled_trip",
+            snapshot=model_snapshot(ScheduledTrip),
+        ) as audit:
+            trip = services.create_scheduled_trip(
+                schedule,
+                variant,
+                pattern=pattern,
+                public_identifier=data["publicIdentifier"],
+                start_time=data["startTime"],
+                stop_times=_stop_time_specs_from_data(data["stopTimes"]),
+            )
+            audit.entity_id = trip.id
         return _trip_response(variant, trip.id, status_code=201)
 
 
@@ -557,16 +633,23 @@ class StaffScheduleVariantTripDetailView(APIView):
             pattern = selectors.find_pattern(data["patternId"])
             if pattern is None:
                 raise NotFound("Route pattern not found.")
-        updated = services.update_scheduled_trip(
-            schedule,
-            variant,
-            trip,
-            pattern=pattern,
-            public_identifier=data.get("publicIdentifier"),
-            start_time=data.get("startTime"),
-            stop_times=_stop_time_specs_from_data(data["stopTimes"]) if "stopTimes" in data else None,
-            status=data.get("status"),
-        )
+        with audited(
+            request,
+            action="scheduled_trip.updated",
+            entity_type="scheduled_trip",
+            snapshot=model_snapshot(ScheduledTrip),
+            entity_id=trip.id,
+        ):
+            updated = services.update_scheduled_trip(
+                schedule,
+                variant,
+                trip,
+                pattern=pattern,
+                public_identifier=data.get("publicIdentifier"),
+                start_time=data.get("startTime"),
+                stop_times=_stop_time_specs_from_data(data["stopTimes"]) if "stopTimes" in data else None,
+                status=data.get("status"),
+            )
         return _trip_response(variant, updated.id)
 
 
@@ -590,7 +673,14 @@ class StaffScheduleVariantTripDeactivateView(APIView):
         schedule = _get_schedule_or_404(schedule_id)
         variant = _get_variant_or_404(schedule, variant_id)
         trip = _get_trip_or_404(variant, trip_id)
-        deactivated = services.deactivate_scheduled_trip(schedule, variant, trip)
+        with audited(
+            request,
+            action="scheduled_trip.deactivated",
+            entity_type="scheduled_trip",
+            snapshot=model_snapshot(ScheduledTrip),
+            entity_id=trip.id,
+        ):
+            deactivated = services.deactivate_scheduled_trip(schedule, variant, trip)
         return _trip_response(variant, deactivated.id)
 
 

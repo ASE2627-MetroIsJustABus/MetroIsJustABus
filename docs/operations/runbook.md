@@ -134,6 +134,57 @@ except e.HTTPError as x: print(x.code, x.read())"` answers 503 with body `{"stat
   - The queue drains, and duplicates are absorbed by the inbox (NFR-013).
   - Verify that `rabbitmq_detailed_queue_messages` returns to 0 and that the alert resolves.
 
+## DeadLetterRetained
+
+- **Meaning:** a consumer gave up on at least one event and kept it in its dead-letter queue for at least 1 minute
+  (NFR-016). The event is not lost, but its effect (an occupancy estimate, a passenger notification) is not applied
+  until it is replayed. `notification-service.events.dlq` belongs to `notification-consumer`;
+  `occupancy-service.events.dlq` to `occupancy-consumer` (`deploy/compose/compose.yml`). Design:
+  [dead-letter-recovery](../../.ai/sdd/specs/dead-letter-recovery/design.md).
+- **When an event is dead-lettered:** occupancy, on a poison message (malformed or contract-invalid) or after 3
+  retries (1 s, 5 s, 15 s); notification, on its first failure (it has no retry queues).
+- **Inspect (removes nothing):** run the command in the consumer's container, which has the broker credentials.
+  `occupancy-consumer` is not in the MET-83 stack: there, use `docker compose -f deploy/compose/compose.yml` in place
+  of `$dc`; in Swarm, `docker exec` into the consumer service's task.
+
+  ```bash
+  $dc exec notification-consumer python manage.py dead_letters list
+  ```
+
+  One JSON line per event: `eventId`, `type`, `producer`, `correlationId`, `routingKey`, `errorType`,
+  `errorMessage`, `failedAt`, `failureQueue`, `retries`, `replayCount`, the broker's `brokerDeaths`, and the body's
+  size and SHA-256. Add `--show-payload` to see the body; it may contain passenger identifiers, so do not paste it
+  into tickets or chat. Follow `correlationId` in the logs (next section) to find the full traceback, logged as
+  `occupancy_retries_exhausted_dead_lettered`, `occupancy_poison_message_dead_lettered` or
+  `event_consumption_failed_nacking_to_dlq`. Entries without `errorType` were dead-lettered by the broker fallback
+  (or before MET-95); their `brokerDeaths` still names the queue, reason and time.
+- **Likely causes:** a dependency the handler needs was down longer than the retries (database, core-backend for
+  occupancy trip reconciliation); a producer published an event that breaks the contract; a code defect.
+- **Recover:**
+  1. Fix the cause first: restore the dependency, or deploy the fix. Replaying before that sends the event straight
+     back to the DLQ.
+  2. Replay selected events, or every inspected one:
+
+     ```bash
+     $dc exec notification-consumer python manage.py dead_letters replay --event-id <eventId>
+     ```
+
+     ```bash
+     $dc exec occupancy-consumer python manage.py dead_letters replay --all --limit 200
+     ```
+
+     A replay goes only to that consumer's own queue, with a fresh retry budget. It leaves the DLQ only after the
+     broker confirms the copy; the command exits non-zero and keeps any message it could not replay.
+  3. Re-run `dead_letters list`. An event that failed again is back with `replayCount` increased: investigate it,
+     do not loop replays. Replaying an event that was already applied, or the same event twice, has no further
+     effect (inbox deduplication by `eventId`).
+  4. Verify that the effect exists (the passenger's inbox entry, the trip's occupancy estimate) and that the alert
+     resolves.
+- **Not covered:** a contract-invalid event stays invalid on replay. Leave it in the DLQ and fix the producer;
+  removing it (RabbitMQ management UI, "Purge" or "Get messages" with ack) is a team decision, because the event is
+  then gone. Events a producer could not publish never reach a DLQ: they stay `PENDING` in its `outbox_event`
+  table (see [OutboxBacklog](#outboxbacklog)).
+
 ## Follow one request across services (correlation_id)
 
 Every HTTP request carries `X-Correlation-Id`, which is generated if missing. It is bound to every log line of that

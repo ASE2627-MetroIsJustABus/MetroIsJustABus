@@ -16,6 +16,8 @@ No VM and no Swarm on the machine that runs it. Inside one privileged docker:din
 Writes --out (JSON): commands, timings and results. No secret value is read, printed or stored.
 
     uv run scripts/infra/dind_exercise.py --out docs/deploy/dev-host-setup/exercise.json
+
+NFR-044: `--api-replicas 2` deploys the same stack file with API_REPLICAS=2 (the four APIs and web, two replicas each).
 """
 
 import argparse
@@ -143,7 +145,7 @@ def snapshot(ex: Exercise, label: str) -> dict[str, Any]:
     return {"node": node, "secrets": secrets}
 
 
-def main(out: Path) -> None:
+def main(out: Path, api_replicas: int | None = None) -> None:
     name = f"met145-dind-{uuid.uuid4().hex[:8]}"
     ex = Exercise(name)
     tag = subprocess.run(
@@ -158,6 +160,8 @@ def main(out: Path) -> None:
             ["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True
         ).stdout.splitlines(),
         "repo_placeholder": REPO,
+        # NFR-044: API_REPLICAS for dev.yml's stateless HTTP roles; None means the dev default (unset, one replica).
+        "api_replicas": api_replicas,
         "result": "incomplete",
     }
     try:
@@ -187,6 +191,8 @@ def main(out: Path) -> None:
         first = snapshot(ex, "after first setup")
 
         job_env = {"TAG": tag, "GITHUB_REPOSITORY": REPO, "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        if api_replicas is not None:
+            job_env["API_REPLICAS"] = str(api_replicas)
         evidence["pre_deploy_check"] = ex.sh(
             "deploy-dev step: Check dev environment before deploy",
             f"cd /repo && {ci_step('Check dev environment before deploy')}",
@@ -275,7 +281,13 @@ def main(out: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
-    target = parser.parse_args().out.resolve()
+    parser.add_argument(
+        "--api-replicas", type=int, help="NFR-044: deploy dev.yml with API_REPLICAS=<n> (default: unset, one replica)"
+    )
+    args = parser.parse_args()
+    target = args.out.resolve()
     if target.exists():
         raise SystemExit("Choose a new --out path; evidence is never overwritten")
-    main(target)
+    if args.api_replicas is not None and args.api_replicas < 1:
+        raise SystemExit("--api-replicas must be at least 1")
+    main(target, args.api_replicas)

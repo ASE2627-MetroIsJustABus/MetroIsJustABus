@@ -17,13 +17,16 @@ regexes = [
   '''^\+?\s*"idempotency_key":\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",?\s*$''',
 ]
 
-# Recorded test commands look a purchase up by its public idempotency UUID.
+# Recorded test commands look a purchase up by, or send, its public idempotency UUID.
 [[allowlists]]
 description = "UUID idempotency lookup in recorded test commands"
 condition = "AND"
 regexTarget = "match"
 paths = ['''^docs/testing/(?:[^/]+/)*[^/]+\.json$''']
-regexes = ['''^idempotency_key='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''']
+regexes = [
+  '''^idempotency_key='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''',
+  '''^Idempotency-Key':'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$''',
+]
 
 # Hostnames containing '-api' plus a port/path are mistaken for API key assignments.
 [[allowlists]]

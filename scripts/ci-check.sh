@@ -141,6 +141,16 @@ gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python
 gate "architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
   --with pyyaml python -m pytest tests/architecture -q
 
+if changed "^scripts/release/|^tests/release/|$SHARED"; then
+  gate "tests: release (DEL-01, REL-01)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/release -o pythonpath=. -q
+fi
+
+if changed "^scripts/report/|^tests/report/|$SHARED"; then
+  gate "tests: report (DEL-03)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/report -o pythonpath=. -q
+fi
+
 trailers() {
   local trailer_of failed=0 checked=0 sha req agent hi
   trailer_of() { git log -1 --format="%(trailers:key=$1,valueonly=true,unfold=true)" "$2" | sed '/^[[:space:]]*$/d'; }
@@ -262,7 +272,7 @@ start_rabbitmq() {
   docker run -d --rm --name "$RMQ_CONTAINER" -p 127.0.0.1::5672 rabbitmq:4 >/dev/null || return 1
   local i
   for i in $(seq 1 60); do
-    docker exec "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
+    docker exec --user rabbitmq "$RMQ_CONTAINER" rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break
     sleep 1
   done
   RMQ_PORT="$(docker port "$RMQ_CONTAINER" 5672/tcp | head -1 | sed 's/.*://')"

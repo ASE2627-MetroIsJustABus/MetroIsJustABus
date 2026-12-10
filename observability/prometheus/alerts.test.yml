@@ -143,3 +143,31 @@ tests:
       - eval_time: 140s
         alertname: QueueBacklog
         exp_alerts: []
+
+  # DeadLetterRetained: a failed event lands in the occupancy DLQ, then is replayed; consumer queues are ignored.
+  - interval: 5s
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages{job="rabbitmq-queues",vhost="/",queue="occupancy-service.events.dlq"}'
+        values: "0x5 1x18 0x12"
+      - series: 'rabbitmq_detailed_queue_messages{job="rabbitmq-queues",vhost="/",queue="occupancy-service.events"}'
+        values: "2x35"
+    alert_rule_test:
+      - eval_time: 50s
+        alertname: DeadLetterRetained
+        exp_alerts: []
+      - eval_time: 95s
+        alertname: DeadLetterRetained
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: rabbitmq-queues
+              vhost: /
+              queue: occupancy-service.events.dlq
+            exp_annotations:
+              summary: "Dead-letter queue occupancy-service.events.dlq holds failed events"
+              description: >-
+                1 event(s) failed processing and are retained in occupancy-service.events.dlq (NFR-016). They are not
+                applied until an operator replays them. Runbook: docs/operations/runbook.md#deadletterretained
+      - eval_time: 150s
+        alertname: DeadLetterRetained
+        exp_alerts: []

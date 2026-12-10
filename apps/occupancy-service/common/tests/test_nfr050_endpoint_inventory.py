@@ -25,6 +25,10 @@ PUBLIC: dict[tuple[str, str], str] = {
     ("health/live", "*"): "liveness probe, no data (NFR-071)",
     ("health/ready", "*"): "readiness probe, reports only which dependency is unavailable (NFR-071)",
     ("api/occupancy/v1/schema", "GET"): "OpenAPI schema (SERVE_PERMISSIONS)",
+    (
+        "api/occupancy/v1/trips/<uuid:trip_id>/expected-crowding",
+        "GET",
+    ): "Public coarse historical expected-crowding level without operational counts (A-11, FR-053)",
 }
 
 

@@ -1,0 +1,111 @@
+{
+  "requirement": "NFR-060",
+  "ticket": "MET-121",
+  "environment": "MET-83 disposable Docker Compose stack; Playwright browser image; NOT shared dev",
+  "projects": [
+    "desktop-chromium",
+    "tablet-chromium",
+    "mobile-chromium",
+    "mobile-webkit"
+  ],
+  "result": "pass",
+  "error": null,
+  "stats": {
+    "startTime": "2026-12-10T01:52:20.005Z",
+    "duration": 17623.542999999998,
+    "expected": 12,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "flows": {
+    "account": {
+      "desktop-chromium": {
+        "status": "passed",
+        "seconds": 0.7,
+        "error": null
+      },
+      "tablet-chromium": {
+        "status": "passed",
+        "seconds": 0.7,
+        "error": null
+      },
+      "mobile-chromium": {
+        "status": "passed",
+        "seconds": 0.7,
+        "error": null
+      },
+      "mobile-webkit": {
+        "status": "passed",
+        "seconds": 1.5,
+        "error": null
+      }
+    },
+    "purchase": {
+      "desktop-chromium": {
+        "status": "passed",
+        "seconds": 0.6,
+        "error": null
+      },
+      "tablet-chromium": {
+        "status": "passed",
+        "seconds": 0.6,
+        "error": null
+      },
+      "mobile-chromium": {
+        "status": "passed",
+        "seconds": 0.8,
+        "error": null
+      },
+      "mobile-webkit": {
+        "status": "passed",
+        "seconds": 1.3,
+        "error": null
+      }
+    },
+    "notifications": {
+      "desktop-chromium": {
+        "status": "passed",
+        "seconds": 2.0,
+        "error": null
+      },
+      "tablet-chromium": {
+        "status": "passed",
+        "seconds": 1.9,
+        "error": null
+      },
+      "mobile-chromium": {
+        "status": "passed",
+        "seconds": 2.0,
+        "error": null
+      },
+      "mobile-webkit": {
+        "status": "passed",
+        "seconds": 2.8,
+        "error": null
+      }
+    }
+  },
+  "log_tail": [
+    "> metro-passenger-web@0.1.0 test:responsive",
+    "> playwright test --project=desktop-chromium --project=tablet-chromium --project=mobile-chromium --project=mobile-webkit --reporter=list,json",
+    "",
+    "",
+    "Running 12 tests using 1 worker",
+    "",
+    "  \u2713   1 [desktop-chromium] \u203a tests/responsive.spec.ts:79:1 \u203a NFR-060 account: register and sign-in forms are usable (709ms)",
+    "  \u2713   2 [desktop-chromium] \u203a tests/responsive.spec.ts:96:1 \u203a NFR-060 purchase: choose a ticket and buy it (602ms)",
+    "  \u2713   3 [desktop-chromium] \u203a tests/responsive.spec.ts:110:1 \u203a NFR-060 notifications: the purchase confirmation reaches the inbox (2.0s)",
+    "  \u2713   4 [tablet-chromium] \u203a tests/responsive.spec.ts:79:1 \u203a NFR-060 account: register and sign-in forms are usable (682ms)",
+    "  \u2713   5 [tablet-chromium] \u203a tests/responsive.spec.ts:96:1 \u203a NFR-060 purchase: choose a ticket and buy it (605ms)",
+    "  \u2713   6 [tablet-chromium] \u203a tests/responsive.spec.ts:110:1 \u203a NFR-060 notifications: the purchase confirmation reaches the inbox (1.9s)",
+    "  \u2713   7 [mobile-chromium] \u203a tests/responsive.spec.ts:79:1 \u203a NFR-060 account: register and sign-in forms are usable (749ms)",
+    "  \u2713   8 [mobile-chromium] \u203a tests/responsive.spec.ts:96:1 \u203a NFR-060 purchase: choose a ticket and buy it (758ms)",
+    "  \u2713   9 [mobile-chromium] \u203a tests/responsive.spec.ts:110:1 \u203a NFR-060 notifications: the purchase confirmation reaches the inbox (2.0s)",
+    "  \u2713  10 [mobile-webkit] \u203a tests/responsive.spec.ts:79:1 \u203a NFR-060 account: register and sign-in forms are usable (1.5s)",
+    "  \u2713  11 [mobile-webkit] \u203a tests/responsive.spec.ts:96:1 \u203a NFR-060 purchase: choose a ticket and buy it (1.3s)",
+    "  \u2713  12 [mobile-webkit] \u203a tests/responsive.spec.ts:110:1 \u203a NFR-060 notifications: the purchase confirmation reaches the inbox (2.8s)",
+    "",
+    "  12 passed (17.6s)"
+  ]
+}

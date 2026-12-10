@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "ticket_types",
     "tickets",
     "purchases",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -99,6 +100,14 @@ SPECTACULAR_SETTINGS = {
     "SERVE_AUTHENTICATION": [],
     "ENUM_NAME_OVERRIDES": {
         "StaffTicketTypeResponseStatusEnum": [("ACTIVE", "ACTIVE"), ("RETIRED", "RETIRED")],
+        # Ticket lifecycle states, shared by the passenger ticket and the staff lookup (FR-034, FR-084).
+        "TicketResponseStatusEnum": [
+            ("ISSUED", "ISSUED"),
+            ("ACTIVE", "ACTIVE"),
+            ("USED_UP", "USED_UP"),
+            ("EXPIRED", "EXPIRED"),
+            ("CANCELLED", "CANCELLED"),
+        ],
     },
 }
 

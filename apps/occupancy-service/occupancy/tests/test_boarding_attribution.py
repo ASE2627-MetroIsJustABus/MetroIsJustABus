@@ -663,10 +663,20 @@ def test_consumer_routes_transient_failures_through_bounded_retries_then_dlq_and
         exchange="metro.events.dlx",
         routing_key="occupancy-service.events.dlq",
     )
-    # Delivery 1 republished to retry.1 and acked; Delivery 2 exhausted retries and nacked to DLQ (requeue=False)!
-    assert channel.basic_publish.call_args.kwargs["routing_key"] == "occupancy-service.events.retry.1"
+    # Delivery 1 republished to retry.1 and acked. Delivery 2 exhausted retries: since MET-95 (NFR-016) it is
+    # republished to the DLQ with its error context on the confirm-mode channel, then acked (never nacked/lost).
+    publishes = [c.kwargs for c in channel.basic_publish.call_args_list]
+    assert [p["routing_key"] for p in publishes] == ["occupancy-service.events.retry.1", "occupancy-service.events.dlq"]
+    assert publishes[1]["exchange"] == "metro.events.dlx"
+    assert publishes[1]["body"] == valid_body
+    assert publishes[1]["mandatory"] is True
+    dead_headers = publishes[1]["properties"].headers
+    assert dead_headers["x-failure-error-type"] == "RuntimeError"
+    assert dead_headers["x-failure-error-message"] == "transient db blip"
+    assert dead_headers["x-failure-retries"] == 2
     channel.basic_ack.assert_any_call(delivery_tag=1)
-    channel.basic_nack.assert_called_once_with(delivery_tag=2, requeue=False)
+    channel.basic_ack.assert_any_call(delivery_tag=2)
+    channel.basic_nack.assert_not_called()
     channel.basic_ack.assert_any_call(delivery_tag=3)
     channel.basic_ack.assert_any_call(delivery_tag=4)
     assert OccupancyEstimate.objects.get(trip_id=trip_id).estimated_boardings == Decimal("1.0000")
