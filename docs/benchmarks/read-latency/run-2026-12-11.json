@@ -1,0 +1,859 @@
+{
+  "requirement": "NFR-040",
+  "environment": "disposable local Docker Compose; NOT shared dev",
+  "started_at": "2026-12-11T12:07:19.291486+00:00",
+  "project": "data01-f30d308e6da3",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency",
+        "status",
+        "--porcelain=v1",
+        "-uall"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "version",
+        "--format",
+        "{{.Server.Version}}"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency",
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        "apps/ticketing-service",
+        "apps/notification-service",
+        "apps/core-backend",
+        "apps/web",
+        "simulators/payment-sim",
+        "simulators/validator-sim",
+        "packages/metro_common",
+        "contracts",
+        ".dockerignore"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "config",
+        "--quiet"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "build",
+        "core-api",
+        "ticketing-api",
+        "notification-api",
+        "payment-sim"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-db",
+        "ticketing-db",
+        "notification-db",
+        "rabbitmq"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 1
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-db",
+        "pg_isready",
+        "-U",
+        "core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "ticketing-db",
+        "pg_isready",
+        "-U",
+        "ticketing"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "notification-db",
+        "pg_isready",
+        "-U",
+        "notification"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 64
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmq-diagnostics",
+        "-q",
+        "check_port_connectivity"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "payment-sim",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "ticketing-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "run",
+        "--rm",
+        "-T",
+        "notification-api",
+        "python",
+        "manage.py",
+        "migrate",
+        "--noinput"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "up",
+        "-d",
+        "core-api",
+        "payment-sim",
+        "ticketing-api",
+        "notification-api",
+        "notification-consumer"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "payment-sim",
+        "python",
+        "-c",
+        "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=3)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "core-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "ticketing-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "port",
+        "notification-api",
+        "8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "rabbitmq",
+        "rabbitmqctl",
+        "-q",
+        "list_queues",
+        "name",
+        "messages"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from accounts.models import RoleAssignment; from accounts.services import create_user_credentials; create_user_credentials(email='data01-f30d308e6da3-staff@example.invalid', raw_password='<redacted>', full_name='A-10 staff', role=RoleAssignment.Role.STAFF); print('MET83_JSON='+json.dumps({'ok': True}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "exec",
+        "-T",
+        "core-api",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import json; from network.models import PatternStop; ids=[\"e946b69e-6516-440e-8a48-0ed830fc03eb\", \"7404f0ec-c66f-43c5-b9c5-5bb608714a4e\", \"68e30848-2284-4022-866c-8fc5e6eebf2d\", \"83c426b6-6640-4f8c-9dd8-cf4ddb91b46e\", \"e63c8071-0880-4c94-972a-f20a1436ae43\", \"ce6eb046-4cb2-4f7e-a81c-7a4f308e0d12\", \"b568213f-0719-4759-aade-cf1f2a41a162\", \"3fbaedea-f246-4fd2-a187-5e253d345a1d\", \"902d7bcb-7257-46d6-bed6-fa3bbb31852f\", \"ca1b67c4-f4be-47c1-940f-e22100d64fad\", \"ec794e5f-870d-48f6-8943-9255269723ad\", \"2e7e282a-de7f-4410-99c9-4b882d1e4cac\", \"d3b2ce9d-a1da-4a71-9f3d-021c97583a3f\", \"ce0b55d5-5921-4aa4-979a-01bac60e0b2c\", \"e36d4da1-a93b-4b04-92c8-807d224473c2\", \"bc86a15d-3503-4664-860d-4254bce8cdcf\", \"266b5902-9643-46db-b4c2-3ff403e123b9\", \"6cb3a087-33d0-40fa-ab55-0accf4dcf59a\", \"565d2a02-f952-4006-bef3-2ae93ea9ee08\", \"6f473f8c-1b8e-46c5-b88a-651ee41f7b29\"]; out={p: [str(x) for x in PatternStop.objects.filter(pattern_id=p).order_by('position').values_list('id', flat=True)] for p in ids}; print('MET83_JSON='+json.dumps(out))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "ps",
+        "-q",
+        "core-api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "--env-file",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\data01-f30d308e6da3-jgmyu9r_\\compose-empty",
+        "--project-name",
+        "data01-f30d308e6da3",
+        "--file",
+        "C:\\Users\\egoro\\Downloads\\MetroIsJustABus\\.worktrees\\MET-108-read-latency\\tests\\system\\distributed-architecture.compose.yml",
+        "images",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/core:d851f5b5625d-data01-f30d308e6da3"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/ticketing:d851f5b5625d-data01-f30d308e6da3"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/notification:d851f5b5625d-data01-f30d308e6da3"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "met83/payment:d851f5b5625d-data01-f30d308e6da3"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "result": "passed",
+  "revision": "d851f5b5625dba4b25761eab64edfb5f6e83084d",
+  "branch": "MET-108-read-latency",
+  "working_tree": "M .ai/sdd/specs/performance-load/tasks.md\n?? tests/system/latency_stats.py\n?? tests/system/run_read_latency.py\n?? tests/system/tests/test_nfr040_latency_stats.py",
+  "docker_server": "29.9.3",
+  "demonstration_sha256": {
+    "tests\\system\\run_distributed_architecture.py": "f7140880f1347ad2896194d2401644d75e4306c6ea8d75156b5d2d371c1ed846",
+    "tests\\system\\distributed-architecture.compose.yml": "a56c13e18debbb9a9d0d60226680feac27afb21f74cf664517061466eb68a282"
+  },
+  "task": "MET-108",
+  "scope": "A-10 baseline read load against core-api",
+  "dataset": {
+    "source": "docs/benchmarks/a10-profile.json dataset, built through core's staff API",
+    "lines": 20,
+    "stops": 200,
+    "patterns": 20,
+    "pattern_stops_per_line": 20,
+    "schedules": 20,
+    "variants": 40,
+    "trip_templates": 1980,
+    "stop_times": 39600,
+    "skipped_overnight_trips": 20,
+    "skip_reason": "D-07 / OQ-01: no trip crossing midnight",
+    "valid_from": "2026-11-09",
+    "valid_to": "2027-02-07",
+    "service_date": "2026-12-11",
+    "trips_on_service_date_per_line": 59,
+    "seed_seconds": 159.7,
+    "pattern_stop_ids_read_in_core_container": true
+  },
+  "benchmark": {
+    "target": "p95 < 500.0 ms per read endpoint (NFR-040, proposed)",
+    "ingress": "direct to core-api published port on 127.0.0.1 (Docker Desktop port forwarding); no web nginx hop",
+    "timing_points": "time.perf_counter() before urlopen() until the full body is read; anonymous GET",
+    "statistic": "nearest-rank percentiles of raw samples (tests/system/latency_stats.py); errors excluded",
+    "offered_profile": {
+      "lines": 4,
+      "stops": 4,
+      "schedule": 6,
+      "departures": 6
+    },
+    "phases": [
+      {
+        "phase": "warmup",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 0.5
+      },
+      {
+        "phase": "ramp",
+        "seconds": 120,
+        "from": 0.5,
+        "to": 1
+      },
+      {
+        "phase": "steady",
+        "seconds": 600,
+        "from": 1,
+        "to": 1
+      }
+    ],
+    "planned_requests": 15000,
+    "load_seconds": 1351.0,
+    "load_started": "2026-12-11T12:10:44.153048+00:00",
+    "from_time_for_departures": "12:10",
+    "selection_seed": 163,
+    "generator": {
+      "threads": 64,
+      "max_in_flight": 64,
+      "start_delay_p95_ms": 476741.614,
+      "start_delay_max_ms": 505404.018,
+      "late_starts_over_100ms": 13263,
+      "cpu_seconds": 18.5,
+      "host_cpu_percent_avg": 19.3
+    },
+    "per_phase": {
+      "warmup": {
+        "lines": {
+          "n": 240,
+          "errors": 0,
+          "p50_ms": 135.722,
+          "p95_ms": 411.976,
+          "p99_ms": 477.446,
+          "max_ms": 519.711,
+          "statuses": {
+            "200": 240
+          }
+        },
+        "stops": {
+          "n": 240,
+          "errors": 0,
+          "p50_ms": 136.661,
+          "p95_ms": 421.784,
+          "p99_ms": 492.402,
+          "max_ms": 588.192,
+          "statuses": {
+            "200": 240
+          }
+        },
+        "schedule": {
+          "n": 360,
+          "errors": 0,
+          "p50_ms": 299.847,
+          "p95_ms": 542.959,
+          "p99_ms": 730.688,
+          "max_ms": 880.675,
+          "statuses": {
+            "200": 360
+          }
+        },
+        "departures": {
+          "n": 360,
+          "errors": 0,
+          "p50_ms": 377.732,
+          "p95_ms": 741.327,
+          "p99_ms": 807.384,
+          "max_ms": 882.368,
+          "statuses": {
+            "200": 360
+          }
+        }
+      },
+      "ramp": {
+        "lines": {
+          "n": 360,
+          "errors": 0,
+          "p50_ms": 5592.072,
+          "p95_ms": 6256.403,
+          "p99_ms": 6411.76,
+          "max_ms": 6583.658,
+          "statuses": {
+            "200": 360
+          }
+        },
+        "stops": {
+          "n": 360,
+          "errors": 0,
+          "p50_ms": 5467.432,
+          "p95_ms": 6170.003,
+          "p99_ms": 6361.647,
+          "max_ms": 6402.039,
+          "statuses": {
+            "200": 360
+          }
+        },
+        "schedule": {
+          "n": 540,
+          "errors": 0,
+          "p50_ms": 5679.837,
+          "p95_ms": 6354.092,
+          "p99_ms": 6619.381,
+          "max_ms": 6759.227,
+          "statuses": {
+            "200": 540
+          }
+        },
+        "departures": {
+          "n": 540,
+          "errors": 0,
+          "p50_ms": 5744.474,
+          "p95_ms": 6517.413,
+          "p99_ms": 6687.126,
+          "max_ms": 6874.21,
+          "statuses": {
+            "200": 540
+          }
+        }
+      },
+      "steady": {
+        "lines": {
+          "n": 2400,
+          "errors": 0,
+          "p50_ms": 5619.209,
+          "p95_ms": 6271.943,
+          "p99_ms": 6538.288,
+          "max_ms": 6900.287,
+          "statuses": {
+            "200": 2400
+          }
+        },
+        "stops": {
+          "n": 2400,
+          "errors": 0,
+          "p50_ms": 5493.003,
+          "p95_ms": 6135.039,
+          "p99_ms": 6399.805,
+          "max_ms": 6894.877,
+          "statuses": {
+            "200": 2400
+          }
+        },
+        "schedule": {
+          "n": 3600,
+          "errors": 0,
+          "p50_ms": 5701.486,
+          "p95_ms": 6356.615,
+          "p99_ms": 6635.488,
+          "max_ms": 7120.692,
+          "statuses": {
+            "200": 3600
+          }
+        },
+        "departures": {
+          "n": 3600,
+          "errors": 0,
+          "p50_ms": 5806.216,
+          "p95_ms": 6525.533,
+          "p99_ms": 6804.274,
+          "max_ms": 7311.978,
+          "statuses": {
+            "200": 3600
+          }
+        }
+      }
+    },
+    "steady_all_reads": {
+      "n": 12000,
+      "errors": 0,
+      "p50_ms": 5673.398,
+      "p95_ms": 6375.378,
+      "p99_ms": 6667.88,
+      "max_ms": 7311.978
+    },
+    "verdict": {
+      "lines": "misses",
+      "stops": "misses",
+      "schedule": "misses",
+      "departures": "misses"
+    }
+  },
+  "environment_detail": {
+    "host_os": "Windows-11-10.0.26300-SP0",
+    "host_cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "host_logical_cpus": 20,
+    "host_ram_gib": 23.7,
+    "python": "3.13.14",
+    "docker_server": "29.9.3",
+    "docker_os": "Docker Desktop",
+    "docker_vm_cpus": 20,
+    "docker_vm_ram_gib": 11.5,
+    "core_api_command": [
+      "gunicorn",
+      "config.wsgi:application",
+      "--config",
+      "config/gunicorn.py",
+      "--bind",
+      "0.0.0.0:8000",
+      "--workers",
+      "2",
+      "--access-logfile",
+      "-"
+    ],
+    "core_api_entrypoint": null,
+    "core_api_image_id": "sha256:98c33d3201bab052c5ebe6977eec38f10b4a81bcada23aa11362f5ade5a9223a",
+    "container_cpu_limit": 0,
+    "container_memory_limit": 0,
+    "images": [
+      {
+        "ContainerName": "data01-f30d308e6da3-ticketing-api-1",
+        "Repository": "met83/ticketing",
+        "Tag": "d851f5b5625d-data01-f30d308e6da3",
+        "ID": "sha256:aa98e00632d1e655adb4604325e4e5c0b8e4b086ad8138ba23f4b6c3cb069ed8"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-core-db-1",
+        "Repository": "postgres",
+        "Tag": "17",
+        "ID": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-notification-consumer-1",
+        "Repository": "met83/notification",
+        "Tag": "d851f5b5625d-data01-f30d308e6da3",
+        "ID": "sha256:d5f2c5a6403192523719e238c90574e5245f4318ccc6551aeab688acf8a41e03"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-core-api-1",
+        "Repository": "met83/core",
+        "Tag": "d851f5b5625d-data01-f30d308e6da3",
+        "ID": "sha256:98c33d3201bab052c5ebe6977eec38f10b4a81bcada23aa11362f5ade5a9223a"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-rabbitmq-1",
+        "Repository": "rabbitmq",
+        "Tag": "4.3-management",
+        "ID": "sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-payment-sim-1",
+        "Repository": "met83/payment",
+        "Tag": "d851f5b5625d-data01-f30d308e6da3",
+        "ID": "sha256:9af0c42355bd2a2a4386358ad9d3e30ffde0b2c43dab3aff35d5ef07420a1b7b"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-ticketing-db-1",
+        "Repository": "postgres",
+        "Tag": "17",
+        "ID": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-notification-db-1",
+        "Repository": "postgres",
+        "Tag": "17",
+        "ID": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+      },
+      {
+        "ContainerName": "data01-f30d308e6da3-notification-api-1",
+        "Repository": "met83/notification",
+        "Tag": "d851f5b5625d-data01-f30d308e6da3",
+        "ID": "sha256:d5f2c5a6403192523719e238c90574e5245f4318ccc6551aeab688acf8a41e03"
+      }
+    ],
+    "co_located": "load generator, core-api, its PostgreSQL and the other stack containers share this host"
+  },
+  "cleanup_exit_code": 0,
+  "finished_at": "2026-12-11T12:33:23.559689+00:00",
+  "source_snapshot": {
+    "files": 582,
+    "snapshot_digest": "de82741196214e7099c5e2971bd53d75f51fb537ea52866db073256c8324a5ef"
+  }
+}
