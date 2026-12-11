@@ -113,8 +113,8 @@ class Engine:
         return {name: {"ID": s["ID"], "Spec": s["Spec"]} for name in self.roles for s in [self.inspect(name)]}
 
     def deploy(self, files: Sequence[str | Path], images: dict[str, str], attempt: str) -> None:
+        # No "version": the stack files declare none, and Docker refuses to merge files whose versions differ.
         override = {
-            "version": "3.8",
             "services": {
                 name.removeprefix(self.stack + "_"): {"image": image, "deploy": {"labels": {LABEL: attempt}}}
                 for name, image in images.items()

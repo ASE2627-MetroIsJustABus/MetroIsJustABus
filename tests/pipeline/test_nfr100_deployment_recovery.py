@@ -205,3 +205,22 @@ def test_failed_check_retains_its_output_without_suppressing_failure(tmp_path: P
     with pytest.raises(RuntimeError, match="exit 7"):
         recovery.command([sys.executable, "-c", "print('FAILED readiness'); raise SystemExit(7)"], output=output)
     assert output.read_text(encoding="utf-8").strip() == "FAILED readiness"
+
+
+def test_image_override_merges_with_stack_files_without_a_version_clash() -> None:
+    # Docker 29 refuses `stack deploy -c dev.yml -c override` when the files declare different compose versions
+    # ("version mismatched between two composefiles : 3.13 and 3.8"); a file without one counts as the latest.
+    engine = recovery.Engine("metro", "example/metro")
+    seen: dict[str, Any] = {}
+
+    def stack_deploy(args: list[str], **kwargs: Any) -> str:
+        seen["override"] = json.loads(Path(args[args.index("-c", args.index("-c") + 1) + 1]).read_text())
+        return ""
+
+    from unittest.mock import patch
+
+    with patch.object(recovery, "command", side_effect=stack_deploy):
+        engine.deploy([ROOT / "deploy/stack/dev.yml"], {"metro_web": "ghcr.io/example/metro/web:t"}, "attempt")
+    stack_versions = {yaml.safe_load(path.read_text()).get("version") for path in (ROOT / "deploy/stack").glob("*.yml")}
+    assert seen["override"]["services"]["web"]["image"] == "ghcr.io/example/metro/web:t"
+    assert seen["override"].get("version") in stack_versions
