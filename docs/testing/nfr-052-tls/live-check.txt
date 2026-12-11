@@ -1,0 +1,74 @@
+# NFR-052 live check (MET-115), 2026-12-10T21:06:42Z
+# One throw-away container: nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e (the web image's runner base)
+# Mounted from the working tree: apps/web/nginx.conf (as the template), apps/web/nginx-tls.conf,
+# apps/web/docker-entrypoint.d/40-web-tls.sh; a self-signed certificate generated for this run
+# (CN=localhost, SANs DNS:localhost, IP:127.0.0.1, 30 days) mounted at /run/secrets/web_tls_cert and web_tls_key.
+# WEB_TLS=required, WEB_HTTPS_PUBLIC_PORT=18443; container 8080 -> 127.0.0.1:18080, 8443 -> 127.0.0.1:18443.
+# Client: curl 8.19.0, OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)
+
+## container status and entrypoint log
+Up 4 seconds
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/40-web-tls.sh
+40-web-tls.sh: HTTPS on 8443; plain HTTP answers 308 to https://$host:18443 except /health/
+2026/12/10 21:06:38 [notice] 1#1: start worker processes
+
+## 1. curl -k https://localhost:18443/ (status, HSTS)
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=31536000
+
+## 1b. same, certificate pinned with --cacert (no -k)
+200 verify_result=0
+
+## 2. curl http://localhost:18080/api/ticketing/v1/validations (POST, plain HTTP)
+308 Location: https://localhost:18443/api/ticketing/v1/validations
+
+## 2b. curl http://localhost:18080/ (GET)
+HTTP/1.1 308 Permanent Redirect
+Location: https://localhost:18443/
+
+## 3. curl http://localhost:18080/health/live (kept for probes)
+ok 200
+
+## 4. openssl s_client -tls1_2 / -tls1_3
+Protocol: TLSv1.2
+ Protocol : TLSv1.2
+Protocol: TLSv1.3
+ Protocol : TLSv1.3
+
+## 5. openssl s_client -tls1_1 -cipher DEFAULT:@SECLEVEL=0 (client offers TLS 1.1; expect refusal)
+BC0C0000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:../openssl-3.5.6/ssl/record/rec_layer_s3.c:918:SSL alert number 70
+New, (NONE), Cipher is (NONE)
+Protocol: TLSv1.1
+exit status: 1
+
+## 6. curl --tlsv1.1 --tls-max 1.1 -k https://localhost:18443/
+000
+curl exit status: 35
+
+## 7. scripts/deploy/check-tls.sh localhost --https-port 18443 --http-port 18080 --ca-file <the certificate>
+certificate verified against C:/Users/egoro/AppData/Local/Temp/claude/s/432852035245/scratchpad/tls-live/web_tls_cert
+curl: (23) client returned ERROR on write of 896 bytes
+PASS https://localhost:18443/ answers 200
+PASS Strict-Transport-Security header present
+PASS negotiated TLSv1.3
+PASS TLS 1.1 handshake refused
+PASS certificate valid until Jan  9 21:06:18 2027 GMT (more than 14 days)
+curl: (23) client returned ERROR on write of 171 bytes
+FAIL plain HTTP answered 308 (Location: 
+)
+curl: (23) client returned ERROR on write of 2 bytes
+FAIL http /health/live answered 200000
+check-tls.sh exit status: 1
+
+## Notes (written after the run)
+- Items 1-6 are the live result for the configuration: HTTPS 200 with HSTS (also with the certificate pinned, no -k),
+  plain HTTP 308 to https:// (POST to the validator route included), /health/live 200 over HTTP, TLS 1.2 and 1.3
+  negotiated, TLS 1.1 refused by the server (alert 70, protocol version; curl exit 35).
+- Item 7: the two FAIL lines are a defect of check-tls.sh, not of nginx. The run set MSYS_NO_PATHCONV=1 (Git Bash on
+  Windows), so curl could not write to /dev/null (curl exit 23) and the script appended its fallback to the real code
+  ("200000"). Items 2, 2b and 3 above show the actual answers (308 with Location https://..., 200). The script now
+  writes to a temporary directory and no longer appends a fallback; that corrected version was not re-run against a
+  container (one live run allowed).
+- An earlier attempt the same evening did not start: Git Bash rewrote openssl's -subj path, no certificate was written,
+  Docker bind-mounted the missing paths as directories and the container exited. That showed `[ -r ]` accepts a
+  directory; 40-web-tls.sh now requires regular files, with a guard test for it.

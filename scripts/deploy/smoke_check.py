@@ -9,17 +9,24 @@ Read-only: every check is one GET, so it is safe in production (decision D-1). T
 Settings: SMOKE_HOST (127.0.0.1), SMOKE_PORTS ("web=8080 core=8001 ticketing=8000 notifications=8002
 occupancy=8003", the published ports of deploy/stack/dev.yml). The whole list is retried until every check passes or
 --attempts runs out (--interval seconds apart). Exit 0 all passed, 1 a check failed, 2 usage error.
+NFR-052: with TLS on, the web's plain HTTP port answers 308 to https:// on the same host. One such redirect is
+followed; the HTTPS answer is judged and the detail names it. SMOKE_CA_FILE (PEM) verifies the certificate; without it
+the chain is not verified and the detail says so (the dev certificate is self-signed, as in check-tls.sh). A redirect to
+plain HTTP or to another host is not followed and fails the check.
 Standard library only, Python 3.8 or newer (the runner hosts use their system python3).
 """
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -37,6 +44,8 @@ class Response:
     content_type: str
     body: bytes
     error: str = ""
+    location: str = ""  # Location header of a redirect
+    via: str = ""  # set when a redirect to https:// was followed
 
     def json(self) -> Any:
         return json.loads(self.body.decode("utf-8"))
@@ -154,16 +163,62 @@ def parse_ports(raw: str) -> dict[str, int]:
     return ports
 
 
-def fetch(url: str, timeout: float) -> Response:
+REDIRECTS = (301, 302, 307, 308)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Redirects are followed by fetch() itself, only to https:// on the same host (Python 3.8+ alike)."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+def tls_context() -> tuple[ssl.SSLContext, str]:
+    ca_file = os.environ.get("SMOKE_CA_FILE", "")
+    if ca_file:
+        return ssl.create_default_context(cafile=ca_file), "TLS verified"
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE  # dev certificate is self-signed; pin it with SMOKE_CA_FILE
+    return context, "TLS not verified"
+
+
+def _get(url: str, timeout: float, context: ssl.SSLContext | None) -> Response:
     request = urllib.request.Request(url, method="GET", headers={"Accept": "application/json, text/html"})
+    handlers: list[urllib.request.BaseHandler] = [_NoRedirect()]
+    if context is not None:
+        handlers.append(urllib.request.HTTPSHandler(context=context))
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as r:  # noqa: S310 - http URL built from settings
+        with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as r:
             return Response(r.status, r.headers.get("Content-Type", ""), r.read(65536))
     except urllib.error.HTTPError as e:
-        return Response(e.code, e.headers.get("Content-Type", "") if e.headers else "", e.read(65536))
-    except (urllib.error.URLError, OSError) as e:
+        try:
+            body = e.read(65536)
+        except (OSError, http.client.HTTPException):
+            body = b""
+        location = e.headers.get("Location", "") if e.headers else ""
+        content_type = e.headers.get("Content-Type", "") if e.headers else ""
+        return Response(e.code, content_type, body, location=location)
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+        # OSError covers ssl.SSLError and certificate errors; HTTPException a cut-off or malformed answer.
         reason = getattr(e, "reason", e)
         return Response(None, "", b"", f"{type(e).__name__}: {reason}")
+
+
+def fetch(url: str, timeout: float) -> Response:
+    response = _get(url, timeout, None)
+    if response.status not in REDIRECTS:
+        return response
+    target = urllib.parse.urljoin(url, response.location)
+    parsed = urllib.parse.urlsplit(target)
+    if parsed.scheme != "https" or parsed.hostname != urllib.parse.urlsplit(url).hostname:
+        return Response(
+            response.status, response.content_type, response.body, f"redirect to {target or 'nothing'} not followed"
+        )
+    context, trust = tls_context()
+    followed = _get(target, timeout, context)
+    via = f"via {response.status} to {target} ({trust})"
+    return Response(followed.status, followed.content_type, followed.body, f"{followed.error} {via}".strip(), via=via)
 
 
 def run_check(check: Check, base: str, expected: str | None, timeout: float) -> dict[str, Any]:
@@ -181,6 +236,9 @@ def run_check(check: Check, base: str, expected: str | None, timeout: float) -> 
             passed, detail = False, f"revision {revision}, expected {expected}"
         else:
             detail = f"revision {revision}"
+    note = response.via or (response.error if response.status is not None else "")
+    if note and note not in detail:
+        detail = f"{detail}; {note}"
     return {
         "id": check.id,
         "component": check.component,

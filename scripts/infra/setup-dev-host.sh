@@ -14,6 +14,10 @@
 #        another system).
 #      - *jwt_private_key / *jwt_public_key without a file: a new RSA 2048 key pair (openssl), created only when both
 #        halves are missing, so an existing pair is never split.
+#      - *tls_cert / *tls_key without a file (NFR-052): a self-signed certificate and key for the dev host, valid
+#        TLS_DAYS (365) days, SANs TLS_SANS (DNS:metro.dei.uc.pt,IP:10.17.0.81), created only when both are missing.
+#        Replace them with a real certificate by passing --secret-file web_tls_cert=PATH --secret-file web_tls_key=PATH
+#        on a host where they do not exist yet (rotation: docs/testing/nfr-052-tls.md).
 #      - any other name: 32 random bytes, base64 (generated and piped straight to `docker secret create`).
 #   5. Registry: `docker login ghcr.io` when GHCR_USER and GHCR_TOKEN are set (token passed on stdin).
 #   6. Prints the manual steps that remain (docs/deploy/dev-host-setup.md).
@@ -163,6 +167,27 @@ create_jwt_pair() {
   trap - EXIT
 }
 
+TLS_SANS="${TLS_SANS:-DNS:metro.dei.uc.pt,IP:10.17.0.81}"
+TLS_DAYS="${TLS_DAYS:-365}"
+
+create_tls_pair() {
+  # NFR-052: self-signed certificate for the web nginx. The CN is the first SAN; nothing is printed.
+  local cert_name="$1" key_name="$2" dir cn
+  command -v openssl >/dev/null ||
+    die "openssl not found: install it, or pass --secret-file $cert_name=PATH --secret-file $key_name=PATH"
+  cn="${TLS_SANS%%,*}"
+  cn="${cn#*:}"
+  dir="$(umask 077 && mktemp -d)"
+  # shellcheck disable=SC2064  # expand $dir now: the trap must remove this directory
+  trap "rm -rf '$dir'" EXIT
+  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days "$TLS_DAYS" -subj "/CN=$cn" \
+    -addext "subjectAltName=$TLS_SANS" -keyout "$dir/key.pem" -out "$dir/cert.pem" 2>/dev/null
+  docker secret create "$cert_name" "$dir/cert.pem" >/dev/null
+  docker secret create "$key_name" "$dir/key.pem" >/dev/null
+  rm -rf "$dir"
+  trap - EXIT
+}
+
 ensure_secrets() {
   echo "== External secrets named in the stack file (names only)"
   local name partner
@@ -197,6 +222,23 @@ ensure_secrets() {
         act "secrets $name + $partner (new RSA 2048 key pair)" create_jwt_pair "$name" "$partner"
       else
         act "secrets $partner + $name (new RSA 2048 key pair)" create_jwt_pair "$partner" "$name"
+      fi
+    elif [[ "$name" == *tls_cert || "$name" == *tls_key ]]; then
+      if [[ "$name" == *tls_cert ]]; then
+        partner="${name%tls_cert}tls_key"
+      else
+        partner="${name%tls_key}tls_cert"
+      fi
+      handled[$partner]=1
+      if secret_exists "$partner"; then
+        die "secret $name is missing but $partner exists: pass the matching file with --secret-file $name=PATH"
+      elif [[ -n "${SECRET_FILES[$partner]:-}" ]]; then
+        die "only $partner was given with --secret-file: pass both the certificate and the key"
+      fi
+      if [[ "$name" == *tls_cert ]]; then
+        act "secrets $name + $partner (self-signed, SANs $TLS_SANS, $TLS_DAYS days)" create_tls_pair "$name" "$partner"
+      else
+        act "secrets $partner + $name (self-signed, SANs $TLS_SANS, $TLS_DAYS days)" create_tls_pair "$partner" "$name"
       fi
     else
       act "secret $name (32 random bytes, base64)" create_random_secret "$name"

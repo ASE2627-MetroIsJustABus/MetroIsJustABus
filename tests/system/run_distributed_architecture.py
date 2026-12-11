@@ -503,6 +503,7 @@ def demonstrate(
                         "evidence": evidence,
                         "poll": poll,
                         "test_password": generated["browser_password"],
+                        "validator_token": generated["validator_token"],  # NFR-082 acceptance: memory only
                     }
                 )
                 evidence["result"] = "passed"

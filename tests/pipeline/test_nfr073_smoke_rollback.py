@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -55,6 +56,8 @@ def load(path: Path) -> dict[str, Any]:
 # --- Fake components --------------------------------------------------------------------------------------------
 
 Reply = tuple[int, str, bytes]
+# A reply with extra response headers, e.g. Location for a redirect.
+HeaderReply = tuple[int, str, bytes, dict[str, str]]
 
 
 def json_reply(body: Any, status: int = 200) -> Reply:
@@ -99,7 +102,9 @@ class FakeStack:
     """One HTTP server per published component; routes can be replaced per test."""
 
     def __init__(self, revision: Callable[[], str]) -> None:
-        self.routes = {c: healthy_routes(c, revision) for c in COMPONENTS}
+        self.routes: dict[str, dict[str, Callable[[], Reply | HeaderReply]]] = {
+            c: dict(healthy_routes(c, revision)) for c in COMPONENTS
+        }
         self.methods: list[str] = []
         self.servers: dict[str, ThreadingHTTPServer] = {}
         for component in COMPONENTS:
@@ -113,9 +118,12 @@ class FakeStack:
             def _reply(self) -> None:
                 stack.methods.append(self.command)
                 route = stack.routes[component].get(self.path.split("?", 1)[0])
-                status, ctype, body = route() if route else json_reply({"error": {"code": "NOT_FOUND"}}, 404)
+                reply = route() if route else json_reply({"error": {"code": "NOT_FOUND"}}, 404)
+                status, ctype, body = reply[:3]
                 self.send_response(status)
                 self.send_header("Content-Type", ctype)
+                for name, value in (reply[3] if len(reply) == 4 else {}).items():
+                    self.send_header(name, value)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -144,11 +152,13 @@ def stack() -> Iterator[FakeStack]:
     fake.close()
 
 
-def run_smoke(stack: FakeStack, tmp_path: Path, *args: str) -> tuple[subprocess.CompletedProcess[str], dict[str, Any]]:
+def run_smoke(
+    stack: FakeStack, tmp_path: Path, *args: str, extra_env: dict[str, str] | None = None
+) -> tuple[subprocess.CompletedProcess[str], dict[str, Any]]:
     out = tmp_path / "smoke.json"
     result = subprocess.run(
         [sys.executable, str(SMOKE), "--attempts", "1", "--interval", "0", "--out", str(out), *args],
-        env={"PATH": os.environ["PATH"], **stack.env()},
+        env={"PATH": os.environ["PATH"], **stack.env(), **(extra_env or {})},
         capture_output=True,
         text=True,
         check=False,
@@ -306,6 +316,106 @@ def test_summary_lists_every_check(stack: FakeStack, tmp_path: Path) -> None:
     assert text.startswith("earlier step\n"), "the summary is appended to"
     for check in smoke.CHECKS:
         assert check.id in text
+
+
+# --- NFR-052: web behind TLS (plain HTTP answers 308 to https://) -----------------------------------------------
+
+
+@pytest.fixture
+def tls_cert(tmp_path: Path) -> Path:
+    """Self-signed certificate and key for 127.0.0.1, in one PEM file."""
+    pem = tmp_path / "web-tls.pem"
+    key = tmp_path / "web-tls.key"
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "2", "-subj", "/CN=127.0.0.1",
+         "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", str(key), "-out", str(pem)],
+        check=True, capture_output=True, timeout=60,
+    )  # fmt: skip
+    pem.write_text(pem.read_text(encoding="utf-8") + key.read_text(encoding="utf-8"), encoding="utf-8")
+    return pem
+
+
+def serve_web_over_tls(stack: FakeStack, cert: Path, *, scheme: str = "https") -> int:
+    """Start a TLS web server with healthy routes; the plain web port then answers 308 to it. Returns its port."""
+    stack.routes["web-tls"] = dict(healthy_routes("web", lambda: SHA_B))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), stack._handler("web-tls"))
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    stack.servers["web-tls"] = server
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    for path in list(stack.routes["web"]):
+        location = f"{scheme}://127.0.0.1:{port}{path}"
+        stack.routes["web"][path] = lambda location=location: (308, "text/html", b"", {"Location": location})
+    return port
+
+
+@pytest.mark.req("NFR-052")
+def test_web_redirected_to_https_passes_and_says_tls_was_not_verified(
+    stack: FakeStack, tmp_path: Path, tls_cert: Path
+) -> None:
+    port = serve_web_over_tls(stack, tls_cert)
+    result, report = run_smoke(stack, tmp_path, "--expected-revision", SHA_B)
+    assert result.returncode == 0, result.stdout + result.stderr
+    web = [c for c in report["checks"] if c["component"] == "web"]
+    assert web and all(c["result"] == "pass" for c in web)
+    assert all(f"https://127.0.0.1:{port}" in c["detail"] and "TLS not verified" in c["detail"] for c in web)
+
+
+@pytest.mark.req("NFR-052")
+def test_web_redirect_is_verified_against_the_given_ca(stack: FakeStack, tmp_path: Path, tls_cert: Path) -> None:
+    serve_web_over_tls(stack, tls_cert)
+    result, report = run_smoke(
+        stack, tmp_path, "--expected-revision", SHA_B, extra_env={"SMOKE_CA_FILE": str(tls_cert)}
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert all("TLS verified" in c["detail"] for c in report["checks"] if c["component"] == "web")
+
+
+@pytest.mark.req("NFR-052")
+def test_web_certificate_not_signed_by_the_given_ca_fails(stack: FakeStack, tmp_path: Path, tls_cert: Path) -> None:
+    serve_web_over_tls(stack, tls_cert)
+    other = tmp_path / "other"
+    other.mkdir()
+    other_ca = other / "ca.pem"
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=other",
+         "-keyout", str(other / "k.pem"), "-out", str(other_ca)],
+        check=True, capture_output=True, timeout=60,
+    )  # fmt: skip
+    result, report = run_smoke(stack, tmp_path, extra_env={"SMOKE_CA_FILE": str(other_ca)})
+    assert result.returncode == 1
+    assert failed_ids(report) == {"SC-01", "SC-02", "SC-03"}
+
+
+@pytest.mark.req("NFR-052")
+def test_web_redirect_to_plain_http_is_not_followed(stack: FakeStack, tmp_path: Path, tls_cert: Path) -> None:
+    serve_web_over_tls(stack, tls_cert, scheme="http")
+    result, report = run_smoke(stack, tmp_path)
+    assert result.returncode == 1
+    assert failed_ids(report) == {"SC-01", "SC-02", "SC-03"}
+    assert all(c["status"] == 308 for c in report["checks"] if c["component"] == "web")
+
+
+@pytest.mark.req("NFR-052")
+def test_web_redirect_to_another_host_is_not_followed(stack: FakeStack, tmp_path: Path) -> None:
+    for path in list(stack.routes["web"]):
+        stack.routes["web"][path] = lambda: (308, "text/html", b"", {"Location": "https://example.invalid/"})
+    result, report = run_smoke(stack, tmp_path)
+    assert result.returncode == 1
+    assert failed_ids(report) == {"SC-01", "SC-02", "SC-03"}
+
+
+@pytest.mark.req("NFR-052")
+def test_web_redirect_to_an_unreachable_https_port_fails(stack: FakeStack, tmp_path: Path, tls_cert: Path) -> None:
+    serve_web_over_tls(stack, tls_cert)
+    tls_server = stack.servers.pop("web-tls")
+    tls_server.shutdown()
+    tls_server.server_close()
+    result, report = run_smoke(stack, tmp_path)
+    assert result.returncode == 1
+    assert failed_ids(report) == {"SC-01", "SC-02", "SC-03"}
 
 
 # --- SR-04 to SR-06: rollback.sh with a fake docker -------------------------------------------------------------

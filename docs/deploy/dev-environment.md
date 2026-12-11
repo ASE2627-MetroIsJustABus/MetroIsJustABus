@@ -140,7 +140,7 @@ Shared variables:
 | notification-consumer (new) | notification image, `python manage.py consume_events` | notification variables + broker | notification secrets + `rabbitmq_password` | none | default, notification-data | restart on failure |
 | occupancy-service (new) | `ghcr.io/<repo>/occupancy-service:<sha>` | DB, `JWT_*`, `CORE_BACKEND_URL=http://core-backend:8000` | `occupancy_secret_key`, `occupancy_db_password`, `core_jwt_public_key` | none | default, occupancy-data | **migrate in command** |
 | occupancy-consumer (new) | occupancy image, `python manage.py consume_occupancy_events` | occupancy variables + broker | occupancy secrets + `rabbitmq_password` | none | default, occupancy-data | restart on failure |
-| web (new) | `ghcr.io/<repo>/web:<sha>` (nginx, target `runner`) | none | none | none | default | `HEALTHCHECK` `/health/live`; readiness `/health/ready` |
+| web (new) | `ghcr.io/<repo>/web:<sha>` (nginx, target `runner`); publishes 8080 (308 to HTTPS except `/health/*`) and 8443 (TLS, NFR-052) | `WEB_TLS=required`, `WEB_HTTPS_PUBLIC_PORT=8443` | `web_tls_cert`, `web_tls_key` (NFR-052, [nfr-052-tls.md](../testing/nfr-052-tls.md)) | none | default | `HEALTHCHECK` `/health/live`; readiness `/health/ready` |
 
 Defaults not set in `dev.yml` come from each service's `config/env.py`, for example the RabbitMQ timeouts
 (NFR-012), `JWT_ACCESS_TTL_SECONDS` and `PURCHASE_RECONCILE_*`.

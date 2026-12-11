@@ -33,10 +33,13 @@ CMD ["npm", "run", "test:browser"]
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS runner
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 NGINX_ENVSUBST_FILTER="^NGINX_LOCAL_RESOLVERS$"
 COPY apps/web/nginx.conf /etc/nginx/templates/default.conf.template
+# NFR-052: the TLS listener, enabled at start only when the certificate secrets are mounted (40-web-tls.sh).
+COPY apps/web/nginx-tls.conf /etc/nginx/web-tls.conf.template
+COPY --chmod=0755 apps/web/docker-entrypoint.d/40-web-tls.sh /docker-entrypoint.d/40-web-tls.sh
 COPY --from=builder /app/dist/ /usr/share/nginx/html/
 # NFR-094: the image label carries the same revision as /version.json.
 ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.revision=$GIT_SHA
 USER 101
-EXPOSE 8080
+EXPOSE 8080 8443
 HEALTHCHECK --interval=5s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1

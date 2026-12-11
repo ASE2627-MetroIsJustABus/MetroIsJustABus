@@ -61,7 +61,8 @@ python3 scripts/deploy/smoke_check.py --expected-revision <sha> --out smoke.json
 
 Without `--expected-revision`, it records the revision each component reports instead of comparing it. For other
 ports or another host, set `SMOKE_HOST` and `SMOKE_PORTS` (`web=8080 core=8001 ticketing=8000 notifications=8002
-occupancy=8003`).
+occupancy=8003`). With TLS on (NFR-052), the web's plain HTTP port answers 308; the web checks follow one redirect to
+`https://` on the same host. `SMOKE_CA_FILE` verifies its certificate; without it the result says "TLS not verified".
 
 ## 2. Last known good
 

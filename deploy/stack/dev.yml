@@ -450,8 +450,27 @@ services:
 
   web:
     image: ghcr.io/${REPO}/web:${TAG}
+    # NFR-052 (MET-115): the single external entry point. HTTPS on 8443; plain HTTP on 8080 answers 308 to https://
+    # except /health/* (probes). Certificate and key are Swarm secrets created by scripts/infra/setup-dev-host.sh
+    # (self-signed unless an operator replaces them). The direct API ports above (8000-8003) stay published for
+    # system tests and validators on the internal network: docs/testing/nfr-052-tls.md, limitations.
     ports:
       - "8080:8080"
+      - "8443:8443"
+    environment:
+      WEB_TLS: required
+      WEB_HTTPS_PUBLIC_PORT: "8443"
+    secrets:
+      - source: web_tls_cert
+        target: web_tls_cert
+        uid: "101"
+        gid: "101"
+        mode: 0444
+      - source: web_tls_key
+        target: web_tls_key
+        uid: "101"
+        gid: "101"
+        mode: 0400
     networks:
       - default
     deploy: *app-deploy
@@ -513,4 +532,9 @@ secrets:
   rabbitmq_password:
     external: true
   validator_token:
+    external: true
+  # NFR-052: TLS certificate (PEM, may include the chain) and private key of the web nginx.
+  web_tls_cert:
+    external: true
+  web_tls_key:
     external: true
