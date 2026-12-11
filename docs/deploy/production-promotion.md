@@ -179,3 +179,6 @@ Record the run links here when done:
   - ingress and TLS (MET-143).
 - **Workers keep `ALLOWED_HOSTS`.** The prod override sets it for workers too, although they serve no HTTP, only
   so that no dev host name stays in the prod configuration.
+
+NFR-092 (integration and system validation before each promotion stage, with blocked and successful records):
+[docs/testing/nfr-092-promotion-gate.md](../testing/nfr-092-promotion-gate.md).

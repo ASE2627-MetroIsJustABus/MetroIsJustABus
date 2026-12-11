@@ -1,0 +1,86 @@
+{
+  "lint": {
+    "result": "success"
+  },
+  "contracts": {
+    "result": "success"
+  },
+  "deployed-contracts-architecture": {
+    "result": "success"
+  },
+  "deployed-contracts-data01": {
+    "result": "success"
+  },
+  "deployed-contracts-duplicates": {
+    "result": "success"
+  },
+  "deployed-contracts-isolation": {
+    "result": "success"
+  },
+  "deployed-contracts": {
+    "result": "success"
+  },
+  "containerisation": {
+    "result": "success"
+  },
+  "pipeline-guards": {
+    "result": "success"
+  },
+  "architecture": {
+    "result": "success"
+  },
+  "secret-scan": {
+    "result": "success"
+  },
+  "commit-trailers": {
+    "result": "skipped"
+  },
+  "security": {
+    "result": "success"
+  },
+  "quality-gate-selftest": {
+    "result": "success"
+  },
+  "test-metro-common": {
+    "result": "success"
+  },
+  "test-disruption-sim": {
+    "result": "success"
+  },
+  "test-validator-sim": {
+    "result": "success"
+  },
+  "test-web": {
+    "result": "success"
+  },
+  "test-payment-sim": {
+    "result": "success"
+  },
+  "test-ticketing": {
+    "result": "success"
+  },
+  "test-core": {
+    "result": "success"
+  },
+  "test-notification": {
+    "result": "success"
+  },
+  "test-occupancy": {
+    "result": "success"
+  },
+  "verification-policy": {
+    "result": "success"
+  },
+  "test-release": {
+    "result": "success"
+  },
+  "test-report": {
+    "result": "success"
+  },
+  "build-images": {
+    "result": "success"
+  },
+  "artefact-manifest": {
+    "result": "success"
+  }
+}
