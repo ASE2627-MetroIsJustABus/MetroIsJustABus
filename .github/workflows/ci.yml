@@ -1155,7 +1155,9 @@ jobs:
   deploy-dev:
     name: Deploy to dev
     if: "!failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    needs: [build-images, artefact-manifest, pipeline-gate]
+    # NFR-092: the dev-VM integration and system tests must pass before dev is updated (they run after the build
+    # and are push-only, so they cannot be in pipeline-gate; tests/pipeline/test_nfr092_promotion_gate.py).
+    needs: [build-images, artefact-manifest, pipeline-gate, integration-dev]
     runs-on: [self-hosted, dev]
     # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
     # promote-prod.yml.

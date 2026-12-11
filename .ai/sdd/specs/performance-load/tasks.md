@@ -56,3 +56,15 @@ Every commit carries `Req: NFR-043` (plus the requirement IDs it touches). Tests
 | Timetable dataset | OQ-01 |
 | Any run (PL-V04, PL-V05) | OQ-02, PL-P05 |
 | Contention variant (several validators on one ticket at peak rate) | Not in A-10. Follow-up after PL-V05 if the team wants it |
+
+## First read-latency benchmark (NFR-040, MET-108)
+
+The team asked for one local, throw-away read-only benchmark to confirm or revise the proposed 500 ms p95
+(MET-108, 2026-12-11). That request authorises this local run for OQ-02. It does not close PL-V04: no validations,
+purchases or changes, and no dev-VM environment.
+
+| ID | Task | Requires | Done when |
+|---|---|---|---|
+| PL-R01 | `tests/system/latency_stats.py`: nearest-rank percentiles from the samples (no averages for the verdict); unit test `tests/system/tests/test_nfr040_latency_stats.py` | NFR-040 | Pass |
+| PL-R02 | `tests/system/run_read_latency.py`: task-owned Compose stack via `demonstrate()`; A-10 network built through core's staff API (stops, lines, patterns, schedules and variants, trips, publish), with pattern-stop ids read in core's container because no API returns them; **no trip crossing midnight (D-07, OQ-01 open)**; A-10 baseline read rates and phases (warm-up, ramp, steady), open arrivals; client wall time per request on a monotonic clock | NFR-040, A-10 | One run; evidence JSON under `docs/benchmarks/read-latency/` |
+| PL-R03 | `docs/benchmarks/read-latency.md`: nominal load, method, timing points, environment, per-endpoint results, verdict per endpoint, limitations; evidence row | NFR-040 | Written |

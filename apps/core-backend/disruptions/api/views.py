@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsStaff
+from common.retention import RETENTION_NOTICE_HEADER, retention_notice
 from common.schema import ErrorResponseSerializer
 from disruptions.api.serializers import (
     DisruptionChangeResponseSerializer,
@@ -96,7 +97,15 @@ class StaffDisruptionListCreateView(APIView):
         },
     )
     def get(self, request: Request) -> Response:
-        return _paginated_disruption_list(self, request, include_closed=True)
+        response = _paginated_disruption_list(self, request, include_closed=True)
+        # FR-104 / A-09: a period that starts before the 12-month retention window is answered with what is retained,
+        # plus a notice header (nothing expires automatically yet).
+        query = DisruptionQuerySerializer(data=request.query_params)
+        query.is_valid()
+        start = query.validated_data.get("periodFrom") or query.validated_data.get("at")
+        if notice := retention_notice(start, default_clock.now()):
+            response[RETENTION_NOTICE_HEADER] = notice
+        return response
 
     @extend_schema(
         request=DisruptionRegisterRequestSerializer,

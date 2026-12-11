@@ -45,7 +45,7 @@ implementation in the same pull request.
 
 | Task | Requirements | Done when |
 |---|---|---|
-| PC-T16 | NFR-023 | Supporting-service outages (notification, ticketing, occupancy) leave core consultation unaffected: referenced from the NFR-020 isolation runner and NFR-082 step A6, not rebuilt |
+| PC-T16 | NFR-023 | Supporting-service outages (notification, ticketing, occupancy) leave core consultation unaffected: the notification outage referenced from the NFR-020 isolation runner and NFR-082 step A6, not rebuilt; ticketing and occupancy unaffected by design (consultation calls only core), not exercised. **Done 2026-12-11** |
 | PC-T17 | NFR-023, NFR-056 | `src/degraded.ts` (pure): the browser keeps the last successful answer of allow-listed **public** core consultation routes only (lines, line stops and schedule, stops, stop lines and departures, trip detail, disruptions) in `localStorage` with its fetch time, at most 50 entries and 24 h, oldest evicted. Never tokens, account, tickets, notifications or staff data |
 | PC-T18 | NFR-023, NFR-024 | A network error, timeout or 5xx shows the saved copy with a banner (icon + "Showing saved information from <time>. Live information is unavailable right now." + Retry); with nothing saved, the existing error text (NFR-063) behind the same indicator. A 4xx is not degradation. While saved data is shown the query retries every 30 s; a success replaces it and removes the banner |
 | PC-T19 | NFR-024 | One `DegradedNotice` (icon, text from en.json, `role="status"`) for consultation, the trip's expected crowding and the passenger inbox |

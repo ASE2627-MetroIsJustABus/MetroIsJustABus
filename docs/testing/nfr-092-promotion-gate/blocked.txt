@@ -1,0 +1,134 @@
+# NFR-092 deliberate failure (MET-140), 2026-12-11T10:42:38Z, revision f4ae5951173d1095b4042f1464ac1f024e8ef23f + working tree
+# Fixtures: docs/testing/nfr-092-promotion-gate/fixtures/deliberate-* = the recorded successful CI run 48651409810 with ONE required job set to failure.
+
+### Stage 1 (dev): NFR-090 full-system gate, deployed-contracts-duplicates failed
+$ env NEEDS={
+  "lint": {
+    "result": "success"
+  },
+  "contracts": {
+    "result": "success"
+  },
+  "deployed-contracts-architecture": {
+    "result": "success"
+  },
+  "deployed-contracts-data01": {
+    "result": "success"
+  },
+  "deployed-contracts-duplicates": {
+    "result": "failure"
+  },
+  "deployed-contracts-isolation": {
+    "result": "success"
+  },
+  "deployed-contracts": {
+    "result": "success"
+  },
+  "containerisation": {
+    "result": "success"
+  },
+  "pipeline-guards": {
+    "result": "success"
+  },
+  "architecture": {
+    "result": "success"
+  },
+  "secret-scan": {
+    "result": "success"
+  },
+  "commit-trailers": {
+    "result": "skipped"
+  },
+  "security": {
+    "result": "success"
+  },
+  "quality-gate-selftest": {
+    "result": "success"
+  },
+  "test-metro-common": {
+    "result": "success"
+  },
+  "test-disruption-sim": {
+    "result": "success"
+  },
+  "test-validator-sim": {
+    "result": "success"
+  },
+  "test-web": {
+    "result": "success"
+  },
+  "test-payment-sim": {
+    "result": "success"
+  },
+  "test-ticketing": {
+    "result": "success"
+  },
+  "test-core": {
+    "result": "success"
+  },
+  "test-notification": {
+    "result": "success"
+  },
+  "test-occupancy": {
+    "result": "success"
+  },
+  "verification-policy": {
+    "result": "success"
+  },
+  "test-release": {
+    "result": "success"
+  },
+  "test-report": {
+    "result": "success"
+  },
+  "build-images": {
+    "result": "success"
+  },
+  "artefact-manifest": {
+    "result": "success"
+  }
+} EVENT_NAME=push uv run -q --no-project --python 3.13 python scripts/ci/pipeline_gate.py
+architecture: success
+artefact-manifest: success
+build-images: success
+commit-trailers: skipped
+containerisation: success
+contracts: success
+deployed-contracts: success
+deployed-contracts-architecture: success
+deployed-contracts-data01: success
+deployed-contracts-duplicates: failure
+deployed-contracts-isolation: success
+lint: success
+pipeline-guards: success
+quality-gate-selftest: success
+secret-scan: success
+security: success
+test-core: success
+test-disruption-sim: success
+test-metro-common: success
+test-notification: success
+test-occupancy: success
+test-payment-sim: success
+test-release: success
+test-report: success
+test-ticketing: success
+test-validator-sim: success
+test-web: success
+verification-policy: success
+::error title=Full-system pipeline gate::Blocked by deployed-contracts-duplicates: failure
+exit code: 1
+
+### Stage 2 (prod): promotion gate, integration-dev ('Integration and system tests (dev VM)') failed
+$ uv run -q --no-project --python 3.13 --with pyyaml==6.0.2 python scripts/deploy/promotion_gate.py --policy deploy/promotion-gates.yml --workflow .github/workflows/ci.yml --sha <sha> --run docs/testing/nfr-092-promotion-gate/fixtures/deliberate-ci-run.json --jobs docs/testing/nfr-092-promotion-gate/fixtures/deliberate-ci-jobs.json
+## Promotion gate BLOCKED (NFR-093)
+
+- Commit: `f4ae5951173d1095b4042f1464ac1f024e8ef23f`
+- CI run: https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810 (event push, branch main, conclusion failure)
+- Required gates: 38 checks from 31 jobs
+
+Blocked because:
+- CI run concluded failure
+- gate 'Integration and system tests (dev VM)' (integration-dev) concluded failure
+exit code: 1
+
