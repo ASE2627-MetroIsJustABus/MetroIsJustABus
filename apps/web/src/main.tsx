@@ -9,6 +9,7 @@ import en from "./en.json";
 import { formatAmount, termEntries, ticketFacts } from "./tickets";
 import { contactChanges, contactErrors, deletionProblems, deletionResultKey, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
+import { DegradedNotice } from "./DegradedNotice";
 import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView, TripView } from "./ConsultationViews";
 import "./style.css";
 
@@ -194,7 +195,7 @@ function Passenger({ session, signOut, onDeleted }: { session: Session; signOut:
       </li>)}</ul>
     </section><section className="card" aria-labelledby="inbox-title"><h2 id="inbox-title">{t("inbox")}</h2>
       <button className="secondary" onClick={() => void inbox.refetch()}>{t("refresh")}</button>
-      {inbox.isError && <p role="alert">{t("stale")}</p>}
+      {inbox.isError && <DegradedNotice kind="inbox" />}
       {inbox.isPending && <p role="status">{t("loading")}</p>}
       {inbox.data?.items.length === 0 && <p>{t("emptyInbox")}</p>}
       <div aria-live="polite">{inbox.data?.items.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>

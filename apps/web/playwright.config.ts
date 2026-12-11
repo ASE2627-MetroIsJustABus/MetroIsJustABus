@@ -20,6 +20,10 @@ export default defineConfig({
     // FR-024 (MET-23): public consultation as a visitor, run by tests/system/run_public_consultation.py.
     { name: "consultation-desktop", testMatch: /consultation\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
     { name: "consultation-mobile", testMatch: /consultation\.spec\.ts/, use: { ...devices["Pixel 7"] } },
+    // NFR-023/NFR-024 (MET-99/100): core mocked with page.route, no backend. PW_CHANNEL=msedge uses an installed Edge
+    // instead of the bundled Chromium (local runs without downloaded browsers).
+    { name: "degraded-desktop", testMatch: /degraded\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 }, channel: process.env.PW_CHANNEL } },
+    { name: "degraded-mobile", testMatch: /degraded\.spec\.ts/, use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL } },
     { name: "desktop-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
     // A tablet is a touch device: hasTouch makes the 44x44 px touch-target check apply.
     { name: "tablet-chromium", testMatch: responsive, use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true } },

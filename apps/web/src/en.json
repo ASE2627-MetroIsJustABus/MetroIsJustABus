@@ -158,5 +158,8 @@
   "deleteConfirmRequired": "Tick the box to confirm you understand.",
   "deleteWrongPassword": "That password is not right, or your session ended. Nothing was deleted.",
   "deleteFailed": "Your account could not be deleted right now. Nothing was deleted; try again later.",
-  "accountDeleted": "Your account was deleted and you are signed out."
+  "accountDeleted": "Your account was deleted and you are signed out.",
+  "degradedSaved": "Showing saved information from {{date, datetime(dateStyle: short; timeStyle: short; timeZone: Europe/Lisbon)}}. Live information is unavailable right now.",
+  "retry": "Retry",
+  "degradedLabel": "Limited service"
 }
