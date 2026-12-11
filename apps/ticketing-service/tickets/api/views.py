@@ -7,13 +7,17 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.auth import ValidatorTokenAuthentication
+from common.clock import default_clock
 from common.pagination import LimitCursorPagination
 from common.permissions import IsPassenger, IsStaff, IsValidatorDevice
+from common.retention import RETENTION_NOTICE_HEADER, retention_notice
 from common.schema import ErrorResponseSerializer
 from tickets import selectors, services
 from tickets.api.serializers import (
     StaffTicketLookupSerializer,
     StaffValidationAttemptSerializer,
+    StaffValidationHistoryItemSerializer,
+    StaffValidationHistoryQuerySerializer,
     TicketResponseSerializer,
     ValidationRequestSerializer,
     ValidationResponseSerializer,
@@ -153,3 +157,48 @@ class StaffTicketValidationListView(ListAPIView):  # type: ignore[type-arg]  # D
         if selectors.get_ticket_by_id(ticket_id) is None:
             raise TicketNotFound()
         return selectors.list_ticket_validation_attempts(ticket_id)
+
+
+class StaffValidationHistoryPagination(LimitCursorPagination):
+    ordering = ("-decided_at", "-id")
+
+
+@extend_schema(
+    summary="Staff: past validations in [from, to), accepted and rejected (FR-104, A-09)",
+    description=(
+        "Newest first, cursor-paginated. No passenger data. When `from` is more than 12 months ago the response "
+        "carries `X-Retention-Notice` (A-09); everything retained is still returned."
+    ),
+    parameters=[StaffValidationHistoryQuerySerializer],
+    responses={
+        200: StaffValidationHistoryItemSerializer(many=True),
+        400: ErrorResponseSerializer,
+        401: ErrorResponseSerializer,
+        403: ErrorResponseSerializer,
+    },
+)
+class StaffValidationHistoryView(ListAPIView):  # type: ignore[type-arg]  # DRF views are not generic at runtime
+    permission_classes = [IsStaff]
+    serializer_class = StaffValidationHistoryItemSerializer
+    pagination_class = StaffValidationHistoryPagination
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]  # QuerySet[ValidationAttempt]
+        query = StaffValidationHistoryQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        self.period_start = query.validated_data["from"]
+        data = query.validated_data
+        return selectors.list_validation_activity(
+            start=data["from"],
+            end=data["to"],
+            stop_id=data.get("stopId"),
+            validator_id=data.get("validatorId"),
+            ticket_type_id=data.get("ticketTypeId"),
+            result=data.get("result"),
+        )
+
+    def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        response = super().list(request, *args, **kwargs)
+        notice = retention_notice(self.period_start, default_clock.now())
+        if notice:
+            response[RETENTION_NOTICE_HEADER] = notice
+        return response
