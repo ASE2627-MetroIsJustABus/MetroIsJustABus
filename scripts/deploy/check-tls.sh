@@ -60,8 +60,9 @@ printf '%s\n' "$headers" | grep -qi '^Strict-Transport-Security: max-age=' &&
   pass "Strict-Transport-Security header present" || fail "no Strict-Transport-Security header over HTTPS"
 
 # 2. Protocol: TLS 1.2+ negotiated, TLS 1.1 refused (SECLEVEL=0 so the client itself would still offer TLS 1.1).
+# OpenSSL 3.0 prints no "Protocol :" line for TLS 1.3 when stdin closes at once, only "New, TLSv1.3, Cipher is ...".
 protocol="$(openssl s_client -connect "$HOST:$HTTPS_PORT" -servername "$HOST" </dev/null 2>/dev/null |
-  awk -F': *' '/^ *Protocol *:/ {print $2; exit}')"
+  awk -F': *' '/^ *Protocol *:/ {print $2; exit} /^New, TLSv/ {split($0, part, ", "); print part[2]; exit}')"
 [[ "$protocol" == TLSv1.2 || "$protocol" == TLSv1.3 ]] && pass "negotiated $protocol" ||
   fail "negotiated '${protocol:-nothing}'"
 if openssl s_client -connect "$HOST:$HTTPS_PORT" -servername "$HOST" -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0' \

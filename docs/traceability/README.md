@@ -8,6 +8,7 @@ decision (A-xx) through a fixed chain:
 - commits and PRs;
 - evidence documents;
 - build artefacts;
+- the deployment configuration;
 - the deployed version.
 
 Both files are **generated** by [`scripts/traceability/build_matrix.py`](../../scripts/traceability/build_matrix.py).
@@ -18,7 +19,7 @@ missing is written **Pending**.
 
 | Source | Gives | Read from |
 |---|---|---|
-| [`linear-issues.json`](linear-issues.json) | the requirement list: Linear id, title, status, labels (priority `M`/`S`/`C`, component), assignee handle, URL | working tree (snapshot exported 2026-12-08, 191 issues: 78 FR, 71 NFR, 14 A-xx, 28 other issues not traced) |
+| [`linear-issues.json`](linear-issues.json) | the requirement list: Linear id, title, status, labels (priority `M`/`S`/`C`, component), assignee handle, URL | working tree (snapshot exported 2026-12-11, 193 issues: 78 FR, 72 NFR, 14 A-xx, 29 other issues not traced) |
 | The repository at the **source commit** | everything else | `git grep`, `git show`, `git log` at that commit, so the result depends only on the commit and the snapshot |
 
 ## Regenerate
@@ -28,7 +29,7 @@ missing is written **Pending**.
      "status", "labels", "assignee", "url"}]}`.
    - Titles must start with the requirement id (`FR-033 · …`).
    - Assignees are GitHub handles; no e-mail addresses.
-   - The tool used for the 2026-12-08 export is **not recorded** in the file. Any Linear API or MCP export that
+   - The tool used for the 2026-12-08 and 2026-12-11 exports is **not recorded** in the file. Any Linear API or MCP export that
      produces this shape works.
 2. **Rebuild against `main`:**
 
@@ -51,6 +52,10 @@ missing is written **Pending**.
    - This check is **not** in `scripts/ci-check.sh`. That runner "mirrors `.github/workflows/ci.yml`; CI stays the
      authority" ([ci-local-check tasks](../../.ai/sdd/specs/ci-local-check/tasks.md)), and CI does not run this
      check, so it stays a documented command.
+   - It is not a CI step either (MET-136). It reads `git log` and `git grep` at the source commit, which needs the full
+     history (`fetch-depth: 0`) rather than CI's shallow checkout. And the committed source commit is replaced by every
+     regeneration, so the step would have to change two things in a job, not add one cheap step. It does not depend
+     on Linear, since it reads the committed snapshot.
 
 ## Columns
 
@@ -64,9 +69,10 @@ missing is written **Pending**.
 | Executed / passed | **Not in the repository.** CI executes the in-CI tests on every PR and push ([CI runs](https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/workflows/ci.yml)). The matrix records which job runs a test, never a pass. |
 | Commits (Req:) | Non-merge commits reachable from the source commit whose `Req:` trailer lists the ID: count, latest short SHA and date. The trailer rule exists since 2026-12-06, so earlier work shows no commit here. |
 | PRs / merges | How those commits reached `main` on its first-parent line: `#N` for a "Merge pull request #N" merge; `merge <sha>` for the 19 merges whose message was edited and names no PR |
-| Evidence docs | `docs/testing/*.md` that mention the ID |
+| Evidence docs | `docs/testing/**/*.md` that mention the ID, plus `docs/testing/<id in lower case>*.md` named after it (for example `nfr-052-tls.md` for NFR-052; `fr-0091-…` does not match FR-009) |
 | Build artefact | `ghcr.io/<repo>/<component>:<sha>`. The `build-images` job builds core-backend, ticketing-service, notification-service, occupancy-service and payment-sim, tagged with the commit SHA, and pushes on push events. Listed only when the requirement has a test or a `Req:` commit and its component (from labels or test paths) is one of those images. The registry itself is not checked. |
-| Deployed | **Pending** for every row: the repository holds no deployment record (the dev deploy job leaves none) |
+| Deployment config | Where the requirement's components run. Components come from the Linear labels, the built images of its tests and `Req:` commits, and `apps/web` or `simulators` tests. They are matched to the services of `deploy/stack/dev.yml` that run a `ghcr.io/${REPO}/<image>:${TAG}` image, then listed with the services `prod.override.yml` changes, the `deploy-dev` (`ci.yml`) and `deploy-prod` (`promote-prod.yml`) jobs, and `apps/web/nginx.conf` for the web image. **N/A: <reason>** for requirements that are never deployed: decisions A-xx and the AI-evidence process requirements NFR-110 to NFR-114. **Pending** when no deployable component is labelled or tested; the generator does not guess one. |
+| Deployed | `<environment> <revision> (<record>)` from a committed NFR-094 `deployment-record.json` of environment `prod` or `dev`, when its revision of one of the requirement's images contains the requirement's latest `Req:` commit (`git merge-base --is-ancestor`). Otherwise **Pending**. At `d851f5b` the only committed record is a local Compose run (`local-met83`), so every row is Pending. The dev deploy job writes its record to the run, not to the repository. |
 | State | Derived only from the columns above (rule below) |
 
 **State rule**, in order:
@@ -77,7 +83,14 @@ missing is written **Pending**.
 
 The state does not use the Linear status, which is shown separately.
 
-## Representative chain: NFR-012 / MET-91 (timeouts and failure behaviour for every call)
+## Representative chains
+
+- **NFR-056 / FR-023 (account deletion), changed by decision A-09:** [chain-nfr-056.md](chain-nfr-056.md). It
+  follows the chain from source clause to decision, tasks, commits, tests, artefacts and deployed version, and is
+  written for the final report.
+- **NFR-012 / MET-91**, below, from the first version of the matrix.
+
+### NFR-012 / MET-91 (timeouts and failure behaviour for every call)
 
 | Link | Evidence |
 |---|---|
@@ -89,7 +102,7 @@ The state does not use the Linear status, which is shown separately.
 | CI execution | Those jobs run on every PR and on push to `main` ([CI runs](https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/workflows/ci.yml)). This matrix records no specific pass. |
 | Build artefact (rule) | On the push of `c7c83e9` to `main`, `build-images` tags `ghcr.io/ase2627-metroisjustabus/metroisjustabus/<component>:c7c83e9cc6b9b86f3eea9ce7380018d5d3d6e106` for core-backend, notification-service and ticketing-service, among others. The registry was not checked. |
 | Evidence | [`docs/testing/nfr-012-timeouts.md`](../testing/nfr-012-timeouts.md) |
-| Deployed version | **Pending** (no deployment record) |
+| Deployed version | **Pending** (no dev or prod deployment record committed) |
 
 ## Limitations
 
@@ -100,5 +113,14 @@ The state does not use the Linear status, which is shown separately.
 - **PR numbers come from git only.** Merges with an edited message are shown by merge SHA, not PR number.
 - **"Mentions" are text matches.** A design or evidence document that mentions an ID only in passing still counts as
   a link.
-- **Generated from `origin/main` (`b958ae1`).** Work on open branches appears only after it is merged and the matrix
-  is regenerated.
+- **Generated from `origin/main` (`d851f5b`, 2026-12-11).** Work on open branches appears only after it is merged and
+  the matrix is regenerated.
+- **Deployed versions need committed records.** The dev deploy job keeps its NFR-094 record as a run artefact, and
+  production has never deployed (no `prod` runner online). Until a dev or prod record is committed, every row stays
+  Pending.
+- **Deployment config follows components, not behaviour.** A cross-cutting requirement with no component label or
+  marked test (for example NFR-052, TLS at the web nginx) shows Pending even when its configuration exists. Labelling
+  it in Linear links it on the next run.
+- **Rule tests:** `tests/traceability/test_nfr087_matrix.py` (`@pytest.mark.req("NFR-087")`). No CI job runs
+  `tests/traceability`; run it with
+  `uv run --no-project --python 3.13 --with pytest python -m pytest tests/traceability -q`.
