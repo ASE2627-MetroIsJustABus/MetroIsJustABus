@@ -1160,7 +1160,7 @@ jobs:
     # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
     # promote-prod.yml.
     environment: dev
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -1191,22 +1191,24 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           bash scripts/deploy/check-dev-environment.sh pre
-      - name: Run ticketing-service migrations (new image, before the update)
+      - name: Deploy stack with acceptance and recovery (NFR-100)
         env:
           TAG: ${{ github.sha }}
           MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
+          RELEASE_PREPARE: bash scripts/deploy/run-ticketing-migrations.sh
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
-          bash scripts/deploy/run-ticketing-migrations.sh
-      - name: Deploy stack
-        env:
-          TAG: ${{ github.sha }}
-        run: |
-          export REPO="${GITHUB_REPOSITORY,,}"
-          docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
-      - name: Check dev environment after deploy (replicas and health)
-        run: bash scripts/deploy/check-dev-environment.sh post
+          python3 scripts/deploy/recover_release.py deploy --stack metro --revision "$TAG" \
+            --file deploy/stack/dev.yml --out "$RUNNER_TEMP/recovery/result.json"
       - run: bash scripts/deploy/check-tls.sh 127.0.0.1 # NFR-052: HTTPS, TLS 1.2+, expiry, HTTP 308
+      - name: Keep deployment acceptance and recovery outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-recovery-dev
+          path: ${{ runner.temp }}/recovery/
+          if-no-files-found: warn
+          retention-days: 90
       # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
       - name: Download artefact manifest
         uses: actions/download-artifact@v4

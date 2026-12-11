@@ -184,5 +184,6 @@ def test_the_post_deploy_tls_check_exists_and_runs_after_deploy_dev() -> None:
     script = CHECK_TLS.read_text(encoding="utf-8")
     for probe in ("--cacert", "-tls1_1", "-checkend", "308", "Strict-Transport-Security", "/health/live"):
         assert probe in script, f"check-tls.sh does not check {probe}"
-    deploy = CI[CI.index("Check dev environment after deploy") :]
+    # NFR-100 (MET-148): the post-deploy check now runs inside the release coordinator step.
+    deploy = CI[CI.index("Deploy stack with acceptance and recovery (NFR-100)") :]
     assert "bash scripts/deploy/check-tls.sh" in deploy.split("Download artefact manifest")[0]

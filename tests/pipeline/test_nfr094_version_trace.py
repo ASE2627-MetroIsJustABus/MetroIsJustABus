@@ -89,7 +89,7 @@ def test_production_deployment_is_recorded_and_kept_even_when_a_step_failed() ->
     steps = load(PROMOTE)["jobs"]["deploy-prod"]["steps"]
     record_at = step_index(steps, "record-deployment.sh")
     record = steps[record_at]
-    assert record_at > step_index(steps, "docker stack deploy")
+    assert record_at > step_index(steps, "recover_release.py deploy")
     assert record["if"] == "always()"
     assert "--stack metro --environment prod" in record["run"]
     assert "--summary" in record["run"]

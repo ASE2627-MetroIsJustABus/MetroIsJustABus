@@ -1,6 +1,8 @@
 # Deployment smoke checks and rollback (NFR-073)
 
 MET-128. Spec: [.ai/sdd/specs/deployment-smoke-rollback/](../../.ai/sdd/specs/deployment-smoke-rollback/).
+MET-148 adds [automatic accepted-release recovery](deployment-recovery.md); coordinator-managed releases use that record and lock. The legacy manual format below is not automatically imported as verified acceptance.
+
 Exercise and results: [nfr-073-smoke-rollback.md](../testing/nfr-073-smoke-rollback.md).
 
 How an operator checks that a deployment works and returns an unsuccessful one to the last version that worked.
@@ -139,8 +141,7 @@ Also run `export ENV_LABEL=Prod` so that the post-deploy check reports for Prod.
 
 - **Read-only checks only.** A defect that only affects writes (purchase, validation, notification delivery) is not
   caught by the smoke check (D-1). The test levels in CI and the integration tests remain the evidence for those.
-- **No automatic rollback and no alert.** A failed smoke check fails the job; an operator acts. Automatic recovery
-  and alerting are NFR-100 (MET-148).
+- **Automatic recovery:** MET-148 now wraps dev/prod deployment with acceptance and recovery; see [the procedure](deployment-recovery.md). Failed candidates stay red, with a separate recovery result. No external alert channel is added.
 - **State on the host.** The record lives on the dev and prod VM of the runner user. If the host is rebuilt, the
   record is gone until the next deployment passes; until then use the "other commit" path above. Which user runs the
   runner on each VM is set by provisioning (MET-143) and was not checked here.
