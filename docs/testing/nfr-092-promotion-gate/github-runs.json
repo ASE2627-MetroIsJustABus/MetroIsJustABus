@@ -1,0 +1,539 @@
+{
+  "source": "GitHub REST API, public, no token: /repos/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/{id} and /jobs",
+  "retrieved_at": "2026-12-11",
+  "records": {
+    "blocked_by_failed_system_checks": {
+      "what": "Pull-request CI run: deployed-contracts system jobs failed, the NFR-090 gate failed, build, integration-dev, deploy and verify were skipped. (On a pull request deploy-dev is also excluded by its event condition.)",
+      "ci_run": {
+        "id": 48669218001,
+        "name": "CI",
+        "event": "pull_request",
+        "head_branch": "MET-101-failure-recovery",
+        "head_sha": "85e41bf975d52001f3fb4edb4ac639e6ea38195f",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_attempt": 1,
+        "created_at": "2026-12-10T23:07:05Z",
+        "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001",
+        "job_count": 32,
+        "jobs": [
+          {
+            "name": "Deployed interface contracts — architecture (NFR-083)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T23:07:08Z",
+            "completed_at": "2026-12-10T23:11:46Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149590448276"
+          },
+          {
+            "name": "Deployed interface contracts — duplicates (NFR-022)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T23:07:08Z",
+            "completed_at": "2026-12-10T23:09:19Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149590448538"
+          },
+          {
+            "name": "Deployed interface contracts (NFR-083)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T23:12:20Z",
+            "completed_at": "2026-12-10T23:12:22Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593418948"
+          },
+          {
+            "name": "Full-system pipeline gate (NFR-090)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T23:12:25Z",
+            "completed_at": "2026-12-10T23:12:30Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593461863"
+          },
+          {
+            "name": "Artefact manifest (NFR-091)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T23:12:23Z",
+            "completed_at": "2026-12-10T23:12:22Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593464089"
+          },
+          {
+            "name": "Build image (${{ matrix.name }})",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T23:12:23Z",
+            "completed_at": "2026-12-10T23:12:22Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593464113"
+          },
+          {
+            "name": "Integration and system tests (dev VM)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T23:12:23Z",
+            "completed_at": "2026-12-10T23:12:22Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593464970"
+          },
+          {
+            "name": "Deploy to dev",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T23:12:31Z",
+            "completed_at": "2026-12-10T23:12:30Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593535877"
+          },
+          {
+            "name": "Verify dev deployment (NFR-093)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T23:12:31Z",
+            "completed_at": "2026-12-10T23:12:30Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48669218001/job/149593537289"
+          }
+        ],
+        "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+      }
+    },
+    "blocked_on_main_by_the_nfr090_gate": {
+      "what": "Push to main: image builds failed (not an integration/system job), the NFR-090 gate failed and deploy-dev/verify-dev were skipped; the promote-prod run for this commit was cancelled before any job started.",
+      "ci_run": {
+        "id": 48583415905,
+        "name": "CI",
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "b0797369c7024918c3b6c6c1437319308ff3fcbd",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_attempt": 1,
+        "created_at": "2026-12-10T15:41:04Z",
+        "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905",
+        "job_count": 39,
+        "jobs": [
+          {
+            "name": "Commit trailers (NFR-110 to NFR-114)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T15:41:06Z",
+            "completed_at": "2026-12-10T15:41:05Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149283107823"
+          },
+          {
+            "name": "Build image (notification-service)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:48:00Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287880902"
+          },
+          {
+            "name": "Build image (payment-sim)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:48:05Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287880916"
+          },
+          {
+            "name": "Build image (disruption-sim)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:48:02Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287880918"
+          },
+          {
+            "name": "Build image (core-backend)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:49:53Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287880928"
+          },
+          {
+            "name": "Build image (ticketing-service)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:50:08Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287880940"
+          },
+          {
+            "name": "Build image (occupancy-service)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:47:59Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287881132"
+          },
+          {
+            "name": "Build image (validator-sim)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:48:17Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287881172"
+          },
+          {
+            "name": "Build image (web)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:47:29Z",
+            "completed_at": "2026-12-10T15:50:04Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149287881347"
+          },
+          {
+            "name": "Artefact manifest (NFR-091)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T15:50:09Z",
+            "completed_at": "2026-12-10T15:50:09Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149288766780"
+          },
+          {
+            "name": "Full-system pipeline gate (NFR-090)",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-10T15:50:12Z",
+            "completed_at": "2026-12-10T15:50:18Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149288767126"
+          },
+          {
+            "name": "Integration and system tests (dev VM)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T15:50:10Z",
+            "completed_at": "2026-12-10T15:50:09Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149288778322"
+          },
+          {
+            "name": "Deploy to dev",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T15:50:20Z",
+            "completed_at": "2026-12-10T15:50:18Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149288938445"
+          },
+          {
+            "name": "Verify dev deployment (NFR-093)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T15:50:21Z",
+            "completed_at": "2026-12-10T15:50:19Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48583415905/job/149288951543"
+          }
+        ],
+        "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+      },
+      "promote_run": {
+        "id": 48585141410,
+        "name": "Promote to production",
+        "event": "workflow_run",
+        "head_branch": "main",
+        "head_sha": "b0797369c7024918c3b6c6c1437319308ff3fcbd",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "run_attempt": 1,
+        "created_at": "2026-12-10T15:50:48Z",
+        "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48585141410"
+      }
+    },
+    "gap_found_before_this_change": {
+      "what": "Push to main: integration-dev (dev VM integration and system tests) FAILED, yet deploy-dev started 2 s later and succeeded, because deploy-dev did not need integration-dev. Fixed by MET-140 (deploy-dev needs integration-dev).",
+      "ci_runs": [
+        {
+          "id": 48537651661,
+          "name": "CI",
+          "event": "push",
+          "head_branch": "main",
+          "head_sha": "54bf5d3d213058e599b0f19f33bbc18646315e51",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "created_at": "2026-12-10T11:39:52Z",
+          "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661",
+          "job_count": 39,
+          "jobs": [
+            {
+              "name": "Commit trailers (NFR-110 to NFR-114)",
+              "status": "completed",
+              "conclusion": "skipped",
+              "started_at": "2026-12-10T11:39:53Z",
+              "completed_at": "2026-12-10T11:39:53Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661/job/149121170051"
+            },
+            {
+              "name": "Integration and system tests (dev VM)",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-10T11:46:56Z",
+              "completed_at": "2026-12-10T11:52:44Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661/job/149125275478"
+            },
+            {
+              "name": "Full-system pipeline gate (NFR-090)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T11:47:06Z",
+              "completed_at": "2026-12-10T11:47:14Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661/job/149125375259"
+            },
+            {
+              "name": "Deploy to dev",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T11:52:46Z",
+              "completed_at": "2026-12-10T11:55:34Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661/job/149125474277"
+            },
+            {
+              "name": "Verify dev deployment (NFR-093)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T11:55:36Z",
+              "completed_at": "2026-12-10T11:55:47Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48537651661/job/149130335835"
+            }
+          ],
+          "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+        },
+        {
+          "id": 48499848313,
+          "name": "CI",
+          "event": "push",
+          "head_branch": "main",
+          "head_sha": "2622ded070724a27ec06e5d32ee2d3da1219f447",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "created_at": "2026-12-10T07:55:22Z",
+          "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313",
+          "job_count": 39,
+          "jobs": [
+            {
+              "name": "Commit trailers (NFR-110 to NFR-114)",
+              "status": "completed",
+              "conclusion": "skipped",
+              "started_at": "2026-12-10T07:55:25Z",
+              "completed_at": "2026-12-10T07:55:24Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313/job/148991155833"
+            },
+            {
+              "name": "Integration and system tests (dev VM)",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-10T08:01:25Z",
+              "completed_at": "2026-12-10T08:04:10Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313/job/148994099163"
+            },
+            {
+              "name": "Full-system pipeline gate (NFR-090)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T08:01:33Z",
+              "completed_at": "2026-12-10T08:01:39Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313/job/148994170774"
+            },
+            {
+              "name": "Deploy to dev",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T08:04:12Z",
+              "completed_at": "2026-12-10T08:06:13Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313/job/148994231870"
+            },
+            {
+              "name": "Verify dev deployment (NFR-093)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T08:06:15Z",
+              "completed_at": "2026-12-10T08:06:26Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48499848313/job/148996549294"
+            }
+          ],
+          "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+        }
+      ]
+    },
+    "successful_main_run_then_promotion_gate": {
+      "what": "Push to main concluded success (every job success, commit-trailers skipped); promote-prod run attempt 2: the promotion gate passed and 'Deploy to production' is still queued (no self-hosted prod runner online). Attempt 1 (48615073627) of a promote run for the same commit concluded failure at the gate; its reason is only in the job log, which the public API does not serve without a token.",
+      "ci_run": {
+        "id": 48610583628,
+        "name": "CI",
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "7235c020f61e7c1a8703ce178158b395b7addacb",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "created_at": "2026-12-10T17:58:25Z",
+        "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628",
+        "job_count": 39,
+        "jobs": [
+          {
+            "name": "Commit trailers (NFR-110 to NFR-114)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T17:58:26Z",
+            "completed_at": "2026-12-10T17:58:25Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628/job/149381554756"
+          },
+          {
+            "name": "Integration and system tests (dev VM)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T18:05:37Z",
+            "completed_at": "2026-12-10T18:14:24Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628/job/149386742226"
+          },
+          {
+            "name": "Full-system pipeline gate (NFR-090)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T18:05:53Z",
+            "completed_at": "2026-12-10T18:05:57Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628/job/149386932007"
+          },
+          {
+            "name": "Deploy to dev",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T18:14:26Z",
+            "completed_at": "2026-12-10T18:17:58Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628/job/149387007714"
+          },
+          {
+            "name": "Verify dev deployment (NFR-093)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T18:18:01Z",
+            "completed_at": "2026-12-10T18:18:12Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48610583628/job/149395618872"
+          }
+        ],
+        "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+      },
+      "promote_runs": [
+        {
+          "id": 48614588251,
+          "name": "Promote to production",
+          "event": "workflow_run",
+          "head_branch": "main",
+          "head_sha": "7235c020f61e7c1a8703ce178158b395b7addacb",
+          "status": "queued",
+          "conclusion": null,
+          "run_attempt": 2,
+          "created_at": "2026-12-10T18:18:15Z",
+          "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48614588251",
+          "job_count": 2,
+          "jobs": [
+            {
+              "name": "Promotion gate (NFR-093)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-10T18:26:01Z",
+              "completed_at": "2026-12-10T18:26:13Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48614588251/job/149401366463"
+            },
+            {
+              "name": "Deploy to production",
+              "status": "queued",
+              "conclusion": null,
+              "started_at": "2026-12-10T18:26:13Z",
+              "completed_at": null,
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48614588251/job/149401530403"
+            }
+          ]
+        },
+        {
+          "id": 48615073627,
+          "name": "Promote to production",
+          "event": "workflow_run",
+          "head_branch": "main",
+          "head_sha": "7235c020f61e7c1a8703ce178158b395b7addacb",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_attempt": 1,
+          "created_at": "2026-12-10T18:20:43Z",
+          "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48615073627",
+          "job_count": 2,
+          "jobs": [
+            {
+              "name": "Promotion gate (NFR-093)",
+              "status": "completed",
+              "conclusion": "failure",
+              "started_at": "2026-12-10T18:24:42Z",
+              "completed_at": "2026-12-10T18:24:56Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48615073627/job/149400425240"
+            },
+            {
+              "name": "Deploy to production",
+              "status": "completed",
+              "conclusion": "skipped",
+              "started_at": "2026-12-10T18:24:57Z",
+              "completed_at": "2026-12-10T18:24:56Z",
+              "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48615073627/job/149400622406"
+            }
+          ]
+        }
+      ]
+    },
+    "successful_main_run_used_as_the_local_fixture": {
+      "what": "Push to main f4ae5951 (this branch's base) concluded success; its job list is the recorded fixture of blocked.txt/passed.txt. Its promote-prod runs were cancelled before any job started (concurrency: an earlier promote run still holds the queue waiting for the prod runner).",
+      "ci_run": {
+        "id": 48651409810,
+        "name": "CI",
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": "f4ae5951173d1095b4042f1464ac1f024e8ef23f",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "created_at": "2026-12-10T21:26:46Z",
+        "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810",
+        "job_count": 39,
+        "jobs": [
+          {
+            "name": "Commit trailers (NFR-110 to NFR-114)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T21:33:50Z",
+            "completed_at": "2026-12-10T21:33:50Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532261955"
+          },
+          {
+            "name": "Integration and system tests (dev VM)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T21:40:14Z",
+            "completed_at": "2026-12-10T21:49:40Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536485556"
+          },
+          {
+            "name": "Full-system pipeline gate (NFR-090)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T21:40:28Z",
+            "completed_at": "2026-12-10T21:40:33Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536605206"
+          },
+          {
+            "name": "Deploy to dev",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T21:49:41Z",
+            "completed_at": "2026-12-10T21:52:39Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536732978"
+          },
+          {
+            "name": "Verify dev deployment (NFR-093)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-10T21:52:41Z",
+            "completed_at": "2026-12-10T21:52:55Z",
+            "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149544691060"
+          }
+        ],
+        "jobs_note": "only jobs that did not succeed, plus the gate/deploy jobs; every other job concluded success"
+      }
+    }
+  }
+}

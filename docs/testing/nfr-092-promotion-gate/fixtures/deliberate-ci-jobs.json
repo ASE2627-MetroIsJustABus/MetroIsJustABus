@@ -1,0 +1,278 @@
+{
+  "total_count": 39,
+  "jobs": [
+    {
+      "id": 149532259054,
+      "name": "Deployed interface contracts — duplicates (NFR-022)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259054"
+    },
+    {
+      "id": 149532259519,
+      "name": "Deployed interface contracts — architecture (NFR-083)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259519"
+    },
+    {
+      "id": 149532259583,
+      "name": "Static-analysis gate self-test (NFR-084)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259583"
+    },
+    {
+      "id": 149532259601,
+      "name": "Tests (occupancy-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259601"
+    },
+    {
+      "id": 149532259604,
+      "name": "Lint and format (ruff)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259604"
+    },
+    {
+      "id": 149532259638,
+      "name": "Security scan (bandit, Trivy) (NFR-055)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259638"
+    },
+    {
+      "id": 149532259655,
+      "name": "Tests (core-backend)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259655"
+    },
+    {
+      "id": 149532259658,
+      "name": "Deployed interface contracts — isolation (NFR-020)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259658"
+    },
+    {
+      "id": 149532259669,
+      "name": "Secret scan (gitleaks)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259669"
+    },
+    {
+      "id": 149532259700,
+      "name": "Tests (metro_common)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259700"
+    },
+    {
+      "id": 149532259708,
+      "name": "Versioned interface contracts (NFR-006)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259708"
+    },
+    {
+      "id": 149532259720,
+      "name": "Deployed interface contracts — DATA-01",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259720"
+    },
+    {
+      "id": 149532259758,
+      "name": "Tests (payment-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259758"
+    },
+    {
+      "id": 149532259766,
+      "name": "Tests (web)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259766"
+    },
+    {
+      "id": 149532259795,
+      "name": "Tests (release)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259795"
+    },
+    {
+      "id": 149532259801,
+      "name": "Pipeline gate and artefact guards (NFR-091)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259801"
+    },
+    {
+      "id": 149532259834,
+      "name": "Coverage & verification policy (NFR-086)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259834"
+    },
+    {
+      "id": 149532259843,
+      "name": "Tests (validator-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259843"
+    },
+    {
+      "id": 149532259899,
+      "name": "Tests (notification-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259899"
+    },
+    {
+      "id": 149532259916,
+      "name": "Architecture and pipeline guards (NFR-004, NFR-020, NFR-032, NFR-090)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259916"
+    },
+    {
+      "id": 149532259968,
+      "name": "Tests (report)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259968"
+    },
+    {
+      "id": 149532259992,
+      "name": "Tests (disruption-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532259992"
+    },
+    {
+      "id": 149532260013,
+      "name": "Tests (ticketing-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532260013"
+    },
+    {
+      "id": 149532260086,
+      "name": "Containerised environment (NFR-096)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532260086"
+    },
+    {
+      "id": 149532261955,
+      "name": "Commit trailers (NFR-110 to NFR-114)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149532261955"
+    },
+    {
+      "id": 149535886413,
+      "name": "Deployed interface contracts (NFR-083)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535886413"
+    },
+    {
+      "id": 149535951797,
+      "name": "Build image (occupancy-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951797"
+    },
+    {
+      "id": 149535951822,
+      "name": "Build image (notification-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951822"
+    },
+    {
+      "id": 149535951830,
+      "name": "Build image (validator-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951830"
+    },
+    {
+      "id": 149535951847,
+      "name": "Build image (core-backend)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951847"
+    },
+    {
+      "id": 149535951850,
+      "name": "Build image (payment-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951850"
+    },
+    {
+      "id": 149535951934,
+      "name": "Build image (disruption-sim)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951934"
+    },
+    {
+      "id": 149535951945,
+      "name": "Build image (ticketing-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535951945"
+    },
+    {
+      "id": 149535952097,
+      "name": "Build image (web)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149535952097"
+    },
+    {
+      "id": 149536485556,
+      "name": "Integration and system tests (dev VM)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536485556"
+    },
+    {
+      "id": 149536485675,
+      "name": "Artefact manifest (NFR-091)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536485675"
+    },
+    {
+      "id": 149536605206,
+      "name": "Full-system pipeline gate (NFR-090)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536605206"
+    },
+    {
+      "id": 149536732978,
+      "name": "Deploy to dev",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149536732978"
+    },
+    {
+      "id": 149544691060,
+      "name": "Verify dev deployment (NFR-093)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810/job/149544691060"
+    }
+  ]
+}
