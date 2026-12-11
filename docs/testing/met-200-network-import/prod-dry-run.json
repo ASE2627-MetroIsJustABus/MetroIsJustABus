@@ -1,0 +1,139 @@
+{
+  "target": "https://metro-prod.dei.uc.pt:8443",
+  "startedAt": "2026-12-11T17:52:24Z",
+  "dryRun": true,
+  "checksums": {
+    "stops.json": "5a83410092aa304156fd5af0af46e4ca5791190bac14802d12c39fcf2377006e",
+    "trips-DU.json": "54da021ed0e832e3594e41f46475eee9912425ee3d757a138607ffe14f10caf1",
+    "trips-Sab.json": "14dcbd572b69af5c1faf741e79e7d16173ce37f54af3391aa4da41064845c73c",
+    "trips-Dom.json": "123fa341ec3564f8c2c57550ca9b8f9072f01b322647f16446e7b766fd8dd331"
+  },
+  "created": {
+    "stops": 39,
+    "lines": 5,
+    "stopOrders": 18,
+    "holidays": 14,
+    "schedules": 5,
+    "variants": 20,
+    "trips": 1260,
+    "published": 5
+  },
+  "present": {
+    "stops": 0,
+    "lines": 0,
+    "stopOrders": 0,
+    "holidays": 0,
+    "schedules": 0,
+    "variants": 0,
+    "trips": 0,
+    "published": 0
+  },
+  "skipped": [
+    {
+      "trip": "s1-DU-0-595",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u1-DU-0-601",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-DU-0-772",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-DU-1-899",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-DU-1-834",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-DU-1-836",
+      "file": "trips-DU.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "s1-Sab-0-370",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u1-Sab-0-506",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u1-Sab-1-380",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-Sab-0-368",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-Sab-0-510",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-Sab-0-508",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-Sab-1-322",
+      "file": "trips-Sab.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "s1-Dom-0-206",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u1-Dom-0-120",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u1-Dom-1-112",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-Dom-0-118",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u2-Dom-0-119",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-Dom-0-101",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-Dom-0-117",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    },
+    {
+      "trip": "u3-Dom-1-115",
+      "file": "trips-Dom.json",
+      "reason": "starts at or after 24:00"
+    }
+  ],
+  "notes": []
+}
