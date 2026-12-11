@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart LR
-  web[apps/web] --> traefik[Traefik]
-  vsim[validator-sim] --> traefik
-  dsim[disruption-sim] --> traefik
-  traefik --> core[core-backend]
-  traefik --> ticketing[ticketing-service]
-  traefik --> occupancy[occupancy-service]
-  traefik --> notification[notification-service]
+  web[apps/web: React + nginx, TLS and path routing] --> gw[nginx proxy in the web container]
+  vsim[validator-sim] --> gw
+  dsim[disruption-sim] --> gw
+  gw --> core[core-backend]
+  gw --> ticketing[ticketing-service]
+  gw --> occupancy[occupancy-service]
+  gw --> notification[notification-service]
   core --> coredb[(core DB)]
   ticketing --> ticketdb[(ticketing DB)]
   occupancy --> occdb[(occupancy DB)]
