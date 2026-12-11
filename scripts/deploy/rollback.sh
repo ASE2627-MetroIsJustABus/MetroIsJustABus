@@ -98,7 +98,7 @@ record() {
 
   mkdir -p "${DEPLOY_STATE_DIR}/known-good"
   tmp="$(mktemp -d "${DEPLOY_STATE_DIR}/known-good/.tmp-XXXXXX")"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm -rf "$tmp"; rmdir "${DEPLOY_STATE_DIR}/.release-lock"' EXIT
   mkdir "$tmp/stack"
   for ref in $(printf '%s\n' "${images[@]}" | sort -u); do
     id="$(image_id "$ref")" || fail "image not present: $ref; the last known good is unchanged"
@@ -120,7 +120,7 @@ record() {
   final="${DEPLOY_STATE_DIR}/known-good/${TAG}"
   rm -rf "$final"
   mv "$tmp" "$final"
-  trap - EXIT
+  trap 'rmdir "${DEPLOY_STATE_DIR}/.release-lock"' EXIT
   printf '%s\n' "$TAG" >"${LKG}.tmp"
   mv "${LKG}.tmp" "$LKG"
   history "recorded ${TAG} run=${RUN_URL:-unknown}"
@@ -216,6 +216,30 @@ show() {
     cat "$HISTORY"
   fi
 }
+
+# MET-148: coordinator-managed releases use the same lock and accepted artifact record.
+# The older metadata is never silently imported as a verified release.
+if [[ -f "${DEPLOY_STATE_DIR}/accepted-release.json" ]]; then
+  case "${1:-}" in
+    record) exec python3 "${HERE}/recover_release.py" verify --stack "$STACK_NAME" --revision "${TAG:-}" ;;
+    rollback) exec python3 "${HERE}/recover_release.py" recover --stack "$STACK_NAME" ;;
+  esac
+fi
+# Protect legacy manual operations from a concurrent coordinator/bootstrap on this host.
+if [[ "${1:-}" == record || "${1:-}" == rollback ]]; then
+  mkdir -p "$DEPLOY_STATE_DIR"
+  mkdir "${DEPLOY_STATE_DIR}/.release-lock" 2>/dev/null || die "release locked; inspect active/abandoned attempt"
+  trap 'rmdir "${DEPLOY_STATE_DIR}/.release-lock"' EXIT
+  # A coordinator may have accepted between the initial probe and acquiring this lock.
+  if [[ -f "${DEPLOY_STATE_DIR}/accepted-release.json" ]]; then
+    rmdir "${DEPLOY_STATE_DIR}/.release-lock"
+    trap - EXIT
+    case "${1:-}" in
+      record) exec python3 "${HERE}/recover_release.py" verify --stack "$STACK_NAME" --revision "${TAG:-}" ;;
+      rollback) exec python3 "${HERE}/recover_release.py" recover --stack "$STACK_NAME" ;;
+    esac
+  fi
+fi
 
 case "${1:-}" in
   record) record ;;

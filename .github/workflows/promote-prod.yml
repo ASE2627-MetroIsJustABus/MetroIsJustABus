@@ -115,18 +115,25 @@ jobs:
             exit 1
           fi
           ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh pre
-      - name: Run ticketing-service migrations (new image, before the update)
+      - name: Deploy stack with acceptance and recovery (NFR-100)
+        env:
+          ENV_LABEL: Prod
+          RELEASE_PREPARE: bash scripts/deploy/run-ticketing-migrations.sh
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           MIGRATE_ALLOWED_HOSTS="$(printf '["ticketing-service","localhost","%s"]' "$PROD_PUBLIC_HOST")"
           export MIGRATE_ALLOWED_HOSTS
-          bash scripts/deploy/run-ticketing-migrations.sh
-      - name: Deploy stack
-        run: |
-          export REPO="${GITHUB_REPOSITORY,,}"
-          docker stack deploy --resolve-image never -c deploy/stack/dev.yml -c deploy/stack/prod.override.yml metro
-      - name: Check prod environment after deploy (replicas and health)
-        run: ENV_LABEL=Prod bash scripts/deploy/check-dev-environment.sh post
+          python3 scripts/deploy/recover_release.py deploy --stack metro --revision "$TAG" \
+            --file deploy/stack/dev.yml --file deploy/stack/prod.override.yml \
+            --out "$RUNNER_TEMP/recovery/result.json"
+      - name: Keep deployment acceptance and recovery outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-recovery-prod
+          path: ${{ runner.temp }}/recovery/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Smoke check prod through the published ports
         run: bash scripts/deploy/promotion-check.sh smoke
       # NFR-073 (MET-128): essential functions, read-only, and every published component on this commit.

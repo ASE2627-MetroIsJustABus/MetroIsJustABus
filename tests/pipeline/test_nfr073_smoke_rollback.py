@@ -590,5 +590,5 @@ def test_prod_records_the_stack_files_it_deploys() -> None:
     steps = load(PROMOTE)["jobs"]["deploy-prod"]["steps"]
     record = steps[step_index(steps, "rollback.sh record")]
     assert record["env"]["STACK_FILES"] == "deploy/stack/dev.yml deploy/stack/prod.override.yml"
-    deploy_cmd = str(steps[step_index(steps, "docker stack deploy")]["run"])
-    assert "-c deploy/stack/dev.yml -c deploy/stack/prod.override.yml" in deploy_cmd
+    deploy_cmd = str(steps[step_index(steps, "recover_release.py deploy")]["run"])
+    assert "--file deploy/stack/dev.yml --file deploy/stack/prod.override.yml" in deploy_cmd

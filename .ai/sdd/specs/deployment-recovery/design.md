@@ -1,0 +1,9 @@
+# MET-148 design
+
+A standard-library Python coordinator wraps the existing stack deployment and pre-deploy ticketing migration. It reuses check-dev-environment.sh post and smoke_check.py. The per-environment state directory is on the fixed Swarm-manager runner host. An atomic directory lock covers the whole attempt; abandoned locks require manual inspection, never automatic deletion. All repository deployment/manual commands cooperate; Docker API version checks additionally reject stale service updates. This is not a distributed lock for arbitrary external operators or multiple managers with unrelated state directories.
+
+Resolve pulled application tags to registry digests (local content IDs in the isolated exercise), deploy with an image-only override, wait for updates/tasks, run readiness and smoke, then atomically save accepted application ServiceSpecs and revision. A record imported from the older manual script is not automatically trusted. First successful coordinator deployment establishes acceptance.
+
+On candidate failure restore accepted application specs using the Docker Engine service-update API through the current Docker CLI context (dial-stdio); recover all old roles and remove only new application roles belonging to this attempt. Do not redeploy infrastructure. Swarm secret/config references are preserved, never secret contents. Verify restored specs/convergence and the existing post/smoke checks before reporting recovery success. Candidate still exits nonzero. Keep the prior accepted record unchanged throughout recovery.
+
+Expand-only/backward-compatible migrations are a prerequisite, not proven safe by application rollback. Existing startup migrations remain MET-197; incompatible schema or deleted secret/config artifacts block safe recovery and require operator intervention. GET smoke checks do not prove purchase/validation writes or worker message delivery.
