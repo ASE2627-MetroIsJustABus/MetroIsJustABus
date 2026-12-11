@@ -10,7 +10,8 @@ after recovery. Tasks: PC-T16 to PC-T20 in
 
 | Outage | What the passenger sees | Verified by | Evidence |
 |---|---|---|---|
-| notification, ticketing or occupancy down | Consultation is unaffected: core answers on its own (NFR-020). Notifications, tickets or crowding show their own notice. | `tests/system/run_component_isolation.py` (MET-96); step A6 of `tests/system/run_acceptance_e2e.py`: notification-service stopped, lines and tickets still answer, the change arrives once on recovery | [nfr-020-component-isolation.md](nfr-020-component-isolation.md), [nfr-082-system-e2e.md](nfr-082-system-e2e.md) (A6), [e2e-06-notification-outage-recovery.md](e2e-06-notification-outage-recovery.md) |
+| notification down | Consultation is unaffected: core answers on its own (NFR-020). The inbox shows its own notice. | `tests/system/run_component_isolation.py` (MET-96); step A6 of `tests/system/run_acceptance_e2e.py`: notification-service stopped, lines and tickets still answer, the change arrives once on recovery | [nfr-020-component-isolation.md](nfr-020-component-isolation.md), [nfr-082-system-e2e.md](nfr-082-system-e2e.md) (A6), [e2e-06-notification-outage-recovery.md](e2e-06-notification-outage-recovery.md) |
+| ticketing or occupancy down | Consultation is unaffected by design: the consultation screens call only core (`src/ConsultationViews.tsx`). Tickets or crowding show their own notice. | Not exercised: no run stops ticketing-service or occupancy-service (follow-up) | — |
 | core unreachable (network error, timeout, 5xx, nginx 503) after an earlier visit | The **saved copy** of that screen, with the degraded banner: ⚠ "Showing saved information from <date, time>. Live information is unavailable right now." and a Retry button | `tests/unit/degraded.unit.ts`; `tests/degraded.spec.ts` | Playwright run below |
 | core unreachable, nothing saved for that screen | The existing error text (NFR-063) behind the same ⚠ indicator, with Retry | same | same |
 | core answers 4xx (for example a trip that does not run on the date) | The answer as today ("This trip does not run on that date."); no saved copy, no banner | `tests/unit/degraded.unit.ts` | — |
@@ -49,4 +50,6 @@ Command: `npm run build && npx vite preview --port 4173`, then
   such as a disruption's `updatedAt`), so live data is not flagged "may be out of date" against the NFR-031 bound.
   The expected crowding has its own `STALE` level (A-11).
 - **The Playwright spec ran once, locally on Edge,** not in CI and not against a real core outage. The full-stack
-  outage of supporting services is covered by the NFR-020 and A6 runs above.
+  outage of the notification service is covered by the NFR-020 and A6 runs above.
+- **Ticketing and occupancy outages are not exercised.** Consultation does not call them, so they cannot stop it,
+  but no run stops ticketing-service or occupancy-service; only the crowding notice text is unit-tested.
