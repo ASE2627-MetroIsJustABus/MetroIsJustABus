@@ -12,3 +12,17 @@ D-3 (requirements.md). Human review is pending. Follow spec → tests → code �
 | T-05 | `.github/workflows/promote-prod.yml` and `deploy/stack/prod.override.yml` | PP-3..PP-9 | tests pass; `docker compose config` merges the two stack files |
 | T-06 | Docs: `docs/deploy/production-promotion.md` (gates, one-time setup, exercise, limitations), links from dev docs, AGENTS.md command table, `scripts/ci-check.sh` gate | all | `scripts/ci-check.sh` passes |
 | T-07 | Evidence: AI-evidence row; record which parts were run here and which need the prod VM | NFR-087, NFR-110 | row added |
+
+## Integration and system validation before promotion (NFR-092)
+
+Linear: MET-140. NFR-092 (Must): integration and system validation run before promotion, and a failing required
+validation prevents it. Two stages: push to `main` → `deploy-dev`; CI success → `promote-prod` (gate, then
+`deploy-prod`). Status: proposed with the implementation in the same pull request.
+
+| ID | Task | Requirements | Done when |
+|---|---|---|---|
+| T-08 | Inventory per stage: which integration/system jobs must succeed before it and where that is enforced (`needs`, the NFR-090 `pipeline-gate`, the promotion gate) | NFR-092 | table in `docs/testing/nfr-092-promotion-gate.md` |
+| T-09 | Gap: `integration-dev` (dev VM integration and system tests) ran beside `deploy-dev` and did not block it (CI runs 48537651661 and 48499848313 deployed to dev after it failed). Add it to `deploy-dev`'s `needs`; no other restructuring | NFR-092 | guard passes; `deploy-dev` waits for it |
+| T-10 | Guards `tests/pipeline/test_nfr092_promotion_gate.py` (`@pytest.mark.req("NFR-092")`): every integration/system job precedes `deploy-dev` directly or via `pipeline-gate`; every one is a required promotion gate; the promotion gate refuses unless the CI run is a successful push to `main`; `pipeline_gate.py` blocks on a failed, cancelled or skipped integration/system job; negative controls remove a job from each chain | NFR-092 | tests pass; controls fail as expected |
+| T-11 | Deliberate failure, local and reproducible: both gate scripts run on a recorded GitHub job list with one integration/system job failed (blocked, job named) and all green (passed); outputs kept in `docs/testing/nfr-092-promotion-gate/` | NFR-092 | `blocked.txt`, `passed.txt` |
+| T-12 | Real records from the public GitHub API (blocked and successful CI runs, promote-prod runs), trimmed, in `github-runs.json`; doc and evidence row | NFR-092 | written |

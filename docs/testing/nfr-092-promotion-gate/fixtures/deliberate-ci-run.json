@@ -1,0 +1,14 @@
+{
+  "id": 48651409810,
+  "name": "CI",
+  "event": "push",
+  "head_branch": "main",
+  "head_sha": "f4ae5951173d1095b4042f1464ac1f024e8ef23f",
+  "conclusion": "failure",
+  "status": "completed",
+  "html_url": "https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810",
+  "run_attempt": 1,
+  "head_repository": {
+    "full_name": "ASE2627-MetroIsJustABus/MetroIsJustABus"
+  }
+}
