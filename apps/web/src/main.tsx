@@ -10,6 +10,7 @@ import { formatAmount, termEntries, ticketFacts } from "./tickets";
 import { contactChanges, contactErrors, deletionProblems, deletionResultKey, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
 import { DegradedNotice } from "./DegradedNotice";
+import { OFFICIAL_PLANNER_URL } from "./credit";
 import { DisruptionsView, LineView, LinesView, SearchBox, StopView, StopsView, TripView } from "./ConsultationViews";
 import "./style.css";
 
@@ -269,7 +270,9 @@ function App() {
       ? <Passenger key={session.user.id} session={session} signOut={signOut} onDeleted={() => { setDeleted(true); void signOut(); }} />
       : <>{deleted && <p role="status" className="card">{t("accountDeleted")}</p>}
         <p className="muted">{t("signInForAccount")}</p><Auth signedIn={(next) => { setDeleted(false); setSession(next); }} /></>)}
-    <footer>{t("footer")}</footer></main>;
+    <footer><p>{t("footer")}</p>
+      <p>{t("footerDataCredit")} {t("footerNotAffiliated")}{" "}
+        <a href={OFFICIAL_PLANNER_URL} rel="noopener noreferrer">{t("footerOfficialPlanner")}</a></p></footer></main>;
 }
 
 createRoot(document.getElementById("root")!).render(<QueryClientProvider client={queryClient}><App /></QueryClientProvider>);

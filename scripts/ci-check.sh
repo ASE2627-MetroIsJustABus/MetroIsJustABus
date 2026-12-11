@@ -146,6 +146,12 @@ fi
 gate "pipeline guards (NFR-091, NFR-093)" clean_env uv run --no-project --python 3.13 --with pytest --with pyyaml \
   python -m pytest tests/pipeline -q
 
+# MET-200: network snapshot import (scripts/data/import_network.py); the same step as the pipeline-guards job.
+if changed "^scripts/data/|^tests/data_import/|$SHARED"; then
+  gate "network import (MET-200)" clean_env uv run --no-project --python 3.13 --with pytest \
+    python -m pytest tests/data_import -q
+fi
+
 # Fast (plain pytest over repository files), so it always runs: boundaries, isolation, ownership and pipeline coverage.
 gate "architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards" clean_env uv run --no-project --python 3.13 --with pytest \
   --with pyyaml python -m pytest tests/architecture -q
