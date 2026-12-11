@@ -183,6 +183,32 @@
         ],
         "type": "object"
       },
+      "PaginatedStaffValidationHistoryItemList": {
+        "properties": {
+          "next": {
+            "example": "http://api.example.org/accounts/?cursor=cD00ODY%3D\"",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?cursor=cj0xJnA9NDg3",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StaffValidationHistoryItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
       "PaginatedTicketResponseList": {
         "properties": {
           "next": {
@@ -688,6 +714,74 @@
           "accepted",
           "rejected",
           "total"
+        ],
+        "type": "object"
+      },
+      "StaffValidationHistoryItem": {
+        "properties": {
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceTime": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "presentedTicketId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResultEnum"
+          },
+          "stopId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "ticketId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "ticketTypeCode": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "string"
+          },
+          "ticketTypeId": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "string"
+          },
+          "validatorId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "decidedAt",
+          "deviceTime",
+          "id",
+          "presentedTicketId",
+          "reason",
+          "result",
+          "stopId",
+          "ticketId",
+          "ticketTypeCode",
+          "ticketTypeId",
+          "validatorId"
         ],
         "type": "object"
       },
@@ -2067,6 +2161,140 @@
           }
         ],
         "summary": "View aggregated ticket-sales indicators per ticket type and currency (FR-083, FR-081, FR-101)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/ticketing/v1/staff/validations": {
+      "get": {
+        "description": "Newest first, cursor-paginated. No passenger data. When `from` is more than 12 months ago the response carries `X-Retention-Notice` (A-09); everything retained is still returned.",
+        "operationId": "staff_validations_list",
+        "parameters": [
+          {
+            "description": "The pagination cursor value.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive lower bound of decidedAt (ISO 8601, UTC)",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to return per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "* `ACCEPTED` - ACCEPTED\n* `REJECTED` - REJECTED",
+            "in": "query",
+            "name": "result",
+            "schema": {
+              "enum": [
+                "ACCEPTED",
+                "REJECTED"
+              ],
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stopId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticketTypeId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exclusive upper bound of decidedAt (ISO 8601, UTC)",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "validatorId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedStaffValidationHistoryItemList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Staff: past validations in [from, to), accepted and rejected (FR-104, A-09)",
         "tags": [
           "staff"
         ]

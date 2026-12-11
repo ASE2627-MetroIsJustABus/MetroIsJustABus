@@ -1,3 +1,5 @@
+from typing import Any  # Any: validated query data and model instances
+
 from rest_framework import serializers
 
 
@@ -119,3 +121,44 @@ class StaffValidationAttemptSerializer(serializers.Serializer):  # type: ignore[
     stopId = serializers.UUIDField(source="stop_id", allow_null=True)
     result = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])
     reason = serializers.CharField(allow_null=True)
+
+
+# FR-104 (MET-81): staff query of past validations in [from, to). Both bounds are required; UTC in, ISO 8601 out.
+class StaffValidationHistoryQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]
+    to = serializers.DateTimeField(help_text="Exclusive upper bound of decidedAt (ISO 8601, UTC)")
+    result = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"], required=False)
+    validatorId = serializers.UUIDField(required=False)
+    stopId = serializers.UUIDField(required=False)
+    ticketTypeId = serializers.UUIDField(required=False)
+
+    def get_fields(self) -> dict[str, serializers.Field]:  # type: ignore[type-arg]
+        fields = super().get_fields()
+        # "from" is a Python keyword, so it is added by name (as in the staff audit query).
+        fields["from"] = serializers.DateTimeField(help_text="Inclusive lower bound of decidedAt (ISO 8601, UTC)")
+        return fields
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["from"] >= attrs["to"]:
+            raise serializers.ValidationError("Query parameter 'to' must be after 'from'.")
+        return attrs
+
+
+# One past validation attempt for staff (FR-104). Ticket and type identifiers only: no passenger data (NFR-056).
+class StaffValidationHistoryItemSerializer(serializers.Serializer):  # type: ignore[type-arg]
+    id = serializers.UUIDField()
+    decidedAt = serializers.DateTimeField(source="decided_at")
+    deviceTime = serializers.DateTimeField(source="device_time", allow_null=True)
+    result = serializers.ChoiceField(choices=["ACCEPTED", "REJECTED"])
+    reason = serializers.CharField(allow_null=True)
+    validatorId = serializers.UUIDField(source="validator_id", allow_null=True)
+    stopId = serializers.UUIDField(source="stop_id", allow_null=True)
+    ticketId = serializers.UUIDField(source="ticket_id", allow_null=True)
+    presentedTicketId = serializers.UUIDField(source="presented_ticket_id", allow_null=True)
+    ticketTypeId = serializers.SerializerMethodField()
+    ticketTypeCode = serializers.SerializerMethodField()
+
+    def get_ticketTypeId(self, attempt: Any) -> str | None:  # noqa: N802 - DRF method name follows the field
+        return str(attempt.ticket.ticket_type_id) if attempt.ticket_id else None
+
+    def get_ticketTypeCode(self, attempt: Any) -> str | None:  # noqa: N802 - DRF method name follows the field
+        return attempt.ticket.ticket_type.code if attempt.ticket_id else None
