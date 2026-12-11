@@ -16,6 +16,11 @@ import "./style.css";
 void i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: { en: { translation: en } } });
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+// NFR-061 (3.3.1): a field in error says so and points to the message that explains it.
+function invalid(error: boolean, ...messageIds: string[]): { "aria-invalid"?: true; "aria-describedby"?: string } {
+  return error ? { "aria-invalid": true, "aria-describedby": messageIds.join(" ") } : {};
+}
+
 function Auth({ signedIn }: { signedIn: (session: Session) => void }) {
   const { t } = useTranslation();
   const [register, setRegister] = useState(true);
@@ -34,10 +39,10 @@ function Auth({ signedIn }: { signedIn: (session: Session) => void }) {
   }, onSuccess: (session) => { setPassword(""); signedIn(session); } });
   function onSubmit(event: FormEvent) { event.preventDefault(); submit.mutate(); }
   return <section className="card"><h2>{t("account")}</h2><form onSubmit={onSubmit}>
-    {register && <label>{t("name")}<input autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} /></label>}
-    <label>{t("email")}<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-    <label>{t("password")}<input type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-    {submit.isError && <p role="alert">{t(messageKey(submit.error, en))}</p>}
+    {register && <label>{t("name")}<input autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} {...invalid(submit.isError, "auth-error")} /></label>}
+    <label>{t("email")}<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} {...invalid(submit.isError, "auth-error")} /></label>
+    <label>{t("password")}<input type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} {...invalid(submit.isError, "auth-error")} /></label>
+    {submit.isError && <p role="alert" id="auth-error">{t(messageKey(submit.error, en))}</p>}
     <button disabled={submit.isPending}>{t(submit.isPending ? "busy" : register ? "register" : "login")}</button>
   </form><button className="secondary" onClick={() => { setRegister(!register); submit.reset(); }}>{t(register ? "loginMode" : "registerMode")}</button></section>;
 }
@@ -81,10 +86,12 @@ function Profile({ token, userId, onDeleted }: { token: string; userId: string; 
       <p className="muted">{t("profileReadOnly")}</p>
       <form onSubmit={onSubmit} noValidate>
         <label>{t("contactEmail")}<input type="email" autoComplete="email" value={current.contactEmail}
-          onChange={(e) => { setDraft({ ...current, contactEmail: e.target.value }); save.reset(); }} /></label>
+          onChange={(e) => { setDraft({ ...current, contactEmail: e.target.value }); save.reset(); }}
+          {...invalid(problems.includes("profileEmailInvalid"), "profile-profileEmailInvalid")} /></label>
         <label>{t("phone")}<input type="tel" autoComplete="tel" maxLength={32} value={current.phone}
-          onChange={(e) => { setDraft({ ...current, phone: e.target.value }); save.reset(); }} /></label>
-        {problems.map((key) => <p key={key} role={key === "profileUnchanged" ? "status" : "alert"}>{t(key)}</p>)}
+          onChange={(e) => { setDraft({ ...current, phone: e.target.value }); save.reset(); }}
+          {...invalid(problems.includes("profilePhoneInvalid"), "profile-profilePhoneInvalid")} /></label>
+        {problems.map((key) => <p key={key} id={`profile-${key}`} role={key === "profileUnchanged" ? "status" : "alert"}>{t(key)}</p>)}
         {save.isError && <p role="alert">{t(messageKey(save.error, en))}</p>}
         {save.isSuccess && <p role="status">{t("profileSaved")}</p>}
         <button disabled={save.isPending}>{t(save.isPending ? "saving" : "saveProfile")}</button>
@@ -119,10 +126,13 @@ function DeleteAccount({ token, onDeleted }: { token: string; onDeleted: () => v
     <p>{t("deleteRemoved")}</p>
     <p>{t("deleteKept")}</p>
     <label>{t("deletePassword")}<input type="password" autoComplete="current-password" value={password}
-      onChange={(e) => { setPassword(e.target.value); remove.reset(); }} /></label>
-    <label className="check"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />{t("deleteUnderstood")}</label>
-    {problems.map((key) => <p key={key} role="alert">{t(key)}</p>)}
-    {remove.isError && <p role="alert">{t(remove.error.message)}</p>}
+      onChange={(e) => { setPassword(e.target.value); remove.reset(); }}
+      {...invalid(problems.includes("deletePasswordRequired") || remove.isError,
+        ...(problems.includes("deletePasswordRequired") ? ["delete-deletePasswordRequired"] : []), ...(remove.isError ? ["delete-error"] : []))} /></label>
+    <label className="check"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)}
+      {...invalid(problems.includes("deleteConfirmRequired"), "delete-deleteConfirmRequired")} />{t("deleteUnderstood")}</label>
+    {problems.map((key) => <p key={key} id={`delete-${key}`} role="alert">{t(key)}</p>)}
+    {remove.isError && <p role="alert" id="delete-error">{t(remove.error.message)}</p>}
     <button className="danger" disabled={remove.isPending}>{t(remove.isPending ? "deleting" : "deleteConfirm")}</button>
     <button type="button" className="secondary" onClick={() => { setOpen(false); setPassword(""); setUnderstood(false); setProblems([]); remove.reset(); }}>{t("cancel")}</button>
   </form>;
@@ -230,6 +240,12 @@ function App() {
   const view = useView();
   const [session, setSession] = useState<Session | null>(null);
   const [deleted, setDeleted] = useState(false);
+  // NFR-061 (2.4.2): each screen has its own title, so tabs, history and screen readers name it.
+  useEffect(() => {
+    const titleKey = { lines: "navNetwork", line: "titleLine", stops: "navDepartures", stop: "titleStop", trip: "titleTrip",
+      disruptions: "navDisruptions", account: "navAccount" }[view.name];
+    document.title = `${t(titleKey)} · ${t("brand")}`;
+  }, [view.name, t]);
   async function signOut() {
     try { if (session) await clients(session.accessToken).core.POST("/api/core/v1/auth/logout"); }
     finally {
