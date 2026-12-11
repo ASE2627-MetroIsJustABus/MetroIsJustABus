@@ -13,6 +13,7 @@
     "test:responsive": "playwright test --project=desktop-chromium --project=tablet-chromium --project=mobile-chromium --project=mobile-webkit",
     "test:e2e02": "playwright test --project=e2e02-account-tickets",
     "test:consultation": "playwright test --project=consultation-desktop --project=consultation-mobile",
+    "test:degraded": "playwright test --project=degraded-desktop --project=degraded-mobile",
     "test:unit": "node --test tests/unit/*.unit.ts"
   },
   "dependencies": {

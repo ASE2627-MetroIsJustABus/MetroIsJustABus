@@ -27,8 +27,8 @@ The human's request "/implement-issue MET-80" and the approved plan (2026-12-10:
 
 FR-104 (Should): staff retrieve past operational data (disruptions, validations) for a selected past period; results
 match retained records and respect access control and the retention policy (A-09: closed operational history kept
-12 months after closure; backups 30 days). Linear: MET-81. Status: proposed with the implementation in the same pull
-request.
+12 months after closure; backups 30 days). Linear: MET-81. Status: approved by xia on 2026-12-11 (PR #157 review);
+proposed and implemented in the same pull request.
 
 | ID | Task | Done when |
 |---|---|---|

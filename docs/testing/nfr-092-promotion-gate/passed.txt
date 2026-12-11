@@ -1,0 +1,132 @@
+# NFR-092 successful validation (MET-140), 2026-12-11T10:42:40Z, revision f4ae5951173d1095b4042f1464ac1f024e8ef23f + working tree
+# Fixtures: the recorded CI run 48651409810 (push to main, f4ae5951173d1095b4042f1464ac1f024e8ef23f, concluded success), unmodified.
+
+### Stage 1 (dev): NFR-090 full-system gate
+$ env NEEDS={
+  "lint": {
+    "result": "success"
+  },
+  "contracts": {
+    "result": "success"
+  },
+  "deployed-contracts-architecture": {
+    "result": "success"
+  },
+  "deployed-contracts-data01": {
+    "result": "success"
+  },
+  "deployed-contracts-duplicates": {
+    "result": "success"
+  },
+  "deployed-contracts-isolation": {
+    "result": "success"
+  },
+  "deployed-contracts": {
+    "result": "success"
+  },
+  "containerisation": {
+    "result": "success"
+  },
+  "pipeline-guards": {
+    "result": "success"
+  },
+  "architecture": {
+    "result": "success"
+  },
+  "secret-scan": {
+    "result": "success"
+  },
+  "commit-trailers": {
+    "result": "skipped"
+  },
+  "security": {
+    "result": "success"
+  },
+  "quality-gate-selftest": {
+    "result": "success"
+  },
+  "test-metro-common": {
+    "result": "success"
+  },
+  "test-disruption-sim": {
+    "result": "success"
+  },
+  "test-validator-sim": {
+    "result": "success"
+  },
+  "test-web": {
+    "result": "success"
+  },
+  "test-payment-sim": {
+    "result": "success"
+  },
+  "test-ticketing": {
+    "result": "success"
+  },
+  "test-core": {
+    "result": "success"
+  },
+  "test-notification": {
+    "result": "success"
+  },
+  "test-occupancy": {
+    "result": "success"
+  },
+  "verification-policy": {
+    "result": "success"
+  },
+  "test-release": {
+    "result": "success"
+  },
+  "test-report": {
+    "result": "success"
+  },
+  "build-images": {
+    "result": "success"
+  },
+  "artefact-manifest": {
+    "result": "success"
+  }
+} EVENT_NAME=push uv run -q --no-project --python 3.13 python scripts/ci/pipeline_gate.py
+architecture: success
+artefact-manifest: success
+build-images: success
+commit-trailers: skipped
+containerisation: success
+contracts: success
+deployed-contracts: success
+deployed-contracts-architecture: success
+deployed-contracts-data01: success
+deployed-contracts-duplicates: success
+deployed-contracts-isolation: success
+lint: success
+pipeline-guards: success
+quality-gate-selftest: success
+secret-scan: success
+security: success
+test-core: success
+test-disruption-sim: success
+test-metro-common: success
+test-notification: success
+test-occupancy: success
+test-payment-sim: success
+test-release: success
+test-report: success
+test-ticketing: success
+test-validator-sim: success
+test-web: success
+verification-policy: success
+All 28 jobs passed; the complete system was built and tested.
+exit code: 0
+
+### Stage 2 (prod): promotion gate
+$ uv run -q --no-project --python 3.13 --with pyyaml==6.0.2 python scripts/deploy/promotion_gate.py --policy deploy/promotion-gates.yml --workflow .github/workflows/ci.yml --sha <sha> --run docs/testing/nfr-092-promotion-gate/fixtures/ci-run-48651409810.json --jobs docs/testing/nfr-092-promotion-gate/fixtures/ci-jobs-48651409810.json
+## Promotion gate PASSED (NFR-093)
+
+- Commit: `f4ae5951173d1095b4042f1464ac1f024e8ef23f`
+- CI run: https://github.com/ASE2627-MetroIsJustABus/MetroIsJustABus/actions/runs/48651409810 (event push, branch main, conclusion success)
+- Required gates: 38 checks from 31 jobs
+
+Every required gate concluded `success`. Production deployment may proceed after approval.
+exit code: 0
+

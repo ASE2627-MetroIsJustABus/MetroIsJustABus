@@ -6,7 +6,8 @@
 Inputs:
 - docs/traceability/linear-issues.json: the Linear snapshot, the list of requirements (FR, NFR) and decisions (A-xx);
 - the repository **at the source commit** (default origin/main), read with git, so the result depends only on that
-  commit and the snapshot. Files read: test files, specs, decisions, evidence docs, commit trailers, merges, ci.yml.
+  commit and the snapshot. Files read: test files, specs, decisions, evidence docs, commit trailers, merges, ci.yml,
+  the Swarm stack files (deployment configuration) and committed NFR-094 deployment records (deployed version).
 
 Outputs: docs/traceability/matrix.md and matrix.csv. `--check` rebuilds both for the source commit named in the
 committed matrix.md and fails if they differ (hand edits, a changed snapshot or generator). It also prints how many
@@ -70,6 +71,12 @@ LABEL_IMAGE = {
     "occupancy-service": "occupancy-service",
 }
 DESIGN_PATHS = (".ai/sdd/specs", ".ai/steering/decisions", "docs/decisions")
+DEV_STACK, PROD_OVERRIDE = "deploy/stack/dev.yml", "deploy/stack/prod.override.yml"
+STACK_IMAGE_RE = re.compile(r"^    image: ghcr\.io/\$\{REPO\}/([a-z0-9-]+):\$\{TAG\}\s*$")
+SIMULATOR_IMAGES = {"payment-sim", "validator-sim", "disruption-sim"}
+# Requirements that are never deployed, with the reason written in the deployment-config column (NFR-087).
+AI_EVIDENCE = {f"NFR-{n}" for n in range(110, 115)}
+DEPLOYED_ENVIRONMENTS = ("prod", "dev")  # NFR-094 records of these environments count; local runs do not
 STATES = ("Done-with-evidence", "Implemented-no-evidence", "Tests-only", "Pending")
 
 
@@ -96,6 +103,9 @@ class Row:
     prs: set[str] = field(default_factory=set)  # "#N" or "merge <sha>"
     evidence: list[str] = field(default_factory=list)
     images: set[str] = field(default_factory=set)
+    latest_full: str | None = None  # full SHA of the latest Req: commit
+    deployment: str = "Pending"  # where the requirement's components are deployed, or N/A: <reason>
+    deployed: str = "Pending"  # environment and revision from a committed NFR-094 deployment record
 
     @property
     def state(self) -> str:
@@ -194,10 +204,128 @@ def req_commits(sha: str) -> tuple[dict[str, list[tuple[str, str, str]]], dict[s
     return by_id, pr_of
 
 
+def named_docs(rid: str, paths: list[str]) -> set[str]:
+    """Evidence docs named after the requirement: docs/testing/<id lowercase>*.md (FR-009 does not match fr-0091)."""
+    name = re.compile(rf"^{re.escape(rid.lower())}(?![0-9])[^/]*\.md$")
+    return {p for p in paths if p.startswith("docs/testing/") and name.match(p.removeprefix("docs/testing/"))}
+
+
+def _top_level_block(text: str, key: str) -> list[str]:
+    lines, inside = [], False
+    for line in text.splitlines():
+        if re.match(r"^[A-Za-z_][\w-]*:", line):
+            inside = line.startswith(f"{key}:")
+            continue
+        if inside:
+            lines.append(line)
+    return lines
+
+
+def stack_services(text: str) -> dict[str, str]:
+    """Service -> image name for the services of a Swarm stack file that run an image built by this repository."""
+    services: dict[str, str] = {}
+    current = None
+    for line in _top_level_block(text, "services"):
+        name = re.match(r"^  ([a-z0-9-]+):\s*$", line)
+        if name:
+            current = name.group(1)
+            continue
+        image = STACK_IMAGE_RE.match(line)
+        if image and current:
+            services[current] = image.group(1)
+    return services
+
+
+def override_services(text: str) -> set[str]:
+    """Services that the production override file changes."""
+    return {m.group(1) for line in _top_level_block(text, "services") if (m := re.match(r"^  ([a-z0-9-]+):", line))}
+
+
+def component_images(components: list[str], dev: dict[str, str]) -> set[str]:
+    images = set(dev.values())
+    wanted: set[str] = set()
+    for component in components:
+        wanted |= {i for i in images if i in SIMULATOR_IMAGES} if component == "simulators" else {component} & images
+    return wanted
+
+
+def deployment_config(rid: str, components: list[str], dev: dict[str, str], prod: set[str]) -> str:
+    """Where the requirement's components are deployed, or N/A with the reason for requirements never deployed."""
+    if rid.startswith("A-"):
+        return "N/A: decision record (A-xx); it is applied through the requirements that cite it, not deployed"
+    if rid in AI_EVIDENCE:
+        return "N/A: AI-evidence process requirement (commit trailers, evidence log); nothing is deployed"
+    images = component_images(components, dev)
+    services = sorted(s for s, i in dev.items() if i in images)
+    if not services:
+        return "Pending"
+    parts = [f"{DEV_STACK}: {', '.join(services)}"]
+    if overridden := sorted(set(services) & prod):
+        parts.append(f"{PROD_OVERRIDE}: {', '.join(overridden)}")
+    parts += [".github/workflows/ci.yml (deploy-dev)", ".github/workflows/promote-prod.yml (deploy-prod)"]
+    if "web" in images:
+        parts.append("apps/web/nginx.conf")
+    return "; ".join(parts)
+
+
+def deployment_records(sha: str, environments: tuple[str, ...] | None = DEPLOYED_ENVIRONMENTS) -> list[dict]:
+    """Committed NFR-094 deployment records (deployment-record.json) of the given environments (None: all), newest
+    first."""
+    records = []
+    paths = git("ls-tree", "-r", "--name-only", sha).splitlines()
+    for path in (p for p in paths if p.endswith("deployment-record.json")):
+        try:
+            data = json.loads(git("show", f"{sha}:{path}"))
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        environment = str(data.get("environment", ""))
+        if environments is not None and environment not in environments:
+            continue
+        revisions = {}
+        for service in data.get("services", []):
+            version = service.get("version") or {}
+            revision = str(version.get("revision") or service.get("revisionLabel") or "")
+            if re.fullmatch(r"[0-9a-f]{40}", revision):
+                revisions[str(version.get("service") or service.get("service"))] = revision
+        records.append({"environment": environment, "path": path, "revisions": revisions,
+                        "recorded": str(data.get("recordedAt", ""))})  # fmt: skip
+    return sorted(records, key=lambda r: r["recorded"], reverse=True)
+
+
+def contains(commit: str, revision: str) -> bool:
+    """True when `revision` (a deployed source revision) includes `commit`."""
+    done = subprocess.run(
+        ("git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, revision), capture_output=True
+    )
+    return done.returncode == 0
+
+
+def deployed_version(latest: str | None, images: list[str], records: list[dict], includes=contains) -> str:
+    """'<environment> <revision> (<record>)' from the first prod, then dev record whose revision of one of the
+    requirement's images contains its latest Req: commit; Pending without such a record."""
+    if not latest:
+        return "Pending"
+    for environment in DEPLOYED_ENVIRONMENTS:
+        for record in (r for r in records if r["environment"] == environment):
+            for image in sorted(images):
+                revision = record["revisions"].get(image)
+                if revision and includes(latest, revision):
+                    return f"{environment} {revision[:12]} ({record['path']})"
+    return "Pending"
+
+
 def build(sha: str) -> tuple[dict, list[Row]]:
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     design = mentions(sha, DESIGN_PATHS)
     evidence = mentions(sha, ("docs/testing/*.md",))
+    testing_docs = git("ls-tree", "-r", "--name-only", sha, "--", "docs/testing").splitlines()
+    dev = stack_services(git("show", f"{sha}:{DEV_STACK}"))
+    try:
+        prod = override_services(git("show", f"{sha}:{PROD_OVERRIDE}"))
+    except subprocess.CalledProcessError:
+        prod = set()
+    records = deployment_records(sha)
+    ignored = [f"{r['path']} ({r['environment']})" for r in deployment_records(sha, None)]
     markers = req_markers(sha)
     commits, pr_of = req_commits(sha)
     rows: list[Row] = []
@@ -224,6 +352,7 @@ def build(sha: str) -> tuple[dict, list[Row]]:
             (row.tests_ci if in_ci else row.tests_not_ci)[path] = how
             row.images |= {image for prefix, image in BUILT_IMAGES.items() if path.startswith(prefix)}
         for full, short, date in commits.get(rid, ()):
+            row.latest_full = row.latest_full or full
             row.commits.append((short, date))
             if full in pr_of:
                 row.prs.add(pr_of[full])
@@ -232,7 +361,13 @@ def build(sha: str) -> tuple[dict, list[Row]]:
             row.images |= {LABEL_IMAGE[c] for c in components if c in LABEL_IMAGE}
         else:
             row.images.clear()
-        row.evidence = sorted(evidence.get(rid, ()))
+        row.evidence = sorted(set(evidence.get(rid, ())) | named_docs(rid, testing_docs))
+        tested = [c for prefix, c in (("apps/web/", "web"), ("simulators/", "simulators")) if any(
+            p.startswith(prefix) for p in (*row.tests_ci, *row.tests_not_ci))]  # fmt: skip
+        deploy_components = sorted({*row.components, *row.images, *tested})
+        row.deployment = deployment_config(rid, deploy_components, dev, prod)
+        if not row.deployment.startswith("N/A"):
+            row.deployed = deployed_version(row.latest_full, sorted(component_images(deploy_components, dev)), records)
         rows.append(row)
     order = {"FR": 0, "NFR": 1, "A": 2}
     rows.sort(key=lambda r: (order[r.rid.split("-")[0]], int(r.rid.split("-")[1])))
@@ -242,6 +377,8 @@ def build(sha: str) -> tuple[dict, list[Row]]:
         "source_date": git("log", "-1", "--format=%ad", "--date=short", sha).strip(),
         "exported": snapshot.get("exported", "unknown"),
         "issues_in_snapshot": len(snapshot["issues"]),
+        "deployment_records": [f"{r['path']} ({r['environment']})" for r in records],
+        "other_records": [p for p in ignored if p.rsplit(" (", 1)[0] not in {r["path"] for r in records}],
     }
     return meta, rows
 
@@ -261,6 +398,16 @@ def link(path: str, sha: str) -> str:
     return f"[{path.rsplit('/', 1)[-1]}]({REPO_URL}/blob/{sha}/{path})"
 
 
+def deployed_line(meta: dict, rows: list[Row]) -> str:
+    deployed = sum(r.deployed != "Pending" for r in rows)
+    if meta["deployment_records"]:
+        return (f"- Deployed version: {deployed} rows from the committed dev/prod deployment records "
+                f"{', '.join(meta['deployment_records'])}; Pending where no record contains the latest Req: commit.")  # fmt: skip
+    others = f" (other records: {', '.join(meta['other_records'])})" if meta["other_records"] else ""
+    return ("- Deployed version: **Pending** for every row: no dev or prod NFR-094 deployment record is committed at "
+            f"the source commit{others}.")  # fmt: skip
+
+
 def render_md(meta: dict, rows: list[Row]) -> str:
     sha = meta["source"]
     kinds = Counter(r.rid.split("-")[0] for r in rows)
@@ -275,7 +422,7 @@ def render_md(meta: dict, rows: list[Row]) -> str:
         f"- Rows: {len(rows)} ({kinds['FR']} FR, {kinds['NFR']} NFR, {kinds['A']} decisions A-xx)",
         f"- Test execution: tests marked in CI are executed by the named job on every PR ([CI runs]({ACTIONS_URL})); "
         "this matrix records no pass/fail result.",
-        "- Deployed version: **Pending** for every row (no deployment record in the repository).",
+        deployed_line(meta, rows),
         "- Column meanings and the state rule: [README.md](README.md).",
         "",
         "## Summary",
@@ -307,8 +454,9 @@ def render_md(meta: dict, rows: list[Row]) -> str:
         "## Matrix",
         "",
         "| ID | Linear | Title | Priority | Components | Linear status | Design / decision | Planned verification "
-        "| Tests in CI | Tests not in CI | Commits (Req:) | PRs / merges | Evidence docs | Build artefact | Deployed | State |",
-        "|---" * 16 + "|",
+        "| Tests in CI | Tests not in CI | Commits (Req:) | PRs / merges | Evidence docs | Build artefact "
+        "| Deployment config | Deployed | State |",
+        "|---" * 17 + "|",
     ]
     for r in rows:
         design = "<br>".join(link(p, sha) for p in r.design) or "Pending"
@@ -331,7 +479,7 @@ def render_md(meta: dict, rows: list[Row]) -> str:
         out.append(
             f"| {r.rid} | [{r.issue}]({r.url}) | {title} | {r.priority} | {', '.join(r.components) or '—'} | "
             f"{r.status} | {design} | {planned} | {ci} | {not_ci} | {commits} | {prs} | {evidence} | {images} | "
-            f"Pending | {r.state} |"
+            f"{r.deployment} | {r.deployed} | {r.state} |"
         )
     return "\n".join(out) + "\n"
 
@@ -342,7 +490,7 @@ def render_csv(meta: dict, rows: list[Row]) -> str:
     writer.writerow(
         ["id", "linear_issue", "linear_url", "title", "priority", "components", "linear_status", "design_links",
          "planned_verification", "tests_in_ci", "tests_not_in_ci", "commit_count", "latest_commit", "prs_or_merges",
-         "evidence_docs", "build_artefact", "deployed_version", "state", "source_commit"]
+         "evidence_docs", "build_artefact", "deployment_config", "deployed_version", "state", "source_commit"]
     )  # fmt: skip
     for r in rows:
         writer.writerow(
@@ -352,7 +500,7 @@ def render_csv(meta: dict, rows: list[Row]) -> str:
                 len(r.commits), r.commits[0][0] if r.commits else "Pending", ";".join(sorted(r.prs, key=via_key)),
                 ";".join(r.evidence),
                 ";".join(f"ghcr.io/<repo>/{i}:<sha>" for i in sorted(r.images)) or "Pending",
-                "Pending", r.state, meta["source_short"],
+                r.deployment, r.deployed, r.state, meta["source_short"],
             ]
         )  # fmt: skip
     return buffer.getvalue()

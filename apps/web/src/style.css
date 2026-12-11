@@ -72,3 +72,9 @@ select { display: block; margin-top: .35rem; min-height: 44px; padding: .4rem .6
 .danger-zone { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e3c4bf; }
 .danger-zone .check { display: flex; gap: .5rem; align-items: flex-start; }
 .danger-zone .check input { width: auto; }
+/* NFR-024: degraded indicator (saved or unavailable information). Mobile-first: the text wraps, Retry goes below. */
+.degraded { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; padding: .6rem .75rem;
+  border: 1px solid #c77700; border-left-width: 6px; border-radius: 6px; background: #fff4e0; color: #4a2c00; }
+.degraded-icon { font-size: 1.25rem; line-height: 1; }
+.degraded button { margin-left: auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

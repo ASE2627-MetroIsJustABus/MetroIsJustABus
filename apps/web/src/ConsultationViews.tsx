@@ -1,19 +1,49 @@
 // FR-024 (MET-23): public consultation screens. Only public core routes; no token is sent or needed.
 import { useMemo, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { clients } from "./api/client";
 import type { components } from "./api/generated/core";
+import { DegradedNotice } from "./DegradedNotice";
+import { ConsultationUnavailable, RECOVERY_POLL_MS, cacheKey, consult, type Consulted, type Live } from "./degraded";
 import { crowdingKey, defaultWindow, departureState, disruptionQuery, localDate, parseView, searchResults, viewHash, type DepartureWindow, type DisruptionFilters } from "./consultation";
 
 type Summary = components["schemas"]["NetworkDisruptionSummary"];
 const api = () => clients();
 
-function Status({ pending, error, empty, emptyKey }: { pending: boolean; error: boolean; empty: boolean; emptyKey: string }) {
+// NFR-023 / NFR-024: a public consultation query. A network error, timeout or 5xx falls back to the copy this browser
+// saved on its last success (savedAt set); while that copy shows, the live source is tried again every 30 s.
+type Consultation<T> = Omit<UseQueryResult<Consulted<T>>, "data"> & { data: T | undefined; savedAt?: number };
+
+function useConsult<T>(queryKey: readonly unknown[], run: (signal: AbortSignal) => Promise<Consulted<T>>, enabled = true): Consultation<T> {
+  const query = useQuery({
+    queryKey, enabled, queryFn: ({ signal }) => run(signal),
+    refetchInterval: (q) => (q.state.data?.savedAt !== undefined || q.state.error instanceof ConsultationUnavailable ? RECOVERY_POLL_MS : false),
+  });
+  return { ...query, data: query.data?.data, savedAt: query.data?.savedAt };
+}
+
+// One public core route: its answer is saved, and replaced by the saved copy only when core is unreachable.
+function live<T>(path: string, query: Record<string, unknown> | undefined, load: () => Promise<{ data?: T; response: Response }>,
+  failure?: (status: number) => string): Promise<Consulted<T>> {
+  return consult(cacheKey(path, query), async (): Promise<Live<T>> => {
+    const result = await load();
+    return { data: result.data, status: result.response.status };
+  }, { failure });
+}
+
+function Status({ of, empty, emptyKey }: { of: Consultation<unknown>; empty: boolean; emptyKey: string }) {
   const { t } = useTranslation();
-  if (pending) return <p role="status">{t("loading")}</p>;
-  if (error) return <p role="alert">{t("consultError")}</p>;
-  return empty ? <p>{t(emptyKey)}</p> : null;
+  if (of.isPending) return <p role="status">{t("loading")}</p>;
+  if (of.isError) {
+    return of.error instanceof ConsultationUnavailable
+      ? <DegradedNotice kind="unavailable" onRetry={() => void of.refetch()} />
+      : <p role="alert">{t("consultError")}</p>;
+  }
+  return <>
+    {of.savedAt !== undefined && <DegradedNotice kind="saved" savedAt={of.savedAt} onRetry={() => void of.refetch()} />}
+    {empty ? <p>{t(emptyKey)}</p> : null}
+  </>;
 }
 
 // FR-010/FR-012: disruptions the API attaches to a line, stop or departure, marked where they apply.
@@ -25,13 +55,12 @@ function Marks({ disruptions }: { disruptions: Summary[] }) {
 
 export function LinesView() {
   const { t } = useTranslation();
-  const lines = useQuery({ queryKey: ["lines"], queryFn: async ({ signal }) => {
+  const lines = useConsult(["lines"], (signal) => live("/api/core/v1/lines", { limit: 200 }, async () => {
     const result = await api().core.GET("/api/core/v1/lines", { params: { query: { limit: 200 } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data.results;
-  } });
+    return { data: result.data?.results, response: result.response };
+  }));
   return <section className="card" aria-labelledby="lines-title"><h2 id="lines-title">{t("lines")}</h2>
-    <Status pending={lines.isPending} error={lines.isError} empty={lines.data?.length === 0} emptyKey="noLines" />
+    <Status of={lines} empty={lines.data?.length === 0} emptyKey="noLines" />
     <ul className="plain">{lines.data?.map((line) => <li key={line.id}>
       <a className="row-link" href={viewHash({ name: "line", id: line.id })}><strong>{line.code}</strong> {line.name}</a></li>)}</ul>
   </section>;
@@ -39,15 +68,12 @@ export function LinesView() {
 
 export function LineView({ id }: { id: string }) {
   const { t } = useTranslation();
-  const line = useQuery({ queryKey: ["line", id], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/lines/{line_id}/stops", { params: { path: { line_id: id } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data;
-  } });
+  const line = useConsult(["line", id], (signal) => live(`/api/core/v1/lines/${id}/stops`, undefined, () =>
+    api().core.GET("/api/core/v1/lines/{line_id}/stops", { params: { path: { line_id: id } }, signal })));
   return <section className="card" aria-labelledby="line-title">
     <a href={viewHash({ name: "lines" })}>{t("backToLines")}</a>
     <h2 id="line-title">{line.data ? t("lineTitle", { code: line.data.lineCode, name: line.data.lineName }) : t("lines")}</h2>
-    <Status pending={line.isPending} error={line.isError} empty={line.data?.patterns.length === 0} emptyKey="noStops" />
+    <Status of={line} empty={line.data?.patterns.length === 0} emptyKey="noStops" />
     {line.data && <Marks disruptions={line.data.disruptions} />}
     <LineTrips id={id} />
     {line.data?.patterns.map((pattern) => <div key={pattern.id}>
@@ -63,18 +89,17 @@ export function LineView({ id }: { id: string }) {
 export function StopsView() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState("");
-  const stops = useQuery({ queryKey: ["stops"], queryFn: async ({ signal }) => {
+  const stops = useConsult(["stops"], (signal) => live("/api/core/v1/stops", { limit: 200 }, async () => {
     const result = await api().core.GET("/api/core/v1/stops", { params: { query: { limit: 200 } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data.results;
-  } });
+    return { data: result.data?.results, response: result.response };
+  }));
   const shown = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     return (stops.data ?? []).filter((stop) => !needle || `${stop.name} ${stop.code}`.toLowerCase().includes(needle));
   }, [stops.data, filter]);
   return <section className="card" aria-labelledby="stops-title"><h2 id="stops-title">{t("stops")}</h2>
     <label>{t("findStop")}<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
-    <Status pending={stops.isPending} error={stops.isError} empty={!!stops.data && shown.length === 0} emptyKey="noStops" />
+    <Status of={stops} empty={!!stops.data && shown.length === 0} emptyKey="noStops" />
     <ul className="plain">{shown.map((stop) => <li key={stop.id}>
       <a className="row-link" href={viewHash({ name: "stop", id: stop.id })}>{stop.name} <span className="muted">{stop.code}</span></a>
       <Marks disruptions={stop.disruptions} />
@@ -86,16 +111,10 @@ export function StopView({ id }: { id: string }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<DepartureWindow>(() => defaultWindow(new Date()));
   const [shown, setShown] = useState<DepartureWindow>(draft);
-  const stop = useQuery({ queryKey: ["stop-lines", id], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/stops/{stop_id}/lines", { params: { path: { stop_id: id } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data;
-  } });
-  const board = useQuery({ queryKey: ["departures", id, shown], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/stops/{stop_id}/departures", { params: { path: { stop_id: id }, query: shown }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data;
-  } });
+  const stop = useConsult(["stop-lines", id], (signal) => live(`/api/core/v1/stops/${id}/lines`, undefined, () =>
+    api().core.GET("/api/core/v1/stops/{stop_id}/lines", { params: { path: { stop_id: id } }, signal })));
+  const board = useConsult(["departures", id, shown], (signal) => live(`/api/core/v1/stops/${id}/departures`, shown, () =>
+    api().core.GET("/api/core/v1/stops/{stop_id}/departures", { params: { path: { stop_id: id }, query: shown }, signal })));
   function onSubmit(event: FormEvent) { event.preventDefault(); setShown(draft); }
   return <div className="columns">
     <section className="card" aria-labelledby="stop-title">
@@ -103,7 +122,7 @@ export function StopView({ id }: { id: string }) {
       <h2 id="stop-title">{stop.data ? t("stopTitle", { name: stop.data.stopName, code: stop.data.stopCode }) : t("stops")}</h2>
       {stop.data && <Marks disruptions={stop.data.disruptions} />}
       <h3>{t("servingLines")}</h3>
-      <Status pending={stop.isPending} error={stop.isError} empty={stop.data?.lines.length === 0} emptyKey="noServingLines" />
+      <Status of={stop} empty={stop.data?.lines.length === 0} emptyKey="noServingLines" />
       <ul className="plain">{stop.data?.lines.map((line) => <li key={line.id}>
         <a className="row-link" href={viewHash({ name: "line", id: line.id })}><strong>{line.code}</strong> {line.name}</a>
         <p className="muted">{t("directions", { list: line.directions.join(", ") })}</p>
@@ -117,7 +136,7 @@ export function StopView({ id }: { id: string }) {
         <label>{t("toTime")}<input type="time" required value={draft.toTime} onChange={(e) => setDraft({ ...draft, toTime: e.target.value })} /></label>
         <button>{t("showDepartures")}</button>
       </form>
-      <Status pending={board.isPending} error={board.isError} empty={board.data?.departures.length === 0} emptyKey="noDepartures" />
+      <Status of={board} empty={board.data?.departures.length === 0} emptyKey="noDepartures" />
       <ul className="board" aria-live="polite">{board.data?.departures.map((item) => {
         const state = departureState(item);
         return <li key={`${item.tripId}-${item.stopPosition}`} data-testid="departure" data-status={item.operationalStatus}>
@@ -138,22 +157,27 @@ export function SearchBox() {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [term, setTerm] = useState("");
-  const results = useQuery({ queryKey: ["search", term], enabled: term.length >= 2, queryFn: async ({ signal }) => {
+  const results = useConsult(["search", term], async (signal) => {
     const query = { q: term, limit: 20 };
     const [lines, stops] = await Promise.all([
-      api().core.GET("/api/core/v1/lines", { params: { query }, signal }),
-      api().core.GET("/api/core/v1/stops", { params: { query }, signal }),
+      live("/api/core/v1/lines", query, async () => {
+        const result = await api().core.GET("/api/core/v1/lines", { params: { query }, signal });
+        return { data: result.data?.results, response: result.response };
+      }),
+      live("/api/core/v1/stops", query, async () => {
+        const result = await api().core.GET("/api/core/v1/stops", { params: { query }, signal });
+        return { data: result.data?.results, response: result.response };
+      }),
     ]);
-    if (!lines.data || !stops.data) throw new Error("consultError");
-    return searchResults(lines.data.results, stops.data.results);
-  } });
+    return { data: searchResults(lines.data, stops.data), savedAt: lines.savedAt ?? stops.savedAt };
+  }, term.length >= 2);
   function onSubmit(event: FormEvent) { event.preventDefault(); setTerm(draft.trim()); }
   return <section className="card" aria-labelledby="search-title"><h2 id="search-title">{t("search")}</h2>
     <form className="search" role="search" onSubmit={onSubmit}>
       <label>{t("searchLabel")}<input type="search" minLength={2} maxLength={100} required value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
       <button>{t("searchButton")}</button>
     </form>
-    {term.length >= 2 && <Status pending={results.isPending} error={results.isError} empty={results.data?.length === 0} emptyKey="noMatches" />}
+    {term.length >= 2 && <Status of={results} empty={results.data?.length === 0} emptyKey="noMatches" />}
     <ul className="plain" aria-live="polite">{results.data?.map((item) => <li key={`${item.type}-${item.id}`} data-testid="search-result" data-type={item.type}>
       <a className="row-link" href={item.href}><span className={`kind kind-${item.type}`}>{t(`type_${item.type}`)}</span> <strong>{item.code}</strong> {item.name}</a>
     </li>)}</ul>
@@ -164,21 +188,18 @@ export function SearchBox() {
 // the address, so a filtered list can be shared, and every filter narrows the others (match=all).
 export function DisruptionsView({ filters }: { filters: DisruptionFilters }) {
   const { t } = useTranslation();
-  const lines = useQuery({ queryKey: ["lines"], queryFn: async ({ signal }) => {
+  const lines = useConsult(["lines"], (signal) => live("/api/core/v1/lines", { limit: 200 }, async () => {
     const result = await api().core.GET("/api/core/v1/lines", { params: { query: { limit: 200 } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data.results;
-  } });
-  const stops = useQuery({ queryKey: ["stops"], queryFn: async ({ signal }) => {
+    return { data: result.data?.results, response: result.response };
+  }));
+  const stops = useConsult(["stops"], (signal) => live("/api/core/v1/stops", { limit: 200 }, async () => {
     const result = await api().core.GET("/api/core/v1/stops", { params: { query: { limit: 200 } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data.results;
-  } });
-  const list = useQuery({ queryKey: ["disruptions", filters], queryFn: async ({ signal }) => {
+    return { data: result.data?.results, response: result.response };
+  }));
+  const list = useConsult(["disruptions", filters], (signal) => live("/api/core/v1/disruptions", disruptionQuery(filters), async () => {
     const result = await api().core.GET("/api/core/v1/disruptions", { params: { query: disruptionQuery(filters) }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data.results;
-  } });
+    return { data: result.data?.results, response: result.response };
+  }));
   // Each change starts from the address, not from this render's props: two quick changes (status, then a date)
   // must not lose the first one before the view re-renders.
   function set(key: keyof DisruptionFilters, value: string) {
@@ -204,7 +225,7 @@ export function DisruptionsView({ filters }: { filters: DisruptionFilters }) {
       <label>{t("filterTo")}<input type="date" value={filters.to ?? ""} onChange={(e) => set("to", e.target.value)} /></label>
       {filtered && <a className="reset" href={viewHash({ name: "disruptions" })}>{t("resetFilters")}</a>}
     </form>
-    <Status pending={list.isPending} error={list.isError} empty={list.data?.length === 0} emptyKey={filtered ? "noFilteredDisruptions" : "noDisruptions"} />
+    <Status of={list} empty={list.data?.length === 0} emptyKey={filtered ? "noFilteredDisruptions" : "noDisruptions"} />
     {list.data?.map((item) => <article key={item.id} data-testid="disruption">      <h3>{item.title}</h3>
       <p className="muted">{t("disruptionMeta", { type: t(`dtype_${item.type}`), status: t(`dstatus_${item.status}`) })}</p>
       <p>{item.effectiveTo ? t("periodTo", { from: new Date(item.effectiveFrom), to: new Date(item.effectiveTo) }) : t("period", { from: new Date(item.effectiveFrom) })}</p>
@@ -222,14 +243,11 @@ export function DisruptionsView({ filters }: { filters: DisruptionFilters }) {
 function LineTrips({ id }: { id: string }) {
   const { t } = useTranslation();
   const serviceDate = localDate(new Date());
-  const schedule = useQuery({ queryKey: ["line-schedule", id, serviceDate], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/lines/{line_id}/schedule", { params: { path: { line_id: id }, query: { serviceDate } }, signal });
-    if (!result.data) throw new Error("consultError");
-    return result.data;
-  } });
+  const schedule = useConsult(["line-schedule", id, serviceDate], (signal) => live(`/api/core/v1/lines/${id}/schedule`, { serviceDate }, () =>
+    api().core.GET("/api/core/v1/lines/{line_id}/schedule", { params: { path: { line_id: id }, query: { serviceDate } }, signal })));
   return <>
     <h3>{t("tripsToday")}</h3>
-    <Status pending={schedule.isPending} error={schedule.isError} empty={schedule.data?.trips.length === 0} emptyKey="noTripsToday" />
+    <Status of={schedule} empty={schedule.data?.trips.length === 0} emptyKey="noTripsToday" />
     <ul className="plain">{schedule.data?.trips.map((trip) => <li key={trip.id} data-testid="line-trip">
       <a className="row-link" href={viewHash({ name: "trip", id: trip.id, date: serviceDate })}>
         <strong>{trip.startTime.slice(0, 5)}</strong> {trip.publicIdentifier} · {trip.directionLabel}
@@ -244,24 +262,26 @@ function LineTrips({ id }: { id: string }) {
 export function TripView({ id, date }: { id: string; date?: string }) {
   const { t } = useTranslation();
   const serviceDate = date ?? localDate(new Date());
-  const trip = useQuery({ queryKey: ["trip", id, serviceDate], queryFn: async ({ signal }) => {
-    const result = await api().core.GET("/api/core/v1/trips/{trip_id}", { params: { path: { trip_id: id }, query: { serviceDate } }, signal });
-    if (result.response.status === 404) throw new Error("tripNotFound");
-    if (!result.data) throw new Error("consultError");
-    return result.data;
-  } });
+  const trip = useConsult(["trip", id, serviceDate], (signal) => live(`/api/core/v1/trips/${id}`, { serviceDate }, () =>
+    api().core.GET("/api/core/v1/trips/{trip_id}", { params: { path: { trip_id: id }, query: { serviceDate } }, signal }),
+    (status) => (status === 404 ? "tripNotFound" : "consultError")));
   const crowding = useQuery({ queryKey: ["crowding", id, serviceDate], queryFn: async ({ signal }) => {
     const result = await api().occupancy.GET("/api/occupancy/v1/trips/{trip_id}/expected-crowding", { params: { path: { trip_id: id }, query: { serviceDate } }, signal });
     if (!result.data) throw new Error("crowdingUnavailable");
     return result.data;
   } });
   if (trip.isPending) return <section className="card"><p role="status">{t("loading")}</p></section>;
-  if (trip.isError) return <section className="card"><p role="alert">{t(trip.error.message === "tripNotFound" ? "tripNotFound" : "consultError")}</p></section>;
-  const data = trip.data;
+  if (trip.isError) {
+    return <section className="card">{trip.error instanceof ConsultationUnavailable
+      ? <DegradedNotice kind="unavailable" onRetry={() => void trip.refetch()} />
+      : <p role="alert">{t(trip.error?.message === "tripNotFound" ? "tripNotFound" : "consultError")}</p>}</section>;
+  }
+  const data = trip.data!;
   const state = departureState(data);
   const crowdingText = crowding.isPending ? "loading" : crowdingKey(crowding.isError ? "error" : crowding.data);
   return <div className="columns">
     <section className="card" aria-labelledby="trip-title">
+      {trip.savedAt !== undefined && <DegradedNotice kind="saved" savedAt={trip.savedAt} onRetry={() => void trip.refetch()} />}
       <a href={viewHash({ name: "line", id: data.lineId })}>{t("tripLine", { code: data.lineCode, name: data.lineName })}</a>
       <h2 id="trip-title">{t("tripTitle", { trip: data.publicIdentifier })}</h2>
       <p>{t("tripDirection", { label: data.directionLabel })}</p>
@@ -270,7 +290,9 @@ export function TripView({ id, date }: { id: string; date?: string }) {
       <Marks disruptions={data.disruptions} />
       <div className="crowding" data-testid="trip-crowding">
         <h3>{t("crowdingTitle")}</h3>
-        <p className={`badge crowding-${crowding.data?.expectedCrowding?.toLowerCase() ?? "none"}`} role={crowding.isError ? "status" : undefined}>{t(crowdingText)}</p>
+        {crowding.isError
+          ? <DegradedNotice kind="crowding" />
+          : <p className={`badge crowding-${crowding.data?.expectedCrowding?.toLowerCase() ?? "none"}`}>{t(crowdingText)}</p>}
         {crowding.data && ["LOW", "MEDIUM", "HIGH"].includes(crowding.data.expectedCrowding) && <p className="muted">{t("crowdingNote")}</p>}
       </div>
     </section>

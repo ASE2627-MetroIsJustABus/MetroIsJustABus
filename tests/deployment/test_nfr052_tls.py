@@ -187,3 +187,61 @@ def test_the_post_deploy_tls_check_exists_and_runs_after_deploy_dev() -> None:
     # NFR-100 (MET-148): the post-deploy check now runs inside the release coordinator step.
     deploy = CI[CI.index("Deploy stack with acceptance and recovery (NFR-100)") :]
     assert "bash scripts/deploy/check-tls.sh" in deploy.split("Download artefact manifest")[0]
+
+
+FAKE_CURL = """#!/usr/bin/env bash
+headers=""; write=""
+while (($#)); do
+  case "$1" in -D) headers="$2"; shift 2 ;; -w) write="$2"; shift 2 ;; *) url="$1"; shift ;; esac
+done
+[[ -n "$headers" ]] && printf 'HTTP/1.1 200 OK\\r\\nStrict-Transport-Security: max-age=31536000\\r\\n\\r\\n' >"$headers"
+case "$write" in *redirect_url*) printf '308 https://h:8443/' ;; ?*) printf '200' ;; esac
+"""
+
+FAKE_OPENSSL = """#!/usr/bin/env bash
+if [[ "$1" != s_client ]]; then exec "$REAL_OPENSSL" "$@"; fi
+[[ " $* " == *" -tls1_1 "* ]] && exit 1
+printf 'CONNECTED(00000003)\\n'
+cat "$FAKE_CERT"
+printf '%s\\n' "$FAKE_SESSION"
+"""
+
+
+@pytest.mark.parametrize(
+    ("session", "verdict"),
+    [
+        # OpenSSL 3.0 (Ubuntu 24.04, the dev VM) prints no "Protocol :" line for TLS 1.3 when stdin closes at once.
+        ("---\nNew, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384", "PASS negotiated TLSv1.3"),
+        (
+            "New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384\nSSL-Session:\n    Protocol  : TLSv1.2",
+            "PASS negotiated TLSv1.2",
+        ),
+        ("New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384\nProtocol: TLSv1.3", "PASS negotiated TLSv1.3"),
+        ("New, (NONE), Cipher is (NONE)", "FAIL negotiated 'nothing'"),
+        ("New, TLSv1, Cipher is AES256-SHA\nSSL-Session:\n    Protocol  : TLSv1", "FAIL negotiated 'TLSv1'"),
+    ],
+)
+def test_the_tls_check_reads_the_negotiated_protocol_from_every_openssl_output(
+    tmp_path: Path, session: str, verdict: str
+) -> None:
+    real_openssl = shutil.which("openssl")
+    if real_openssl is None:
+        pytest.fail("openssl is required for the NFR-052 check-tls.sh test")
+    cert = tmp_path / "cert.pem"
+    subprocess.run(
+        [real_openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "key.pem")]
+        + ["-out", str(cert), "-subj", "/CN=h", "-days", "30"],
+        check=True,
+        capture_output=True,
+    )
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, body in (("curl", FAKE_CURL), ("openssl", FAKE_OPENSSL)):
+        (bin_dir / name).write_text(body, encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "REAL_OPENSSL": real_openssl, "FAKE_CERT": str(cert)}
+    result = subprocess.run(
+        ["bash", str(CHECK_TLS), "h"], env={**env, "FAKE_SESSION": session}, capture_output=True, text=True
+    )
+    assert verdict in result.stdout, result.stdout
+    assert result.returncode == (0 if verdict.startswith("PASS") else 1), result.stdout
