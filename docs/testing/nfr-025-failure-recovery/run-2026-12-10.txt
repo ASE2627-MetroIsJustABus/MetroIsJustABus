@@ -1,0 +1,51 @@
+NFR-025 / NFR-085 failure and recovery run (scripts/test/run-failure-recovery.sh --all)
+revision: f4ae5951173d1095b4042f1464ac1f024e8ef23f (working tree: 6 changed or untracked files)
+started:  2026-12-10T21:56:23Z
+
+id             | category  | component                                    | tier | result | tests
+FR-CRASH-01    | crash     | notification-service                         | fast | PASS   | 1/1 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/notification-service && uv run --group dev pytest -m "not integration and not system" notifications/tests/test_nfr015_interrupted_consumption.py
+FR-CRASH-02    | crash     | notification-service                         | fast | PASS   | 2/2 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/notification-service && uv run --group dev pytest -m "not integration and not system" notifications/tests/test_dead_letter_recovery.py
+FR-CRASH-03    | crash     | metro_common (DLQ tooling)                   | fast | PASS   | 8/8 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd packages/metro_common && uv run --with pytest pytest tests/test_dead_letter.py
+FR-TIMEOUT-01  | timeout   | core-backend (outbox relay)                  | fast | PASS   | 7/7 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/core-backend && uv run --group dev pytest -m "not integration and not system" outbox/tests/test_nfr012_rabbitmq_connection.py
+FR-TIMEOUT-02  | timeout   | notification-service (consumer)              | fast | PASS   | 5/5 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/notification-service && uv run --group dev pytest -m "not integration and not system" notifications/tests/test_nfr012_consumer_connection.py
+FR-DUP-01      | duplicate | notification-service                         | fast | PASS   | 5/5 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/notification-service && uv run --group dev pytest -m "not integration and not system" notifications/tests/test_deduplication.py notifications/tests/test_nfr013_retry_safety.py
+FR-RESTART-01  | restart   | notification-service (consumer outage)       | fast | PASS   | 9/9 passed, 0 failed, 0 errors, 0 skipped
+                 command: cd apps/notification-service && uv run --group dev pytest -m "not integration and not system" notifications/tests/test_outage_recovery.py notifications/tests/test_e2e_outage_recovery.py
+FR-RESTART-02  | restart   | Swarm stack (restart policy)                 | fast | PASS   | 19/19 passed, 0 failed, 0 errors, 0 skipped
+                 command: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/deployment/test_nfr099_restart_policy.py
+FR-CRASH-10    | crash     | notification-service + RabbitMQ + PostgreSQL | all  | PASS   | 2/2 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/notification-service && uv run --group dev pytest --no-migrations -m integration notifications/tests/test_nfr025_consumer_crash.py
+FR-CRASH-11    | crash     | notification-service + RabbitMQ (DLQ)        | all  | PASS   | 1/1 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/notification-service && uv run --group dev pytest --no-migrations -m integration notifications/tests/test_dead_letter_recovery.py
+FR-CRASH-12    | crash     | occupancy-service + RabbitMQ (DLQ)           | all  | PASS   | 3/3 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/occupancy-service && uv run --locked --group dev pytest --no-migrations occupancy/tests/test_dead_letter_recovery.py
+FR-TIMEOUT-10  | timeout   | ticketing-service -> payment-sim             | all  | PASS   | 9/9 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations purchases/tests/test_nfr012_payment_timeouts.py
+FR-TIMEOUT-11  | timeout   | ticketing-service reconciler + payment-sim   | all  | PASS   | 13/13 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations purchases/tests/test_reconciler.py purchases/tests/test_reconciler_payment_sim.py
+FR-DUP-10      | duplicate | ticketing-service (purchase)                 | all  | PASS   | 4/4 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations purchases/tests/test_nfr013_retry_safety.py purchases/tests/test_purchase_api.py::test_concurrent_purchase_retries_create_one_purchase_and_ticket purchases/tests/test_purchase_api.py::test_payment_decline_is_replayed_without_issuing_a_ticket purchases/tests/test_purchase_api.py::test_completion_replays_after_retirement_and_rejects_changed_payload
+FR-DUP-11      | duplicate | ticketing-service (validation)               | all  | PASS   | 10/10 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations tickets/tests/test_nfr013_retry_safety.py tickets/tests/test_validation_idempotency_hash.py tickets/tests/test_validation_api.py::test_duplicate_validation_request_records_at_most_once_and_preserves_entitlement tickets/tests/test_validation_api.py::test_retry_after_simulated_timeout_replays_single_record_and_distinguishes_new_use tickets/tests/test_validation_api.py::test_retry_with_the_same_key_and_a_later_device_time_replays_the_first_result tickets/tests/test_validation_api.py::test_concurrent_distinct_validations_on_single_remaining_journey_allow_at_most_one
+FR-DUP-12      | duplicate | occupancy-service                            | all  | PASS   | 4/4 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/occupancy-service && uv run --locked --group dev pytest --no-migrations occupancy/tests/test_idempotency.py
+FR-DUP-13      | duplicate | ticketing-service (outbox relay)             | all  | PASS   | 10/10 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations outbox/tests/test_outbox_publisher.py
+FR-RESTART-10  | restart   | RabbitMQ under the ticketing outbox relay    | all  | PASS   | 1/1 passed, 0 failed, 0 errors, 0 skipped
+                 command: [--all env] cd apps/ticketing-service && uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations outbox/tests/test_nfr025_broker_restart.py
+
+finished: 2026-12-10T21:58:03Z
+summary:  18 scenarios, 18 passed, 0 failed
+
+dependencies: postgres:17 (metro-fr-1809-53edf5-postgres, 127.0.0.1:62853), rabbitmq:4.3-management (metro-fr-1809-53edf5-rabbitmq, 127.0.0.1:62855), payment-sim from source (127.0.0.1:52310)
+host:     Windows 11, Git Bash; Docker 29.9.3; uv 0.11.25
+
+Note: the run used the MET-101 working tree (uncommitted changes on top of the revision above: the two new scenario
+tests, the runner and the ci-check / run-dev-integration wiring). The commit that adds this file is the source
+revision of record; per-scenario JUnit reports and logs stayed in the run's OUT_DIR and are not committed.

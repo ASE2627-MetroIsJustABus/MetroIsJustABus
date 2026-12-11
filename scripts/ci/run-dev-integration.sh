@@ -115,6 +115,7 @@ RABBITMQ_PORT="$(host_port rabbitmq 5672)"
 export RABBITMQ_PORT
 export RABBITMQ_USER=metro_ci
 export RABBITMQ_PASSWORD_FILE="$SECRETS/rabbitmq_password"
+export FAILURE_RECOVERY_RABBITMQ_CONTAINER="${RUN_ID}-rabbitmq" # NFR-025: the broker-restart scenario restarts it
 export PAYMENT_SIM_URL="http://127.0.0.1:${PAYMENT_PORT}"
 export PAYMENT_SIM_TOKEN_FILE="$SECRETS/payment_sim_token"
 unset VALIDATOR_TOKEN_FILE DATA01_TARGET
