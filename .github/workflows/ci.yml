@@ -282,6 +282,9 @@ jobs:
       # tests every component, builds every deployed image and blocks deployment on any failure.
       - name: Run pytest
         run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+      # NFR-025 / NFR-085: the no-Docker failure and recovery scenarios; the report is printed to the log.
+      - name: Failure and recovery scenarios (fast tier)
+        run: OUT_DIR="$RUNNER_TEMP/nfr025-fast" bash scripts/test/run-failure-recovery.sh --fast
 
   secret-scan:
     name: Secret scan (gitleaks)
@@ -634,6 +637,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           PAYMENT_SIM_URL: http://localhost:8001
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          FAILURE_RECOVERY_RABBITMQ_CONTAINER: ${{ job.services.rabbitmq.id }}  # NFR-025 broker-restart test
         # The test schema is built from the models (--no-migrations); the step above fails if they differ
         # from the committed migrations. The tests still use PostgreSQL.
         run: uv run --locked --group contracts --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
@@ -667,6 +671,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           PAYMENT_SIM_URL: http://localhost:8001
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          FAILURE_RECOVERY_RABBITMQ_CONTAINER: ${{ job.services.rabbitmq.id }}  # NFR-025 broker-restart test
         run: |
           uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m integration -rs --junitxml "$RUNNER_TEMP/ticketing-integration.xml"
           python3 ../../scripts/ci/junit_gate.py "$RUNNER_TEMP/ticketing-integration.xml"
@@ -1157,7 +1162,7 @@ jobs:
     # Automatic (NFR-093): the `dev` environment must have no required reviewers. Production approval is in
     # promote-prod.yml.
     environment: dev
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -1188,21 +1193,24 @@ jobs:
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
           bash scripts/deploy/check-dev-environment.sh pre
-      - name: Run ticketing-service migrations (new image, before the update)
+      - name: Deploy stack with acceptance and recovery (NFR-100)
         env:
           TAG: ${{ github.sha }}
           MIGRATE_ALLOWED_HOSTS: '["ticketing-service","localhost","127.0.0.1","10.17.0.81","metro.dei.uc.pt"]'
+          RELEASE_PREPARE: bash scripts/deploy/run-ticketing-migrations.sh
         run: |
           export REPO="${GITHUB_REPOSITORY,,}"
-          bash scripts/deploy/run-ticketing-migrations.sh
-      - name: Deploy stack
-        env:
-          TAG: ${{ github.sha }}
-        run: |
-          export REPO="${GITHUB_REPOSITORY,,}"
-          docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
-      - name: Check dev environment after deploy (replicas and health)
-        run: bash scripts/deploy/check-dev-environment.sh post
+          python3 scripts/deploy/recover_release.py deploy --stack metro --revision "$TAG" \
+            --file deploy/stack/dev.yml --out "$RUNNER_TEMP/recovery/result.json"
+      - run: bash scripts/deploy/check-tls.sh 127.0.0.1 # NFR-052: HTTPS, TLS 1.2+, expiry, HTTP 308
+      - name: Keep deployment acceptance and recovery outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-recovery-dev
+          path: ${{ runner.temp }}/recovery/
+          if-no-files-found: warn
+          retention-days: 90
       # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
       - name: Download artefact manifest
         uses: actions/download-artifact@v4
@@ -1360,6 +1368,9 @@ jobs:
       - name: "System test: health and metrics (NFR-071)"
         if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
         run: uv run tests/system/run_health_metrics.py --out "$RUNNER_TEMP/nfr095/system/nfr071"
+      - name: "System test: acceptance scenario A1-A7 (NFR-082)"
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        run: uv run tests/system/run_acceptance_e2e.py --evidence "$RUNNER_TEMP/nfr095/system/nfr082.json"
       - name: Preserve test reports and redacted evidence
         if: always()
         uses: actions/upload-artifact@v4

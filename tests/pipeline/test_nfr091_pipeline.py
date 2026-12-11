@@ -119,7 +119,7 @@ def test_deploy_requires_manifest() -> None:
 def test_deploy_records_promotion_after_the_deployment() -> None:
     steps = _jobs()["deploy-dev"]["steps"]
     names = [s.get("id", s.get("name")) for s in steps]
-    assert names.index("promote") > names.index("Deploy stack")
+    assert names.index("promote") > names.index("Deploy stack with acceptance and recovery (NFR-100)")
     promote = _step(_jobs()["deploy-dev"], "promote")
     assert "if" not in promote, "a promotion record must not be written after a failed deployment"
     assert "scripts/pipeline/artefacts.py promote" in promote["run"]

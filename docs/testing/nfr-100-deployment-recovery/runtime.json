@@ -1,0 +1,984 @@
+{
+  "requirement": "NFR-100",
+  "fixture": "synthetic API/worker + SQLite; production coordinator and real Swarm",
+  "steps": [
+    {
+      "label": "start isolated daemon",
+      "command": [
+        "docker",
+        "run",
+        "-d",
+        "--privileged",
+        "--name",
+        "met148-dind-886a0d34fd",
+        "--label",
+        "metro.task=MET-148",
+        "docker:29-dind"
+      ],
+      "exit": 0,
+      "output": "e5afe8e938f19cfee876cf8ecb086cd82cc44b0ecfeaff63ef5c24d9e62dbfc3\n"
+    },
+    {
+      "label": "nested prerequisites",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "apk",
+        "add",
+        "--no-cache",
+        "python3",
+        "bash"
+      ],
+      "exit": 0,
+      "output": "( 1/13) Installing readline (8.3.3-r1)\n( 2/13) Installing bash (5.3.9-r2)\n  Executing bash-5.3.9-r2.post-install\n( 3/13) Installing libbz2 (1.0.8-r6)\n( 4/13) Installing libffi (3.8.3-r0)\n( 5/13) Installing libgcc (15.2.0-r9)\n( 6/13) Installing libstdc++ (15.2.0-r9)\n( 7/13) Installing mpdecimal (4.0.1-r0)\n( 8/13) Installing libpanelw (6.6_p20261114-r0)\n( 9/13) Installing sqlite-libs (3.54.1-r0)\n(10/13) Installing python3 (3.14.11-r0)\n(11/13) Installing python3-pycache-pyc0 (3.14.11-r0)\n(12/13) Installing pyc (3.14.11-r0)\n(13/13) Installing python3-pyc (3.14.11-r0)\nExecuting busybox-1.38.0-r9.trigger\nOK: 70.9 MiB in 66 packages\n"
+    },
+    {
+      "label": "initialize nested Swarm only",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "sh",
+        "-c",
+        "docker swarm init >/dev/null"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "verify task ownership",
+      "command": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{index .Config.Labels \"metro.task\"}}",
+        "met148-dind-886a0d34fd"
+      ],
+      "exit": 0,
+      "output": "MET-148\n"
+    },
+    {
+      "label": "outer context",
+      "command": [
+        "docker",
+        "context",
+        "show"
+      ],
+      "exit": 0,
+      "output": "desktop-linux\n"
+    },
+    {
+      "label": "outer swarm unchanged",
+      "command": [
+        "docker",
+        "info",
+        "--format",
+        "{{.Swarm.LocalNodeState}}"
+      ],
+      "exit": 0,
+      "output": "inactive\n"
+    },
+    {
+      "label": "nested version",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "docker version --format '{{.Server.Version}}'"
+      ],
+      "exit": 0,
+      "output": "29.10.1\n"
+    },
+    {
+      "label": "copy fixture/runtime",
+      "command": [
+        "docker",
+        "cp",
+        "C:\\Users\\egoro\\AppData\\Local\\Temp\\met148-fixture-a28zg_13/.",
+        "met148-dind-886a0d34fd:/exercise"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "build fixture a",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise && docker build --build-arg REVISION=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -t ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ."
+      ],
+      "exit": 0,
+      "output": "#0 building with \"default\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 156B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.13-alpine\n#2 DONE 1.3s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [internal] load build context\n#4 transferring context: 1.28kB done\n#4 DONE 0.0s\n\n#5 [1/2] FROM docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5\n#5 resolve docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5 0.0s done\n#5 sha256:6b44e06d39a7e915d18f595a8252f4d22cc424f8b761b6dbc0464c7d21c6616a 247B / 247B 0.1s done\n#5 sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9 0B / 12.69MB 0.3s\n#5 sha256:d912a9fc9da03294a087721a01fa91cd649a625d2f597061383890668fdb3a3f 0B / 412.03kB 0.2s\n#5 sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0B / 3.87MB 0.2s\n#5 sha256:d912a9fc9da03294a087721a01fa91cd649a625d2f597061383890668fdb3a3f 412.03kB / 412.03kB 0.4s done\n#5 sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9 3.15MB / 12.69MB 0.5s\n#5 sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 3.87MB / 3.87MB 0.6s done\n#5 sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9 7.34MB / 12.69MB 0.6s\n#5 extracting sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0.1s done\n#5 extracting sha256:d912a9fc9da03294a087721a01fa91cd649a625d2f597061383890668fdb3a3f 0.1s done\n#5 sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9 12.69MB / 12.69MB 0.8s done\n#5 extracting sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9\n#5 extracting sha256:1ee4583cbc0594db9762b2f8bd4cd6c4bb952ae33377675e1c4dba4ef11427e9 0.3s done\n#5 DONE 1.2s\n\n#5 [1/2] FROM docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5\n#5 extracting sha256:6b44e06d39a7e915d18f595a8252f4d22cc424f8b761b6dbc0464c7d21c6616a 0.0s done\n#5 DONE 1.2s\n\n#6 [2/2] COPY server.py /server.py\n#6 DONE 0.1s\n\n#7 exporting to image\n#7 exporting layers 0.1s done\n#7 exporting manifest sha256:457d55633d4b85e056530b10533e11e4a8200d520513798a1e77e8f36376656e done\n#7 exporting config sha256:9f2a8e3fdeded44804c800704ff58533b351ab0a7b82b68ceb521cb6ceec5fdf done\n#7 exporting attestation manifest sha256:750689a5b9835175a9497ba44a660cf627c1b903e195b60a07fdc645752a9331 0.0s done\n#7 exporting manifest list sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573 done\n#7 naming to ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa done\n#7 unpacking to ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 0.0s done\n#7 DONE 0.1s\n"
+    },
+    {
+      "label": "build fixture b",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise && docker build --build-arg REVISION=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -t ghcr.io/met148/isolated/fixture:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ."
+      ],
+      "exit": 0,
+      "output": "#0 building with \"default\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 156B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.13-alpine\n#2 DONE 0.2s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [internal] load build context\n#4 transferring context: 31B done\n#4 DONE 0.0s\n\n#5 [1/2] FROM docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5\n#5 resolve docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5 0.0s done\n#5 DONE 0.0s\n\n#6 [2/2] COPY server.py /server.py\n#6 CACHED\n\n#7 exporting to image\n#7 exporting layers done\n#7 exporting manifest sha256:1836e722f086ff7870edce35ba1553f52af96b049bcc4fa2ddf935824e39c15c done\n#7 exporting config sha256:5c7cada8784c398f4f1158d1eaa5f90b5d5f199eff8094c2f16fa2aa1ab63598 done\n#7 exporting attestation manifest sha256:1d8a7ab4d6620e9c98f3b31971d8d3927f0c467c31c6cd4002729c752760c70e done\n#7 exporting manifest list sha256:6fad81b73cf82b448457d7838cf9627d3a08ad47865ba58090ce24aeb3f23d6e done\n#7 naming to ghcr.io/met148/isolated/fixture:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb done\n#7 unpacking to ghcr.io/met148/isolated/fixture:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb done\n#7 DONE 0.1s\n"
+    },
+    {
+      "label": "build fixture c",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise && docker build --build-arg REVISION=cccccccccccccccccccccccccccccccccccccccc -t ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc ."
+      ],
+      "exit": 0,
+      "output": "#0 building with \"default\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 156B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.13-alpine\n#2 DONE 0.2s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [internal] load build context\n#4 transferring context: 31B done\n#4 DONE 0.0s\n\n#5 [1/2] FROM docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5\n#5 resolve docker.io/library/python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5 0.0s done\n#5 DONE 0.0s\n\n#6 [2/2] COPY server.py /server.py\n#6 CACHED\n\n#7 exporting to image\n#7 exporting layers done\n#7 exporting manifest sha256:3989d302f7ecb0f765b95900b445885c759b761c92c6c87d8f42c86ed2d8d63b done\n#7 exporting config sha256:f795f9c08e559398a69963bbcff4b91e0ba3aafe57b149c701bd8e415915a0dd done\n#7 exporting attestation manifest sha256:d9f339dae059f4d08d1ea5a8e5fed213b15c5c7be672599a892f44dab7c1ee7a done\n#7 exporting manifest list sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8 done\n#7 naming to ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc done\n#7 unpacking to ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc done\n#7 DONE 0.1s\n"
+    },
+    {
+      "label": "baseline",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; export TAG=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; python3 recover_release.py deploy --stack met148 --revision aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --state /exercise/state --file /exercise/stack.yml  --out /exercise/baseline.json"
+      ],
+      "exit": 0,
+      "output": "{\"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\", \"deployment\": \"pass\", \"recovery\": \"not-needed\"}\n"
+    },
+    {
+      "label": "read baseline",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/baseline.json"
+      ],
+      "exit": 0,
+      "output": "{\n  \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\",\n  \"deployment\": \"pass\",\n  \"recovery\": \"not-needed\"\n}"
+    },
+    {
+      "label": "accepted baseline",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/state/accepted-release.json"
+      ],
+      "exit": 0,
+      "output": "\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\",\n          \"Ports\": [\n            {\n              \"Protocol\": \"tcp\",\n              \"TargetPort\": 8000,\n              \"PublishedPort\": 18000,\n              \"PublishMode\": \"host\"\n            }\n          ]\n        }\n      }\n    },\n    \"met148_worker\": {\n      \"ID\": \"pglm2zgjmv7ijpdnpxr14kw00\",\n      \"Spec\": {\n        \"Name\": \"met148_worker\",\n        \"Labels\": {\n          \"com.docker.stack.image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n          \"com.docker.stack.namespace\": \"met148\",\n          \"metro.release.attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\"\n        },\n        \"TaskTemplate\": {\n          \"ContainerSpec\": {\n            \"Image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n            \"Labels\": {\n              \"com.docker.stack.namespace\": \"met148\"\n            },\n            \"Env\": [\n              \"ROLE=worker\"\n            ],\n            \"Privileges\": {\n              \"CredentialSpec\": null,\n              \"SELinuxContext\": null,\n              \"NoNewPrivileges\": false\n            },\n            \"StopGracePeriod\": 10000000000,\n            \"DNSConfig\": {},\n            \"Isolation\": \"default\"\n          },\n          \"Resources\": {},\n          \"RestartPolicy\": {\n            \"Condition\": \"any\",\n            \"Delay\": 5000000000,\n            \"MaxAttempts\": 0\n          },\n          \"Placement\": {},\n          \"Networks\": [\n            {\n              \"Target\": \"i9mzclz7bf6tr02b51nerifoj\",\n              \"Aliases\": [\n                \"worker\"\n              ]\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\"\n        }\n      }\n    }\n  }\n}"
+    },
+    {
+      "label": "real failed build blocks promotion",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; printf 'FROM alpine:3.23\nCOPY deliberately-missing-build-input /missing\n' > broken.Dockerfile; docker build -f broken.Dockerfile -t met148-broken . && echo promoted > /exercise/invalid-promotion"
+      ],
+      "exit": 1,
+      "output": "#0 building with \"default\" instance using docker driver\n\n#1 [internal] load build definition from broken.Dockerfile\n#1 transferring dockerfile: 108B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/alpine:3.23\n#2 DONE 1.1s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [internal] load build context\n#4 transferring context: 2B done\n#4 DONE 0.0s\n\n#5 [2/2] COPY deliberately-missing-build-input /missing\n#5 ERROR: failed to calculate checksum of ref 69ezhcncifahcsx3o4llysb7c::u6ru9jgdfcbjsgktzn5y16naa: \"/deliberately-missing-build-input\": not found\n\n#6 [1/2] FROM docker.io/library/alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\n#6 resolve docker.io/library/alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 done\n#6 CACHED\n------\n > [2/2] COPY deliberately-missing-build-input /missing:\n------\nbroken.Dockerfile:2\n--------------------\n   1 |     FROM alpine:3.23\n   2 | >>> COPY deliberately-missing-build-input /missing\n   3 |     \n--------------------\nERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref 69ezhcncifahcsx3o4llysb7c::u6ru9jgdfcbjsgktzn5y16naa: \"/deliberately-missing-build-input\": not found\n"
+    },
+    {
+      "label": "promotion absent",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "test ! -e /exercise/invalid-promotion"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "acceptance unchanged after build",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/state/accepted-release.json"
+      ],
+      "exit": 0,
+      "output": "\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\",\n          \"Ports\": [\n            {\n              \"Protocol\": \"tcp\",\n              \"TargetPort\": 8000,\n              \"PublishedPort\": 18000,\n              \"PublishMode\": \"host\"\n            }\n          ]\n        }\n      }\n    },\n    \"met148_worker\": {\n      \"ID\": \"pglm2zgjmv7ijpdnpxr14kw00\",\n      \"Spec\": {\n        \"Name\": \"met148_worker\",\n        \"Labels\": {\n          \"com.docker.stack.image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n          \"com.docker.stack.namespace\": \"met148\",\n          \"metro.release.attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\"\n        },\n        \"TaskTemplate\": {\n          \"ContainerSpec\": {\n            \"Image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n            \"Labels\": {\n              \"com.docker.stack.namespace\": \"met148\"\n            },\n            \"Env\": [\n              \"ROLE=worker\"\n            ],\n            \"Privileges\": {\n              \"CredentialSpec\": null,\n              \"SELinuxContext\": null,\n              \"NoNewPrivileges\": false\n            },\n            \"StopGracePeriod\": 10000000000,\n            \"DNSConfig\": {},\n            \"Isolation\": \"default\"\n          },\n          \"Resources\": {},\n          \"RestartPolicy\": {\n            \"Condition\": \"any\",\n            \"Delay\": 5000000000,\n            \"MaxAttempts\": 0\n          },\n          \"Placement\": {},\n          \"Networks\": [\n            {\n              \"Target\": \"i9mzclz7bf6tr02b51nerifoj\",\n              \"Aliases\": [\n                \"worker\"\n              ]\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\"\n        }\n      }\n    }\n  }\n}"
+    },
+    {
+      "label": "post failed-build smoke",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; export RELEASE_EXPECTED_REVISION=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; python3 probe.py --smoke"
+      ],
+      "exit": 0,
+      "output": "{\"status\": 200, \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"record\": \"MET148 durable ticket type\", \"configuration\": \"baseline\", \"ready\": true}\n"
+    },
+    {
+      "label": "startup candidate configuration",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat > /exercise/startup.json <<'JSON'\n{\"version\": \"3.8\", \"services\": {\"api\": {\"environment\": {\"CONFIGURATION\": \"candidate\"}}, \"worker\": {\"environment\": {\"FAIL_START\": \"1\"}}}}\nJSON"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "startup-failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; export TAG=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; python3 recover_release.py deploy --stack met148 --revision bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --state /exercise/state --file /exercise/stack.yml --file /exercise/startup.json --out /exercise/startup-failure.json"
+      ],
+      "exit": 1,
+      "output": "{\"revision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"attempt\": \"4ff45c12b72549e2aa6e823348affe9b\", \"deployment\": \"fail\", \"recovery\": \"pass\", \"error\": \"met148_worker: update rollback_completed\", \"failedPhase\": \"convergence\"}\n"
+    },
+    {
+      "label": "read startup-failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/startup-failure.json"
+      ],
+      "exit": 0,
+      "output": "{\n  \"revision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"attempt\": \"4ff45c12b72549e2aa6e823348affe9b\",\n  \"deployment\": \"fail\",\n  \"recovery\": \"pass\",\n  \"error\": \"met148_worker: update rollback_completed\",\n  \"failedPhase\": \"convergence\"\n}"
+    },
+    {
+      "label": "acceptance unchanged after startup failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/state/accepted-release.json"
+      ],
+      "exit": 0,
+      "output": "\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\",\n          \"Ports\": [\n            {\n              \"Protocol\": \"tcp\",\n              \"TargetPort\": 8000,\n              \"PublishedPort\": 18000,\n              \"PublishMode\": \"host\"\n            }\n          ]\n        }\n      }\n    },\n    \"met148_worker\": {\n      \"ID\": \"pglm2zgjmv7ijpdnpxr14kw00\",\n      \"Spec\": {\n        \"Name\": \"met148_worker\",\n        \"Labels\": {\n          \"com.docker.stack.image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n          \"com.docker.stack.namespace\": \"met148\",\n          \"metro.release.attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\"\n        },\n        \"TaskTemplate\": {\n          \"ContainerSpec\": {\n            \"Image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n            \"Labels\": {\n              \"com.docker.stack.namespace\": \"met148\"\n            },\n            \"Env\": [\n              \"ROLE=worker\"\n            ],\n            \"Privileges\": {\n              \"CredentialSpec\": null,\n              \"SELinuxContext\": null,\n              \"NoNewPrivileges\": false\n            },\n            \"StopGracePeriod\": 10000000000,\n            \"DNSConfig\": {},\n            \"Isolation\": \"default\"\n          },\n          \"Resources\": {},\n          \"RestartPolicy\": {\n            \"Condition\": \"any\",\n            \"Delay\": 5000000000,\n            \"MaxAttempts\": 0\n          },\n          \"Placement\": {},\n          \"Networks\": [\n            {\n              \"Target\": \"i9mzclz7bf6tr02b51nerifoj\",\n              \"Aliases\": [\n                \"worker\"\n              ]\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\"\n        }\n      }\n    }\n  }\n}"
+    },
+    {
+      "label": "readiness candidate configuration",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat > /exercise/readiness.json <<'JSON'\n{\"version\": \"3.8\", \"services\": {\"api\": {\"environment\": {\"FAIL_READY\": \"1\", \"CONFIGURATION\": \"candidate\"}}}}\nJSON"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "readiness-failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; export TAG=cccccccccccccccccccccccccccccccccccccccc; python3 recover_release.py deploy --stack met148 --revision cccccccccccccccccccccccccccccccccccccccc --state /exercise/state --file /exercise/stack.yml --file /exercise/readiness.json --out /exercise/readiness-failure.json"
+      ],
+      "exit": 1,
+      "output": "{\"revision\": \"cccccccccccccccccccccccccccccccccccccccc\", \"attempt\": \"0f0eb1d1f5f3498680a257d6b43d8ded\", \"deployment\": \"fail\", \"recovery\": \"pass\", \"error\": \"bash command failed (exit 1)\", \"failedPhase\": \"readiness\"}\n"
+    },
+    {
+      "label": "read readiness-failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/readiness-failure.json"
+      ],
+      "exit": 0,
+      "output": "{\n  \"revision\": \"cccccccccccccccccccccccccccccccccccccccc\",\n  \"attempt\": \"0f0eb1d1f5f3498680a257d6b43d8ded\",\n  \"deployment\": \"fail\",\n  \"recovery\": \"pass\",\n  \"error\": \"bash command failed (exit 1)\",\n  \"failedPhase\": \"readiness\"\n}"
+    },
+    {
+      "label": "failed readiness evidence",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/probes/failed.json"
+      ],
+      "exit": 0,
+      "output": "[{\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}, {\"status\": 503, \"error\": \"HTTPError\"}]"
+    },
+    {
+      "label": "acceptance unchanged after readiness failure",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cat /exercise/state/accepted-release.json"
+      ],
+      "exit": 0,
+      "output": "\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\",\n          \"Ports\": [\n            {\n              \"Protocol\": \"tcp\",\n              \"TargetPort\": 8000,\n              \"PublishedPort\": 18000,\n              \"PublishMode\": \"host\"\n            }\n          ]\n        }\n      }\n    },\n    \"met148_worker\": {\n      \"ID\": \"pglm2zgjmv7ijpdnpxr14kw00\",\n      \"Spec\": {\n        \"Name\": \"met148_worker\",\n        \"Labels\": {\n          \"com.docker.stack.image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n          \"com.docker.stack.namespace\": \"met148\",\n          \"metro.release.attempt\": \"f1f63ed55de64cf5a7678ef94795fe5f\"\n        },\n        \"TaskTemplate\": {\n          \"ContainerSpec\": {\n            \"Image\": \"ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573\",\n            \"Labels\": {\n              \"com.docker.stack.namespace\": \"met148\"\n            },\n            \"Env\": [\n              \"ROLE=worker\"\n            ],\n            \"Privileges\": {\n              \"CredentialSpec\": null,\n              \"SELinuxContext\": null,\n              \"NoNewPrivileges\": false\n            },\n            \"StopGracePeriod\": 10000000000,\n            \"DNSConfig\": {},\n            \"Isolation\": \"default\"\n          },\n          \"Resources\": {},\n          \"RestartPolicy\": {\n            \"Condition\": \"any\",\n            \"Delay\": 5000000000,\n            \"MaxAttempts\": 0\n          },\n          \"Placement\": {},\n          \"Networks\": [\n            {\n              \"Target\": \"i9mzclz7bf6tr02b51nerifoj\",\n              \"Aliases\": [\n                \"worker\"\n              ]\n            }\n          ],\n          \"ForceUpdate\": 0,\n          \"Runtime\": \"container\"\n        },\n        \"Mode\": {\n          \"Replicated\": {\n            \"Replicas\": 1\n          }\n        },\n        \"UpdateConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"rollback\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"RollbackConfig\": {\n          \"Parallelism\": 1,\n          \"FailureAction\": \"pause\",\n          \"Monitor\": 3000000000,\n          \"MaxFailureRatio\": 0,\n          \"Order\": \"stop-first\"\n        },\n        \"EndpointSpec\": {\n          \"Mode\": \"vip\"\n        }\n      }\n    }\n  }\n}"
+    },
+    {
+      "label": "recovered business smoke",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "cd /exercise; export REPO=met148/isolated POST_TIMEOUT_SECONDS=35 ROLLBACK_POST_CHECK='python3 /exercise/probe.py' RELEASE_SMOKE_COMMAND='python3 /exercise/probe.py --smoke'; export RELEASE_EXPECTED_REVISION=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; python3 probe.py --smoke"
+      ],
+      "exit": 0,
+      "output": "{\"status\": 200, \"revision\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"record\": \"MET148 durable ticket type\", \"configuration\": \"baseline\", \"ready\": true}\n"
+    },
+    {
+      "label": "recovered specs",
+      "command": [
+        "docker",
+        "exec",
+        "met148-dind-886a0d34fd",
+        "bash",
+        "-c",
+        "docker service inspect met148_api met148_worker"
+      ],
+      "exit": 0,
+      "output": "     \"FailureAction\": \"pause\",\n                \"Monitor\": 3000000000,\n                \"MaxFailureRatio\": 0,\n                \"Order\": \"stop-first\"\n            },\n            \"EndpointSpec\": {\n                \"Mode\": \"vip\"\n            }\n        },\n        \"PreviousSpec\": {\n            \"Name\": \"met148_worker\",\n            \"Labels\": {\n                \"com.docker.stack.image\": \"ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8\",\n                \"com.docker.stack.namespace\": \"met148\",\n                \"metro.release.attempt\": \"0f0eb1d1f5f3498680a257d6b43d8ded\"\n            },\n            \"TaskTemplate\": {\n                \"ContainerSpec\": {\n                    \"Image\": \"ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8\",\n                    \"Labels\": {\n                        \"com.docker.stack.namespace\": \"met148\"\n                    },\n                    \"Env\": [\n                        \"ROLE=worker\"\n                    ],\n                    \"Privileges\": {\n                        \"CredentialSpec\": null,\n                        \"SELinuxContext\": null,\n                        \"NoNewPrivileges\": false\n                    },\n                    \"Isolation\": \"default\"\n                },\n                \"Resources\": {},\n                \"Placement\": {},\n                \"Networks\": [\n                    {\n                        \"Target\": \"i9mzclz7bf6tr02b51nerifoj\",\n                        \"Aliases\": [\n                            \"worker\"\n                        ]\n                    }\n                ],\n                \"ForceUpdate\": 0,\n                \"Runtime\": \"container\"\n            },\n            \"Mode\": {\n                \"Replicated\": {\n                    \"Replicas\": 1\n                }\n            },\n            \"UpdateConfig\": {\n                \"Parallelism\": 1,\n                \"FailureAction\": \"rollback\",\n                \"Monitor\": 3000000000,\n                \"MaxFailureRatio\": 0,\n                \"Order\": \"stop-first\"\n            },\n            \"RollbackConfig\": {\n                \"Parallelism\": 1,\n                \"FailureAction\": \"pause\",\n                \"Monitor\": 3000000000,\n                \"MaxFailureRatio\": 0,\n                \"Order\": \"stop-first\"\n            },\n            \"EndpointSpec\": {\n                \"Mode\": \"vip\"\n            }\n        },\n        \"Endpoint\": {\n            \"Spec\": {\n                \"Mode\": \"vip\"\n            },\n            \"VirtualIPs\": [\n                {\n                    \"NetworkID\": \"i9mzclz7bf6tr02b51nerifoj\",\n                    \"Addr\": \"10.0.1.4/24\"\n                }\n            ]\n        },\n        \"UpdateStatus\": {\n            \"State\": \"completed\",\n            \"StartedAt\": \"2026-12-10T23:45:40.069679262Z\",\n            \"CompletedAt\": \"2026-12-10T23:45:57.36528849Z\",\n            \"Message\": \"update completed\"\n        }\n    }\n]\n"
+    }
+  ],
+  "result": "pass",
+  "outerContext": "desktop-linux",
+  "outerSwarm": "inactive",
+  "nestedVersion": "29.10.1",
+  "baseline": {
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "attempt": "f1f63ed55de64cf5a7678ef94795fe5f",
+    "deployment": "pass",
+    "recovery": "not-needed"
+  },
+  "acceptedBaseline": {
+    "identity": "6wy7krbo0gqy494sqg0rdkagp:met148",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "services": {
+      "met148_api": {
+        "ID": "c61fmsgrzb9n58r5oomsqcsfy",
+        "Spec": {
+          "Name": "met148_api",
+          "Labels": {
+            "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+            "com.docker.stack.namespace": "met148",
+            "metro.release.attempt": "f1f63ed55de64cf5a7678ef94795fe5f"
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+              "Labels": {
+                "com.docker.stack.namespace": "met148"
+              },
+              "Env": [
+                "CONFIGURATION=baseline"
+              ],
+              "Privileges": {
+                "CredentialSpec": null,
+                "SELinuxContext": null,
+                "NoNewPrivileges": false
+              },
+              "Mounts": [
+                {
+                  "Type": "volume",
+                  "Source": "met148_records",
+                  "Target": "/data",
+                  "VolumeOptions": {
+                    "Labels": {
+                      "com.docker.stack.namespace": "met148"
+                    }
+                  }
+                }
+              ],
+              "StopGracePeriod": 10000000000,
+              "DNSConfig": {},
+              "Isolation": "default"
+            },
+            "Resources": {},
+            "RestartPolicy": {
+              "Condition": "any",
+              "Delay": 5000000000,
+              "MaxAttempts": 0
+            },
+            "Placement": {},
+            "Networks": [
+              {
+                "Target": "i9mzclz7bf6tr02b51nerifoj",
+                "Aliases": [
+                  "api"
+                ]
+              }
+            ],
+            "ForceUpdate": 0,
+            "Runtime": "container"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 1
+            }
+          },
+          "UpdateConfig": {
+            "Parallelism": 1,
+            "FailureAction": "rollback",
+            "Monitor": 3000000000,
+            "MaxFailureRatio": 0,
+            "Order": "stop-first"
+          },
+          "RollbackConfig": {
+            "Parallelism": 1,
+            "FailureAction": "pause",
+            "Monitor": 3000000000,
+            "MaxFailureRatio": 0,
+            "Order": "stop-first"
+          },
+          "EndpointSpec": {
+            "Mode": "vip",
+            "Ports": [
+              {
+                "Protocol": "tcp",
+                "TargetPort": 8000,
+                "PublishedPort": 18000,
+                "PublishMode": "host"
+              }
+            ]
+          }
+        }
+      },
+      "met148_worker": {
+        "ID": "pglm2zgjmv7ijpdnpxr14kw00",
+        "Spec": {
+          "Name": "met148_worker",
+          "Labels": {
+            "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+            "com.docker.stack.namespace": "met148",
+            "metro.release.attempt": "f1f63ed55de64cf5a7678ef94795fe5f"
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+              "Labels": {
+                "com.docker.stack.namespace": "met148"
+              },
+              "Env": [
+                "ROLE=worker"
+              ],
+              "Privileges": {
+                "CredentialSpec": null,
+                "SELinuxContext": null,
+                "NoNewPrivileges": false
+              },
+              "StopGracePeriod": 10000000000,
+              "DNSConfig": {},
+              "Isolation": "default"
+            },
+            "Resources": {},
+            "RestartPolicy": {
+              "Condition": "any",
+              "Delay": 5000000000,
+              "MaxAttempts": 0
+            },
+            "Placement": {},
+            "Networks": [
+              {
+                "Target": "i9mzclz7bf6tr02b51nerifoj",
+                "Aliases": [
+                  "worker"
+                ]
+              }
+            ],
+            "ForceUpdate": 0,
+            "Runtime": "container"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 1
+            }
+          },
+          "UpdateConfig": {
+            "Parallelism": 1,
+            "FailureAction": "rollback",
+            "Monitor": 3000000000,
+            "MaxFailureRatio": 0,
+            "Order": "stop-first"
+          },
+          "RollbackConfig": {
+            "Parallelism": 1,
+            "FailureAction": "pause",
+            "Monitor": 3000000000,
+            "MaxFailureRatio": 0,
+            "Order": "stop-first"
+          },
+          "EndpointSpec": {
+            "Mode": "vip"
+          }
+        }
+      }
+    }
+  },
+  "startupFailure": {
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "attempt": "4ff45c12b72549e2aa6e823348affe9b",
+    "deployment": "fail",
+    "recovery": "pass",
+    "error": "met148_worker: update rollback_completed",
+    "failedPhase": "convergence"
+  },
+  "readinessFailure": {
+    "revision": "cccccccccccccccccccccccccccccccccccccccc",
+    "attempt": "0f0eb1d1f5f3498680a257d6b43d8ded",
+    "deployment": "fail",
+    "recovery": "pass",
+    "error": "bash command failed (exit 1)",
+    "failedPhase": "readiness"
+  },
+  "readinessObservations": [
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    },
+    {
+      "status": 503,
+      "error": "HTTPError"
+    }
+  ],
+  "recoveredRead": {
+    "status": 200,
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "record": "MET148 durable ticket type",
+    "configuration": "baseline",
+    "ready": true
+  },
+  "recoveredServices": [
+    {
+      "ID": "c61fmsgrzb9n58r5oomsqcsfy",
+      "Version": {
+        "Index": 112
+      },
+      "CreatedAt": "2026-12-10T23:44:37.822408184Z",
+      "UpdatedAt": "2026-12-10T23:45:57.370789758Z",
+      "Spec": {
+        "Name": "met148_api",
+        "Labels": {
+          "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+          "com.docker.stack.namespace": "met148",
+          "metro.release.attempt": "f1f63ed55de64cf5a7678ef94795fe5f"
+        },
+        "TaskTemplate": {
+          "ContainerSpec": {
+            "Image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+            "Labels": {
+              "com.docker.stack.namespace": "met148"
+            },
+            "Env": [
+              "CONFIGURATION=baseline"
+            ],
+            "Privileges": {
+              "CredentialSpec": null,
+              "SELinuxContext": null,
+              "NoNewPrivileges": false
+            },
+            "Mounts": [
+              {
+                "Type": "volume",
+                "Source": "met148_records",
+                "Target": "/data",
+                "VolumeOptions": {
+                  "Labels": {
+                    "com.docker.stack.namespace": "met148"
+                  }
+                }
+              }
+            ],
+            "StopGracePeriod": 10000000000,
+            "DNSConfig": {},
+            "Isolation": "default"
+          },
+          "Resources": {},
+          "RestartPolicy": {
+            "Condition": "any",
+            "Delay": 5000000000,
+            "MaxAttempts": 0
+          },
+          "Placement": {},
+          "Networks": [
+            {
+              "Target": "i9mzclz7bf6tr02b51nerifoj",
+              "Aliases": [
+                "api"
+              ]
+            }
+          ],
+          "ForceUpdate": 0,
+          "Runtime": "container"
+        },
+        "Mode": {
+          "Replicated": {
+            "Replicas": 1
+          }
+        },
+        "UpdateConfig": {
+          "Parallelism": 1,
+          "FailureAction": "rollback",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "RollbackConfig": {
+          "Parallelism": 1,
+          "FailureAction": "pause",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "EndpointSpec": {
+          "Mode": "vip",
+          "Ports": [
+            {
+              "Protocol": "tcp",
+              "TargetPort": 8000,
+              "PublishedPort": 18000,
+              "PublishMode": "host"
+            }
+          ]
+        }
+      },
+      "PreviousSpec": {
+        "Name": "met148_api",
+        "Labels": {
+          "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8",
+          "com.docker.stack.namespace": "met148",
+          "metro.release.attempt": "0f0eb1d1f5f3498680a257d6b43d8ded"
+        },
+        "TaskTemplate": {
+          "ContainerSpec": {
+            "Image": "ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8",
+            "Labels": {
+              "com.docker.stack.namespace": "met148"
+            },
+            "Env": [
+              "CONFIGURATION=candidate",
+              "FAIL_READY=1"
+            ],
+            "Privileges": {
+              "CredentialSpec": null,
+              "SELinuxContext": null,
+              "NoNewPrivileges": false
+            },
+            "Mounts": [
+              {
+                "Type": "volume",
+                "Source": "met148_records",
+                "Target": "/data",
+                "VolumeOptions": {
+                  "Labels": {
+                    "com.docker.stack.namespace": "met148"
+                  }
+                }
+              }
+            ],
+            "Isolation": "default"
+          },
+          "Resources": {},
+          "Placement": {},
+          "Networks": [
+            {
+              "Target": "i9mzclz7bf6tr02b51nerifoj",
+              "Aliases": [
+                "api"
+              ]
+            }
+          ],
+          "ForceUpdate": 0,
+          "Runtime": "container"
+        },
+        "Mode": {
+          "Replicated": {
+            "Replicas": 1
+          }
+        },
+        "UpdateConfig": {
+          "Parallelism": 1,
+          "FailureAction": "rollback",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "RollbackConfig": {
+          "Parallelism": 1,
+          "FailureAction": "pause",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "EndpointSpec": {
+          "Mode": "vip",
+          "Ports": [
+            {
+              "Protocol": "tcp",
+              "TargetPort": 8000,
+              "PublishedPort": 18000,
+              "PublishMode": "host"
+            }
+          ]
+        }
+      },
+      "Endpoint": {
+        "Spec": {
+          "Mode": "vip",
+          "Ports": [
+            {
+              "Protocol": "tcp",
+              "TargetPort": 8000,
+              "PublishedPort": 18000,
+              "PublishMode": "host"
+            }
+          ]
+        },
+        "Ports": [
+          {
+            "Protocol": "tcp",
+            "TargetPort": 8000,
+            "PublishedPort": 18000,
+            "PublishMode": "host"
+          }
+        ],
+        "VirtualIPs": [
+          {
+            "NetworkID": "i9mzclz7bf6tr02b51nerifoj",
+            "Addr": "10.0.1.2/24"
+          }
+        ]
+      },
+      "UpdateStatus": {
+        "State": "completed",
+        "StartedAt": "2026-12-10T23:45:40.03990139Z",
+        "CompletedAt": "2026-12-10T23:45:57.370784345Z",
+        "Message": "update completed"
+      }
+    },
+    {
+      "ID": "pglm2zgjmv7ijpdnpxr14kw00",
+      "Version": {
+        "Index": 111
+      },
+      "CreatedAt": "2026-12-10T23:44:37.826387605Z",
+      "UpdatedAt": "2026-12-10T23:45:57.365298317Z",
+      "Spec": {
+        "Name": "met148_worker",
+        "Labels": {
+          "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+          "com.docker.stack.namespace": "met148",
+          "metro.release.attempt": "f1f63ed55de64cf5a7678ef94795fe5f"
+        },
+        "TaskTemplate": {
+          "ContainerSpec": {
+            "Image": "ghcr.io/met148/isolated/fixture:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+            "Labels": {
+              "com.docker.stack.namespace": "met148"
+            },
+            "Env": [
+              "ROLE=worker"
+            ],
+            "Privileges": {
+              "CredentialSpec": null,
+              "SELinuxContext": null,
+              "NoNewPrivileges": false
+            },
+            "StopGracePeriod": 10000000000,
+            "DNSConfig": {},
+            "Isolation": "default"
+          },
+          "Resources": {},
+          "RestartPolicy": {
+            "Condition": "any",
+            "Delay": 5000000000,
+            "MaxAttempts": 0
+          },
+          "Placement": {},
+          "Networks": [
+            {
+              "Target": "i9mzclz7bf6tr02b51nerifoj",
+              "Aliases": [
+                "worker"
+              ]
+            }
+          ],
+          "ForceUpdate": 0,
+          "Runtime": "container"
+        },
+        "Mode": {
+          "Replicated": {
+            "Replicas": 1
+          }
+        },
+        "UpdateConfig": {
+          "Parallelism": 1,
+          "FailureAction": "rollback",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "RollbackConfig": {
+          "Parallelism": 1,
+          "FailureAction": "pause",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "EndpointSpec": {
+          "Mode": "vip"
+        }
+      },
+      "PreviousSpec": {
+        "Name": "met148_worker",
+        "Labels": {
+          "com.docker.stack.image": "ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8",
+          "com.docker.stack.namespace": "met148",
+          "metro.release.attempt": "0f0eb1d1f5f3498680a257d6b43d8ded"
+        },
+        "TaskTemplate": {
+          "ContainerSpec": {
+            "Image": "ghcr.io/met148/isolated/fixture:cccccccccccccccccccccccccccccccccccccccc@sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8",
+            "Labels": {
+              "com.docker.stack.namespace": "met148"
+            },
+            "Env": [
+              "ROLE=worker"
+            ],
+            "Privileges": {
+              "CredentialSpec": null,
+              "SELinuxContext": null,
+              "NoNewPrivileges": false
+            },
+            "Isolation": "default"
+          },
+          "Resources": {},
+          "Placement": {},
+          "Networks": [
+            {
+              "Target": "i9mzclz7bf6tr02b51nerifoj",
+              "Aliases": [
+                "worker"
+              ]
+            }
+          ],
+          "ForceUpdate": 0,
+          "Runtime": "container"
+        },
+        "Mode": {
+          "Replicated": {
+            "Replicas": 1
+          }
+        },
+        "UpdateConfig": {
+          "Parallelism": 1,
+          "FailureAction": "rollback",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "RollbackConfig": {
+          "Parallelism": 1,
+          "FailureAction": "pause",
+          "Monitor": 3000000000,
+          "MaxFailureRatio": 0,
+          "Order": "stop-first"
+        },
+        "EndpointSpec": {
+          "Mode": "vip"
+        }
+      },
+      "Endpoint": {
+        "Spec": {
+          "Mode": "vip"
+        },
+        "VirtualIPs": [
+          {
+            "NetworkID": "i9mzclz7bf6tr02b51nerifoj",
+            "Addr": "10.0.1.4/24"
+          }
+        ]
+      },
+      "UpdateStatus": {
+        "State": "completed",
+        "StartedAt": "2026-12-10T23:45:40.069679262Z",
+        "CompletedAt": "2026-12-10T23:45:57.36528849Z",
+        "Message": "update completed"
+      }
+    }
+  ],
+  "cleanupExit": 0,
+  "artifactManifestDigestsFromBuildOutput": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "sha256:2a6a51e269903897b78e3369b848fee53c6f55878beca5af8c13caaf408f0573",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "sha256:6fad81b73cf82b448457d7838cf9627d3a08ad47865ba58090ce24aeb3f23d6e",
+    "cccccccccccccccccccccccccccccccccccccccc": "sha256:0774b7d4986b206a95762b59990eac88e5af1bad7972bd7c56b04567bb8bc6d8"
+  }
+}

@@ -1,0 +1,156 @@
+
+=== lint: ruff check
+Downloading ruff (10.3MiB)
+ Downloaded ruff
+Installed 1 package in 3ms
+All checks passed!
+
+=== lint: ruff format --check
+888 files already formatted
+
+=== static-analysis gate self-test
+Downloading cpython-3.13.18-linux-x86_64-musl (download) (26.7MiB)
+ Downloaded cpython-3.13.18-linux-x86_64-musl (download)
+Downloading pygments (1.2MiB)
+ Downloaded pygments
+Installed 6 packages in 7ms
+...........                                                              [100%]
+11 passed in 1.87s
+
+=== contracts (NFR-006)
+ticket-purchased v1 schema matches the source models.
+ticket-validated v1 schema matches the source models.
+passenger-account-deleted v1 schema matches the source models.
+Ticketing AsyncAPI matches the event metadata and synthetic examples.
+ticketing OpenAPI matches the source routes and annotations.
+occupancy OpenAPI matches the source routes and annotations.
+payment-sim OpenAPI matches the source routes and annotations.
+PASS: complete synthetic TicketPurchased v1 example
+PASS: unknown additive envelope and payload fields remain accepted (TicketPurchased)
+PASS: rejected missing required payload.ticketId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.priceCents
+PASS: rejected invalid payload.passengerId
+PASS: rejected invalid occurredAt
+PASS: complete synthetic anonymized TicketValidated v1 example
+PASS: unknown additive envelope and payload fields remain accepted (TicketValidated)
+PASS: rejected missing required payload.stopId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.stopId
+PASS: rejected invalid payload.validatedAt
+PASS: rejected invalid occurredAt
+PASS: complete synthetic PassengerAccountDeleted v1 example without personal data
+PASS: unknown additive envelope and payload fields remain accepted (PassengerAccountDeleted)
+PASS: rejected missing required payload.passengerId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.passengerId
+PASS: rejected invalid payload.deletedAt
+Passed 26 event contract cases across TicketPurchased v1, TicketValidated v1 and PassengerAccountDeleted v1.
+PASS: real ticketing client and isolated payment-sim view — approval
+PASS: real ticketing client and isolated payment-sim view — decline
+PASS: real ticketing client and isolated payment-sim view — additive response field
+PASS: provider contract rejects a request missing currency
+Passed 4 HTTP contract cases against payment-sim contract 1.0.0.
+Provider payment operation was stubbed; no network, database or released-version compatibility was tested.
+PASS: TicketPurchased producer message accepted by isolated schema-only receiver probe
+PASS: TicketValidated anonymized producer message accepted by isolated schema-only receiver probe
+PASS: AsyncAPI 3.0.0 structure against pinned official schema (SHA-256 verified)
+PASS: 6 internal AsyncAPI references resolve
+PASS: TicketPurchased channel, operation, AMQP binding, schema, and example are consistent
+PASS: TicketValidated channel, operation, AMQP binding, schema, and example are consistent
+
+=== deployed-contracts: assertion guards
+Installed 22 packages in 15ms
+....                                                                     [100%]
+4 passed in 0.46s
+
+=== deployed-contracts: DATA-01 guards
+Installed 25 packages in 14ms
+.....                                                                    [100%]
+5 passed in 0.65s
+
+=== deployed-contracts: availability calculation (NFR-026)
+Installed 5 packages in 6ms
+..............................                                           [100%]
+30 passed in 1.21s
+
+=== deployed-contracts: dev/prod separation guards (NFR-095)
+...................                                                      [100%]
+19 passed in 0.92s
+
+=== containerisation guards (NFR-096)
+...............................................................          [100%]
+63 passed in 0.99s
+
+=== pipeline guards (NFR-091, NFR-093)
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+..............                                                           [100%]
+158 passed in 105.82s (0:01:45)
+
+=== architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards
+........................................................................ [ 68%]
+.................................                                        [100%]
+105 passed in 457.95s (0:07:37)
+
+=== tests: release (DEL-01, REL-01)
+..................                                                       [100%]
+18 passed in 0.34s
+
+=== tests: report (DEL-03)
+..........                                                               [100%]
+10 passed in 0.32s
+
+=== commit trailers (NFR-110..114)
+Checked 0 commit(s) in origin/main..HEAD (uncommitted changes are checked at commit time).
+
+=== secret scan (gitleaks)
+[90m11:46PM[0m [32mINF[0m [1m0 commits scanned.[0m
+[90m11:46PM[0m [32mINF[0m [1mscanned ~0 bytes (0) in 233ms[0m
+[90m11:46PM[0m [32mINF[0m [1mno leaks found[0m
+[90m11:46PM[0m [32mINF[0m [1mscanned ~1725843 bytes (1.73 MB) in 68.2ms[0m
+[90m11:46PM[0m [32mINF[0m [1mno leaks found[0m
+
+=== security: bandit
+realpath: --: No such file or directory
+
+=== security: Trivy (docker)
+Unable to find image 'aquasec/trivy:0.77.0' locally
+0.77.0: Pulling from aquasec/trivy
+80797454ceb7: Pulling fs layer
+82ef52dae778: Pulling fs layer
+7b229517ed22: Pulling fs layer
+7bf7b88f0919: Pulling fs layer
+44136fa355b3: Download complete
+80797454ceb7: Download complete
+7b229517ed22: Download complete
+084a5154a399: Download complete
+7b229517ed22: Pull complete
+82ef52dae778: Download complete
+27bf9a932b2a: Download complete
+82ef52dae778: Pull complete
+7bf7b88f0919: Download complete
+80797454ceb7: Pull complete
+7bf7b88f0919: Pull complete
+Digest: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+Status: Downloaded newer image for aquasec/trivy:0.77.0
+2026-12-10T23:48:27Z	INFO	[vulndb] Need to update DB
+2026-12-10T23:48:27Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-10T23:48:27Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-10T23:48:43Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-10T23:48:43Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-10T23:48:45Z	INFO	[npm] Run "npm install" to collect the license information of packages	dir="apps/web/node_modules"
+2026-12-10T23:48:45Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-12-10T23:48:45Z	INFO	Number of language-specific files	num=5
+2026-12-10T23:48:45Z	INFO	[npm] Detecting vulnerabilities...
+2026-12-10T23:48:45Z	INFO	[uv] Detecting vulnerabilities...
+
+Report Summary
+
+┌────────────────────────────────┬──────┬─────────────────┐

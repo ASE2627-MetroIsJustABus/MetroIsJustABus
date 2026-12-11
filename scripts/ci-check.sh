@@ -380,7 +380,8 @@ if changed "^apps/ticketing-service/|^contracts/|$SHARED"; then
       POSTGRES_DB=ticketing POSTGRES_USER=ticketing POSTGRES_PASSWORD_FILE="$S/db_password"
       JWT_PUBLIC_KEY_FILE="$S/jwt_public.pem" PAYMENT_SIM_URL=http://localhost:8001
       PAYMENT_SIM_TOKEN_FILE="$S/payment_sim_token" RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="$RMQ_PORT"
-      RABBITMQ_USER=metro_ci RABBITMQ_PASSWORD_FILE="$S/broker_password")
+      RABBITMQ_USER=metro_ci RABBITMQ_PASSWORD_FILE="$S/broker_password"
+      FAILURE_RECOVERY_RABBITMQ_CONTAINER="$RMQ_CONTAINER") # NFR-025: the broker-restart scenario restarts it
     gate "ticketing: makemigrations --check" run_in apps/ticketing-service "${TICKETING_ENV[@]}" \
       uv run --locked --group contracts python manage.py makemigrations --check --dry-run
     gate "tests: ticketing-service" run_in apps/ticketing-service "${TICKETING_ENV[@]}" \

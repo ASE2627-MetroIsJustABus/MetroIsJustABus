@@ -340,9 +340,7 @@ def test_production_deploys_the_dev_artefact_without_rebuilding() -> None:
         for marker in (
             "promotion-check.sh verify",
             "check-dev-environment.sh pre",
-            "run-ticketing-migrations.sh",
-            "docker stack deploy",
-            "check-dev-environment.sh post",
+            "recover_release.py deploy",
             "promotion-check.sh smoke",
         )
     ]
@@ -350,8 +348,12 @@ def test_production_deploys_the_dev_artefact_without_rebuilding() -> None:
     downloads = [s for s in steps if str(s.get("uses", "")).startswith("actions/download-artifact@")]
     assert downloads[0]["with"]["name"] == "dev-promotion-manifest"
     assert downloads[0]["with"]["run-id"] == "${{ github.event.workflow_run.id }}"
-    deploy_cmd = next(r for r in names if "docker stack deploy" in r)
-    assert "-c deploy/stack/dev.yml -c deploy/stack/prod.override.yml" in deploy_cmd
+    deploy_cmd = next(r for r in names if "recover_release.py deploy" in r)
+    coordinator = next(s for s in steps if "recover_release.py deploy" in str(s.get("run", "")))
+    assert coordinator["env"]["RELEASE_PREPARE"] == "bash scripts/deploy/run-ticketing-migrations.sh"
+    assert not coordinator.get("continue-on-error", False)
+    assert "if" not in coordinator
+    assert "--file deploy/stack/dev.yml --file deploy/stack/prod.override.yml" in deploy_cmd
 
 
 # --- Production stack override ----------------------------------------------------------------------------------

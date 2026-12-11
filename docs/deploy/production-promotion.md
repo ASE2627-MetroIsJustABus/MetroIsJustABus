@@ -54,7 +54,9 @@ labelled `prod`).
    - Docker with `docker swarm init`.
    - A self-hosted GitHub Actions runner for this repository with the labels `self-hosted` and `prod`. Do not give
      the prod VM the `dev` label.
-   - Published ports 8000–8003 and 8080, as in dev. Ingress and TLS are still open (MET-143).
+   - Published ports 8000–8003, 8080 and 8443, as in dev (an override cannot remove ports). External traffic uses
+     the web nginx over TLS on 8443 with the prod VM's own `web_tls_cert` / `web_tls_key` secrets; 8080 answers 308
+     (NFR-052, [nfr-052-tls.md](../testing/nfr-052-tls.md)). Block 8000–8003 at the host firewall.
 2. **GitHub environment `production`** (Settings → Environments):
    - required reviewers, at least one team member, and "Prevent self-review";
    - deployment branches: `main` only;

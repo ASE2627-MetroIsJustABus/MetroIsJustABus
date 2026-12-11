@@ -1,0 +1,531 @@
+
+=== lint: ruff check
+Downloading ruff (10.3MiB)
+ Downloaded ruff
+Installed 1 package in 2ms
+All checks passed!
+
+=== lint: ruff format --check
+891 files already formatted
+
+=== static-analysis gate self-test
+Downloading cpython-3.13.18-linux-x86_64-musl (download) (26.7MiB)
+ Downloaded cpython-3.13.18-linux-x86_64-musl (download)
+Downloading pygments (1.2MiB)
+ Downloaded pygments
+Installed 6 packages in 7ms
+...........                                                              [100%]
+11 passed in 1.49s
+
+=== contracts (NFR-006)
+ticket-purchased v1 schema matches the source models.
+ticket-validated v1 schema matches the source models.
+passenger-account-deleted v1 schema matches the source models.
+Ticketing AsyncAPI matches the event metadata and synthetic examples.
+ticketing OpenAPI matches the source routes and annotations.
+occupancy OpenAPI matches the source routes and annotations.
+payment-sim OpenAPI matches the source routes and annotations.
+PASS: complete synthetic TicketPurchased v1 example
+PASS: unknown additive envelope and payload fields remain accepted (TicketPurchased)
+PASS: rejected missing required payload.ticketId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.priceCents
+PASS: rejected invalid payload.passengerId
+PASS: rejected invalid occurredAt
+PASS: complete synthetic anonymized TicketValidated v1 example
+PASS: unknown additive envelope and payload fields remain accepted (TicketValidated)
+PASS: rejected missing required payload.stopId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.stopId
+PASS: rejected invalid payload.validatedAt
+PASS: rejected invalid occurredAt
+PASS: complete synthetic PassengerAccountDeleted v1 example without personal data
+PASS: unknown additive envelope and payload fields remain accepted (PassengerAccountDeleted)
+PASS: rejected missing required payload.passengerId
+PASS: rejected unsupported version
+PASS: rejected unsupported type
+PASS: rejected unsupported producer
+PASS: rejected invalid payload.passengerId
+PASS: rejected invalid payload.deletedAt
+Passed 26 event contract cases across TicketPurchased v1, TicketValidated v1 and PassengerAccountDeleted v1.
+PASS: real ticketing client and isolated payment-sim view — approval
+PASS: real ticketing client and isolated payment-sim view — decline
+PASS: real ticketing client and isolated payment-sim view — additive response field
+PASS: provider contract rejects a request missing currency
+Passed 4 HTTP contract cases against payment-sim contract 1.0.0.
+Provider payment operation was stubbed; no network, database or released-version compatibility was tested.
+PASS: TicketPurchased producer message accepted by isolated schema-only receiver probe
+PASS: TicketValidated anonymized producer message accepted by isolated schema-only receiver probe
+PASS: AsyncAPI 3.0.0 structure against pinned official schema (SHA-256 verified)
+PASS: 6 internal AsyncAPI references resolve
+PASS: TicketPurchased channel, operation, AMQP binding, schema, and example are consistent
+PASS: TicketValidated channel, operation, AMQP binding, schema, and example are consistent
+
+=== deployed-contracts: assertion guards
+Installed 22 packages in 16ms
+....                                                                     [100%]
+4 passed in 0.25s
+
+=== deployed-contracts: DATA-01 guards
+Installed 25 packages in 16ms
+.....                                                                    [100%]
+5 passed in 0.32s
+
+=== deployed-contracts: availability calculation (NFR-026)
+Installed 5 packages in 6ms
+..............................                                           [100%]
+30 passed in 0.88s
+
+=== deployed-contracts: dev/prod separation guards (NFR-095)
+...................                                                      [100%]
+19 passed in 0.52s
+
+=== containerisation guards (NFR-096)
+...............................................................          [100%]
+63 passed in 0.60s
+
+=== pipeline guards (NFR-091, NFR-093)
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+...............                                                          [100%]
+159 passed in 38.35s
+
+=== architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards
+........................................................................ [ 68%]
+.................................                                        [100%]
+105 passed in 5.14s
+
+=== tests: release (DEL-01, REL-01)
+..................                                                       [100%]
+18 passed in 0.10s
+
+=== tests: report (DEL-03)
+..........                                                               [100%]
+10 passed in 0.05s
+
+=== commit trailers (NFR-110..114)
+Checked 0 commit(s) in origin/main..HEAD (uncommitted changes are checked at commit time).
+
+=== secret scan (gitleaks)
+[90m11:52PM[0m [32mINF[0m [1m0 commits scanned.[0m
+[90m11:52PM[0m [32mINF[0m [1mscanned ~0 bytes (0) in 246ms[0m
+[90m11:52PM[0m [32mINF[0m [1mno leaks found[0m
+[90m11:52PM[0m [32mINF[0m [1mscanned ~1944032 bytes (1.94 MB) in 88.4ms[0m
+[90m11:52PM[0m [32mINF[0m [1mno leaks found[0m
+
+=== security: bandit
+
+=== security: Trivy (docker)
+Unable to find image 'aquasec/trivy:0.77.0' locally
+0.77.0: Pulling from aquasec/trivy
+80797454ceb7: Pulling fs layer
+82ef52dae778: Pulling fs layer
+7bf7b88f0919: Pulling fs layer
+7b229517ed22: Pulling fs layer
+44136fa355b3: Download complete
+80797454ceb7: Download complete
+82ef52dae778: Download complete
+7b229517ed22: Download complete
+7b229517ed22: Pull complete
+084a5154a399: Download complete
+27bf9a932b2a: Download complete
+82ef52dae778: Pull complete
+7bf7b88f0919: Download complete
+80797454ceb7: Pull complete
+7bf7b88f0919: Pull complete
+Digest: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+Status: Downloaded newer image for aquasec/trivy:0.77.0
+2026-12-10T23:52:36Z	INFO	[vulndb] Need to update DB
+2026-12-10T23:52:36Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-10T23:52:36Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-10T23:52:51Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-10T23:52:51Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-10T23:52:51Z	INFO	[npm] Run "npm install" to collect the license information of packages	dir="apps/web/node_modules"
+2026-12-10T23:52:51Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-12-10T23:52:51Z	INFO	Number of language-specific files	num=5
+2026-12-10T23:52:51Z	INFO	[npm] Detecting vulnerabilities...
+2026-12-10T23:52:51Z	INFO	[uv] Detecting vulnerabilities...
+
+Report Summary
+
+┌────────────────────────────────┬──────┬─────────────────┐
+│             Target             │ Type │ Vulnerabilities │
+├────────────────────────────────┼──────┼─────────────────┤
+│ apps/occupancy-service/uv.lock │  uv  │        0        │
+├────────────────────────────────┼──────┼─────────────────┤
+│ apps/ticketing-service/uv.lock │  uv  │        0        │
+├────────────────────────────────┼──────┼─────────────────┤
+│ apps/web/package-lock.json     │ npm  │        0        │
+├────────────────────────────────┼──────┼─────────────────┤
+│ packages/metro_common/uv.lock  │  uv  │        0        │
+├────────────────────────────────┼──────┼─────────────────┤
+│ simulators/payment-sim/uv.lock │  uv  │        0        │
+└────────────────────────────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+=== tests: metro_common
+....................................                                     [100%]
+36 passed in 0.18s
+
+=== tests: disruption-sim
+Using CPython 3.13.18
+Creating virtual environment at: .venv
+   Building disruption-sim @ file:///repo/simulators/disruption-sim
+Downloading ruff (10.4MiB)
+      Built disruption-sim @ file:///repo/simulators/disruption-sim
+ Downloaded ruff
+Installed 27 packages in 32ms
+...                                                                      [100%]
+3 passed in 0.47s
+
+=== tests: payment-sim
+Installed 6 packages in 7ms
+..................................................                       [100%]
+50 passed in 0.43s
+
+=== tests: core-backend
+Using CPython 3.13.18
+Creating virtual environment at: .venv
+Downloading psycopg-binary (3.5MiB)
+ Downloaded psycopg-binary
+Installed 46 packages in 295ms
+
+==================================== ERRORS ====================================
+___________ ERROR collecting schedules/tests/test_nfr033_timezone.py ___________
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/zoneinfo/_common.py:12: in load_tzdata
+    path = resources.files(package_name).joinpath(resource_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:46: in wrapper
+    return func(anchor)
+           ^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:56: in files
+    return from_package(resolve(anchor))
+                        ^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/functools.py:934: in wrapper
+    return dispatch(args[0].__class__)(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:82: in _
+    return importlib.import_module(cand)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1312: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1312: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1333: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'tzdata'
+
+During handling of the above exception, another exception occurred:
+schedules/tests/test_nfr033_timezone.py:22: in <module>
+    LISBON_TZ = ZoneInfo("Europe/Lisbon")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/zoneinfo/_common.py:29: in load_tzdata
+    raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
+E   zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Europe/Lisbon'
+=========================== short test summary info ============================
+ERROR schedules/tests/test_nfr033_timezone.py - zoneinfo._common.ZoneInfoNotF...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+5 deselected, 1 error in 1.96s
+
+=== tests: notification-service
+Using CPython 3.13.18
+Creating virtual environment at: .venv
+Installed 61 packages in 266ms
+........................................................................ [ 34%]
+........................................................................ [ 69%]
+................................................................         [100%]
+208 passed, 5 deselected in 7.98s
+
+=== integration: core-backend (starting postgres:17 + rabbitmq:4.3-management)
+Unable to find image 'postgres:17' locally
+17: Pulling from library/postgres
+40748add9f4f: Pulling fs layer
+a7589d02dec6: Pulling fs layer
+09a41098055b: Pulling fs layer
+5560a5ec5caf: Pulling fs layer
+cab0e189e71d: Pulling fs layer
+2149995cda83: Pulling fs layer
+7bc04a78df3b: Pulling fs layer
+9c65968cf2ec: Pulling fs layer
+bc01b986a545: Pulling fs layer
+56af9fffdfa1: Pulling fs layer
+41741ad8f18b: Pulling fs layer
+6c01c7b031f6: Pulling fs layer
+c5d30bae042e: Pulling fs layer
+a7589d02dec6: Download complete
+cab0e189e71d: Download complete
+5560a5ec5caf: Download complete
+09a41098055b: Download complete
+7bc04a78df3b: Download complete
+9c65968cf2ec: Download complete
+2149995cda83: Download complete
+56af9fffdfa1: Download complete
+41741ad8f18b: Download complete
+6c01c7b031f6: Download complete
+c5d30bae042e: Download complete
+66b88252486e: Download complete
+40748add9f4f: Download complete
+817f3e423ed6: Download complete
+c5d30bae042e: Pull complete
+40748add9f4f: Pull complete
+09a41098055b: Pull complete
+cab0e189e71d: Pull complete
+5560a5ec5caf: Pull complete
+7bc04a78df3b: Pull complete
+9c65968cf2ec: Pull complete
+2149995cda83: Pull complete
+bc01b986a545: Download complete
+56af9fffdfa1: Pull complete
+bc01b986a545: Pull complete
+a7589d02dec6: Pull complete
+41741ad8f18b: Pull complete
+6c01c7b031f6: Pull complete
+Digest: sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+Status: Downloaded newer image for postgres:17
+Unable to find image 'rabbitmq:4.3-management' locally
+4.3-management: Pulling from library/rabbitmq
+1c666e592b57: Pulling fs layer
+6d5db1faa7c1: Pulling fs layer
+f9ce935c16b0: Pulling fs layer
+837963a949e1: Pulling fs layer
+ce973bbc39b4: Pulling fs layer
+213411633087: Pulling fs layer
+df2fcc31e312: Pulling fs layer
+245c91b0e5fd: Pulling fs layer
+ab854f9e7a38: Pulling fs layer
+e4248b459610: Pulling fs layer
+cbf8c37e99be: Pulling fs layer
+ce973bbc39b4: Download complete
+df2fcc31e312: Download complete
+6d5db1faa7c1: Download complete
+1c666e592b57: Download complete
+f9ce935c16b0: Download complete
+837963a949e1: Download complete
+e4248b459610: Download complete
+cbf8c37e99be: Download complete
+213411633087: Download complete
+56ece26a6885: Download complete
+12f645512e4e: Download complete
+245c91b0e5fd: Download complete
+ab854f9e7a38: Download complete
+245c91b0e5fd: Pull complete
+ab854f9e7a38: Pull complete
+e4248b459610: Pull complete
+cbf8c37e99be: Pull complete
+213411633087: Pull complete
+ce973bbc39b4: Pull complete
+df2fcc31e312: Pull complete
+6d5db1faa7c1: Pull complete
+f9ce935c16b0: Pull complete
+837963a949e1: Pull complete
+1c666e592b57: Pull complete
+Digest: sha256:232bd41fe23db3dc49f27eb78b978d67e0a1dfd05375a1334a2093df44fee701
+Status: Downloaded newer image for rabbitmq:4.3-management
+
+=== integration: core-backend (NFR-081, no skips)
+
+==================================== ERRORS ====================================
+___________ ERROR collecting schedules/tests/test_nfr033_timezone.py ___________
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/zoneinfo/_common.py:12: in load_tzdata
+    path = resources.files(package_name).joinpath(resource_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:46: in wrapper
+    return func(anchor)
+           ^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:56: in files
+    return from_package(resolve(anchor))
+                        ^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/functools.py:934: in wrapper
+    return dispatch(args[0].__class__)(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/resources/_common.py:82: in _
+    return importlib.import_module(cand)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1312: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1312: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1404: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1369: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1333: in _find_and_load_unlocked
+    ???
+E   ModuleNotFoundError: No module named 'tzdata'
+
+During handling of the above exception, another exception occurred:
+schedules/tests/test_nfr033_timezone.py:22: in <module>
+    LISBON_TZ = ZoneInfo("Europe/Lisbon")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.local/share/uv/python/cpython-3.13.18-linux-x86_64-musl/lib/python3.13/zoneinfo/_common.py:29: in load_tzdata
+    raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
+E   zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Europe/Lisbon'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+324 deselected, 1 error in 0.64s
+
+=== integration: notification-service (starting postgres:17 + rabbitmq:4.3-management)
+
+=== integration: notification-service (NFR-081, no skips)
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+notifications/tests/test_dead_letter_recovery.py::test_failed_event_is_retained_with_context_and_replayed_once_without_duplicate_effect
+notifications/tests/test_dead_letter_recovery.py::test_failed_event_is_retained_with_context_and_replayed_once_without_duplicate_effect
+notifications/tests/test_dead_letter_recovery.py::test_failed_event_is_retained_with_context_and_replayed_once_without_duplicate_effect
+notifications/tests/test_dead_letter_recovery.py::test_failed_event_is_retained_with_context_and_replayed_once_without_duplicate_effect
+notifications/tests/test_message_ordering.py::test_real_broker_delayed_reordered_core_changes_and_purchases_after_restart
+notifications/tests/test_message_ordering.py::test_real_broker_delayed_reordered_core_changes_and_purchases_after_restart
+notifications/tests/test_purchase_relay_rabbitmq.py::test_committed_purchase_relay_consumer_and_redelivery
+  /repo/apps/notification-service/notifications/events/consumer.py:101: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    self.connection = pika.BlockingConnection(parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 208 deselected, 7 warnings in 2.29s
+ok   notification-service-integration: tests 5, failures 0, errors 0, skipped 0
+
+=== tests: ticketing-service (starting postgres:17 + rabbitmq:4.3-management)
+
+=== ticketing: makemigrations --check
+No changes detected
+
+=== tests: ticketing-service
+........................................................................ [ 20%]
+...................................s.................................... [ 40%]
+........................................................................ [ 60%]
+........................................................................ [ 80%]
+........................................................................ [100%]
+=============================== warnings summary ===============================
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+  /repo/apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py:51: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    connection = pika.BlockingConnection(
+
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+  /repo/apps/ticketing-service/outbox/publisher.py:148: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    self.connection = pika.BlockingConnection(parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+359 passed, 1 skipped, 3 warnings in 8.70s
+
+=== integration: ticketing-service (NFR-081, no skips)
+........................................................................ [ 39%]
+........................................................................ [ 78%]
+........................................                                 [100%]
+=============================== warnings summary ===============================
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+  /repo/apps/ticketing-service/outbox/tests/test_outbox_rabbitmq.py:51: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    connection = pika.BlockingConnection(
+
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+outbox/tests/test_outbox_rabbitmq.py::test_completed_purchase_event_is_published_once_and_matches_the_contract
+  /repo/apps/ticketing-service/outbox/publisher.py:148: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    self.connection = pika.BlockingConnection(parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+184 passed, 176 deselected, 3 warnings in 9.30s
+ok   ticketing-service-integration: tests 184, failures 0, errors 0, skipped 0
+
+=== tests: occupancy-service (starting postgres:17 + rabbitmq:4.3-management)
+
+=== occupancy: makemigrations --check
+No changes detected
+
+=== tests: occupancy-service
+........................................................................ [ 88%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+occupancy/tests/test_dead_letter_recovery.py::test_exhausted_event_is_retained_with_context_and_replayed_once_without_duplicate_effect
+  /repo/apps/occupancy-service/occupancy/tests/test_dead_letter_recovery.py:92: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    conn = pika.BlockingConnection(
+
+occupancy/tests/test_dead_letter_recovery.py: 4 warnings
+occupancy/tests/test_idempotency.py: 1 warning
+occupancy/tests/test_message_ordering.py: 2 warnings
+occupancy/tests/test_nfr031_propagation.py: 4 warnings
+  /repo/apps/occupancy-service/occupancy/events/consumer.py:81: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    self.connection = pika.BlockingConnection(params)
+
+occupancy/tests/test_idempotency.py::test_real_rabbitmq_bounded_retries_non_blocking_queue_and_isolated_dlq_routing
+  /repo/apps/occupancy-service/occupancy/tests/test_idempotency.py:349: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    conn = pika.BlockingConnection(
+
+occupancy/tests/test_nfr031_propagation.py::test_normal_path_validation_visible_in_occupancy_within_30_s
+occupancy/tests/test_nfr031_propagation.py::test_worst_case_retry_ladder_stays_within_30_s
+occupancy/tests/test_nfr031_propagation.py::test_backlog_retained_during_outage_drains_within_60_s_of_consumer_start
+  /repo/apps/occupancy-service/occupancy/tests/test_nfr031_propagation.py:64: DeprecationWarning: BlockingConnection is deprecated and will be removed in Pika 2.0. Use Connection instead, which runs its own IOLoop on a background thread and provides a thread-safe blocking API that does not stall heartbeats on slow message processing. See https://pika.github.io/pika/latest/modules/adapters/thread_safe/
+    conn = pika.BlockingConnection(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+81 passed, 16 warnings in 48.81s
+
+=== Summary (base origin/main)
+lint: ruff check                   PASS        1s
+lint: ruff format --check          PASS        0s
+static-analysis gate self-test     PASS        7s
+contracts (NFR-006)                PASS       18s
+deployed-contracts: assertion guards PASS        1s
+deployed-contracts: DATA-01 guards PASS        1s
+deployed-contracts: availability calculation (NFR-026) PASS        1s
+deployed-contracts: dev/prod separation guards (NFR-095) PASS        1s
+containerisation guards (NFR-096)  PASS        1s
+pipeline guards (NFR-091, NFR-093) PASS       38s
+architecture: NFR-004, NFR-020, NFR-032, NFR-090 guards PASS        6s
+tests: release (DEL-01, REL-01)    PASS        0s
+tests: report (DEL-03)             PASS        0s
+commit trailers (NFR-110..114)     PASS        0s
+secret scan (gitleaks)             PASS        2s
+security: bandit                   PASS        2s
+security: Trivy (docker)           PASS       22s
+tests: metro_common                PASS        1s
+tests: disruption-sim              PASS        2s
+tests: payment-sim                 PASS        2s
+tests: core-backend                FAIL        5s
+tests: notification-service        PASS       10s
+integration: core-backend (NFR-081, no skips) FAIL        1s
+integration: notification-service (NFR-081, no skips) PASS        3s
+ticketing: makemigrations --check  PASS        1s
+tests: ticketing-service           PASS       10s
+integration: ticketing-service (NFR-081, no skips) PASS       11s
+occupancy: makemigrations --check  PASS        1s
+tests: occupancy-service           PASS       50s
+Some gates FAILED: fix them before committing.
