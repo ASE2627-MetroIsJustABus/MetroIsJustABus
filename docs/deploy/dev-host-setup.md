@@ -8,7 +8,7 @@ first deploy, and the manual prerequisites that cannot be in git.
 
 The dev environment itself is defined in [`deploy/stack/dev.yml`](../../deploy/stack/dev.yml) and the `deploy-dev`
 job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), and documented in
-[`docs/deploy/dev-environment.md`](dev-environment.md). Together they define the 16-service / 14-secret stack
+[`docs/deploy/dev-environment.md`](dev-environment.md). Together they define the 16-service / 16-secret stack
 (databases, RabbitMQ, APIs, workers, `occupancy-service`, `web`, migrations, per-database internal networks, and the
 pre/post checks in [`scripts/deploy/check-dev-environment.sh`](../../scripts/deploy/check-dev-environment.sh)). The setup
 script below reads secret and network names directly from `dev.yml`.
@@ -57,6 +57,10 @@ What it does, in order. A re-run changes nothing that exists and prints `Done: 0
      system also needs.
    - `*jwt_private_key` / `*jwt_public_key` with no file: a new RSA 2048 key pair, created only when both halves are
      missing.
+   - `*tls_cert` / `*tls_key` with no file (NFR-052, `web_tls_cert` / `web_tls_key`): one self-signed certificate and
+     key, SANs `TLS_SANS` (default `DNS:metro.dei.uc.pt,IP:10.17.0.81`), valid `TLS_DAYS` (default 365) days,
+     created only when both are missing. For a real certificate pass both with `--secret-file` instead. Rotation:
+     [nfr-052-tls.md](../testing/nfr-052-tls.md).
    - Every other name: 32 random bytes, base64.
 
    Values go straight from the generator or file into `docker secret create` and are never printed.

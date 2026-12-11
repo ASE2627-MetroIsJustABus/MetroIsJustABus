@@ -282,6 +282,9 @@ jobs:
       # tests every component, builds every deployed image and blocks deployment on any failure.
       - name: Run pytest
         run: uv run --no-project --python 3.13 --with pytest --with pyyaml python -m pytest tests/architecture -q
+      # NFR-025 / NFR-085: the no-Docker failure and recovery scenarios; the report is printed to the log.
+      - name: Failure and recovery scenarios (fast tier)
+        run: OUT_DIR="$RUNNER_TEMP/nfr025-fast" bash scripts/test/run-failure-recovery.sh --fast
 
   secret-scan:
     name: Secret scan (gitleaks)
@@ -634,6 +637,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           PAYMENT_SIM_URL: http://localhost:8001
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          FAILURE_RECOVERY_RABBITMQ_CONTAINER: ${{ job.services.rabbitmq.id }}  # NFR-025 broker-restart test
         # The test schema is built from the models (--no-migrations); the step above fails if they differ
         # from the committed migrations. The tests still use PostgreSQL.
         run: uv run --locked --group contracts --with pytest --with pytest-django --with pytest-cov pytest --no-migrations -m "not system" --cov=. --cov-config=../../.coveragerc --cov-report=term-missing --cov-fail-under=80
@@ -667,6 +671,7 @@ jobs:
           JWT_PUBLIC_KEY_FILE: ${{ runner.temp }}/secrets/jwt_public.pem
           PAYMENT_SIM_URL: http://localhost:8001
           PAYMENT_SIM_TOKEN_FILE: ${{ runner.temp }}/secrets/payment_sim_token
+          FAILURE_RECOVERY_RABBITMQ_CONTAINER: ${{ job.services.rabbitmq.id }}  # NFR-025 broker-restart test
         run: |
           uv run --locked --group contracts --with pytest --with pytest-django pytest --no-migrations -m integration -rs --junitxml "$RUNNER_TEMP/ticketing-integration.xml"
           python3 ../../scripts/ci/junit_gate.py "$RUNNER_TEMP/ticketing-integration.xml"
@@ -1201,6 +1206,7 @@ jobs:
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
       - name: Check dev environment after deploy (replicas and health)
         run: bash scripts/deploy/check-dev-environment.sh post
+      - run: bash scripts/deploy/check-tls.sh 127.0.0.1 # NFR-052: HTTPS, TLS 1.2+, expiry, HTTP 308
       # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
       - name: Download artefact manifest
         uses: actions/download-artifact@v4

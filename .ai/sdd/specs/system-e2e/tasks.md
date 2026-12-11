@@ -3,7 +3,7 @@
 NFR-082 (Must): automated system/E2E tests exercise complete scenarios across the deployed components, covering
 representative consultation, purchase, validation and notification flows, passenger and staff workflows, and failure
 and recovery; scenarios are traceable to requirements and execution results are retained. Linear: MET-131. Status:
-proposed with the implementation in the same pull request.
+proposed with the implementation in the same pull request; approved by xia on 2026-12-11 (PR #151 review).
 
 | ID | Task | Done when |
 |---|---|---|
