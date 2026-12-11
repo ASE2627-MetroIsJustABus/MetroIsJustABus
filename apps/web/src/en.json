@@ -161,5 +161,8 @@
   "accountDeleted": "Your account was deleted and you are signed out.",
   "degradedSaved": "Showing saved information from {{date, datetime(dateStyle: short; timeStyle: short; timeZone: Europe/Lisbon)}}. Live information is unavailable right now.",
   "retry": "Retry",
-  "degradedLabel": "Limited service"
+  "degradedLabel": "Limited service",
+  "titleLine": "Line details",
+  "titleStop": "Stop departures",
+  "titleTrip": "Trip details"
 }

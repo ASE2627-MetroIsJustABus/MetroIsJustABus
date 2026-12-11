@@ -1,0 +1,55 @@
+NFR-061 (MET-122) axe-core results per screen, WCAG tags wcag2a, wcag2aa, wcag21a, wcag21aa
+Run 2026-12-11, @axe-core/playwright 4.14.1, Microsoft Edge (PW_CHANNEL=msedge), vite preview of the build, all APIs mocked (page.route).
+The spec fails on serious or critical violations; minor and moderate are listed here.
+
+BEFORE fixes (MET-122 base, 58b7586):
+  a11y-desktop network: lines and search                  passes= 23  violations: none
+  a11y-desktop line detail                                passes= 16  violations: none
+  a11y-desktop stop departure board                       passes= 20  violations: none
+  a11y-desktop trip detail with crowding                  passes= 16  violations: none
+  a11y-desktop disruptions with filters                   passes= 21  violations: none
+  a11y-desktop degraded banner (saved data)               passes= 26  violations: none
+  a11y-desktop register form                              passes= 20  violations: none
+  a11y-desktop register form with error                   passes= 23  violations: none
+  a11y-desktop sign-in form                               passes= 20  violations: none
+  a11y-desktop ticket types, My tickets, profile, inbox   passes= 23  violations: none
+  a11y-desktop purchase confirmation and My tickets       passes= 26  violations: none
+  a11y-mobile  network: lines and search                  passes= 23  violations: none
+  a11y-mobile  line detail                                passes= 16  violations: none
+  a11y-mobile  stop departure board                       passes= 20  violations: none
+  a11y-mobile  trip detail with crowding                  passes= 16  violations: none
+  a11y-mobile  disruptions with filters                   passes= 21  violations: none
+  a11y-mobile  degraded banner (saved data)               passes= 26  violations: none
+  a11y-mobile  register form                              passes= 20  violations: none
+  a11y-mobile  register form with error                   passes= 23  violations: none
+  a11y-mobile  sign-in form                               passes= 20  violations: none
+  a11y-mobile  ticket types, My tickets, profile, inbox   passes= 23  violations: none
+  a11y-mobile  purchase confirmation and My tickets       passes= 26  violations: none
+
+AFTER fixes:
+  a11y-desktop network: lines and search                  passes= 23  violations: none
+  a11y-desktop line detail                                passes= 16  violations: none
+  a11y-desktop stop departure board                       passes= 20  violations: none
+  a11y-desktop trip detail with crowding                  passes= 16  violations: none
+  a11y-desktop disruptions with filters                   passes= 21  violations: none
+  a11y-desktop degraded banner (saved data)               passes= 26  violations: none
+  a11y-desktop register form                              passes= 20  violations: none
+  a11y-desktop register form with error                   passes= 24  violations: none
+  a11y-desktop sign-in form                               passes= 20  violations: none
+  a11y-desktop ticket types, My tickets, profile, inbox   passes= 23  violations: none
+  a11y-desktop purchase confirmation and My tickets       passes= 26  violations: none
+  a11y-mobile  network: lines and search                  passes= 23  violations: none
+  a11y-mobile  line detail                                passes= 16  violations: none
+  a11y-mobile  stop departure board                       passes= 20  violations: none
+  a11y-mobile  trip detail with crowding                  passes= 16  violations: none
+  a11y-mobile  disruptions with filters                   passes= 21  violations: none
+  a11y-mobile  degraded banner (saved data)               passes= 26  violations: none
+  a11y-mobile  register form                              passes= 20  violations: none
+  a11y-mobile  register form with error                   passes= 24  violations: none
+  a11y-mobile  sign-in form                               passes= 20  violations: none
+  a11y-mobile  ticket types, My tickets, profile, inbox   passes= 23  violations: none
+  a11y-mobile  purchase confirmation and My tickets       passes= 26  violations: none
+
+Totals: before 0 violation rule(s) across 22 screen runs; after 0 across 22.
+axe found no serious or critical violation before or after. The fixes in this change address findings of the
+checks by test (2.4.2 page titles, 3.3.1 error identification); see nfr-061-accessibility.md.
