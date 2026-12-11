@@ -132,7 +132,7 @@ DRF serializers and views define the HTTP contracts; Pydantic event models defin
 Independent deployment also requires consumer contracts to pass against the provider versions supported during rollout and rollback, including consumers already deployed in production. Regenerating types and building the current monorepo is not sufficient evidence for those older consumers. Contract retirement requires an explicit migration decision; generated files cannot silently remove an interface still in use.
 
 ### Why JWT with JWKS, and no API gateway service?
-Core-backend owns identity and signs tokens with a private key. Other services verify them with the public key published at its JWKS endpoint, so they never read its database (NFR-004, NFR-050). Validators and simulators authenticate with service credentials (NFR-053). Traefik routes by path and terminates TLS (NFR-052). A custom gateway would be one more component to build and one more point of failure.
+Core-backend owns identity and signs tokens with a private key. Other services verify them with the public key published at its JWKS endpoint, so they never read its database (NFR-004, NFR-050). Validators and simulators authenticate with service credentials (NFR-053). The web nginx routes by path and terminates TLS (NFR-052, MET-115; Traefik was the earlier plan). A custom gateway would be one more component to build and one more point of failure.
 
 ### Why no Redis or cache layer?
 No requirement needs one. Idempotency and deduplication live in PostgreSQL, and stale-tolerant consultation is handled by the browser cache. Every extra stateful component is another failure mode to test.
@@ -152,7 +152,7 @@ Stateful services (databases, broker) are never rolled automatically. Database m
 - **Environments:** `dev` and `prod` on separate VMs, each its own Swarm. Production deployment waits for a protected-environment approval after dev system tests and smoke checks pass (NFR-093)
 - **Provisioning:** Ansible playbooks for Docker, Swarm, firewall and runner, so environments are rebuilt from the repository (NFR-097)
 - **Configuration:** environment variables validated at startup with pydantic-settings. Secrets are Swarm secrets, read from `*_FILE` paths. Only `.env.example` is committed (NFR-054, NFR-099)
-- **Ingress/TLS:** Traefik
+- **Ingress/TLS:** the web nginx (`apps/web/nginx.conf`), certificate from Swarm secrets (NFR-052, MET-115)
 - **Persistence and backup:** named volumes per database. Scheduled `pg_dump` per database to a backup volume copied off the host. Restore is documented and rehearsed (NFR-027)
 - **Time zone:** UTC in storage, `OPERATING_TIMEZONE` (`Europe/Lisbon`) for display (NFR-033)
 
@@ -190,7 +190,7 @@ Stateful services (databases, broker) are never rolled automatically. Database m
 The stack above is decided. These items wait on information the team does not have yet. None of them changes a choice above.
 
 1. Infrastructure provider and VM sizing for dev and prod: unknown, so Ansible is used instead of provider-specific tooling
-2. TLS certificates: Let's Encrypt needs a public domain. Otherwise use an internal CA
+2. TLS certificates: self-signed by `setup-dev-host.sh` unless an operator installs a real one; no Let's Encrypt (MET-115)
 3. Django 5.2 LTS is chosen over the newer 6.x releases for its longer support window (to April 2028) and wider package compatibility. Check that the DRF-related packages used (drf-spectacular, simplejwt) support it when the lockfile is first created
 4. Synchronous gunicorn workers: revisit only if the first performance test misses NFR-040 or NFR-041
 5. Occupancy attribution rule (A-03), notification channels (A-06) and NFR target values: still open in the requirements, and they constrain the occupancy and notification services
