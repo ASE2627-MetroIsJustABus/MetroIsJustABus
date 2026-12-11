@@ -43,6 +43,8 @@ the published ports, so it sees what a user sees. No check writes data (D-1).
   `--summary` appends Markdown (the GitHub step summary). Exit 0 all passed, 1 a check failed, 2 usage error.
 - Host and ports: `SMOKE_HOST` (127.0.0.1) and `SMOKE_PORTS` (`web=8080 core=8001 ticketing=8000 notifications=8002
   occupancy=8003`, the published ports of `deploy/stack/dev.yml`).
+- NFR-052 (MET-115): a 301/302/307/308 answer is followed once, only to `https://` on the same host, verified with
+  `SMOKE_CA_FILE` when set. Any other redirect is not followed, so the check fails.
 
 `promotion-check.sh smoke` (MET-141, readiness only) stays as it is; the new step runs after it.
 

@@ -4,7 +4,8 @@ NFR-025 (Must): failure and recovery scenarios (component crash, timeout, duplic
 reproducible and covered by automated tests. Each scenario defines its setup, expected invariants and recovery
 checks, is reproducible from documented commands, and an actual successful run is kept with its source revision.
 NFR-085 (Must): the tests assert recovery and the preserved business invariants, retries and duplication included.
-Linear: MET-101, MET-134. Status: proposed with the implementation in the same pull request.
+Linear: MET-101, MET-134. Status: **approved** 2026-12-11 by Xia (code owner, not the PR author) in the PR #150
+review. FR-T1..FR-T5 were proposed together with the implementation and approved after it, not before.
 
 Existing tests are reused; only categories without a test that asserts both recovery and a business invariant get new
 ones.

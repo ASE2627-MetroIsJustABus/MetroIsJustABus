@@ -25,3 +25,21 @@ failed because the ticketing migrate job could not resolve `ticketing-db`.
 | ID | Task | Done when |
 |---|---|---|
 | T-08 | Guard first: `tests/deployment/test_nfr099_restart_policy.py` requires `restart_policy: condition: any` on every service of `deploy/stack/dev.yml`, no narrower policy in `prod.override.yml`, and the migrate job still `--restart-condition none`. Then switch the stack to `any` and update `docs/deploy/dev-environment.md` | guard failed on `on-failure` (16 services) and passes after the change; runs in the CI job `containerisation` (step "Check container definitions") and `scripts/ci-check.sh` |
+
+## External traffic over TLS (NFR-052)
+
+Linear: MET-115. Requirement: NFR-052 (Must): all external traffic uses TLS. Decisions given with the ticket: TLS
+terminates at the web nginx, the single external entry point. Certificate and key are the Swarm secrets
+`web_tls_cert` and `web_tls_key`; `scripts/infra/setup-dev-host.sh` creates a self-signed pair only when both are
+missing. No Let's Encrypt. Status: proposed with the implementation in the same pull request.
+
+| ID | Task | Done when |
+|---|---|---|
+| T-09 | Guards first: `tests/deployment/test_nfr052_tls.py` (`@pytest.mark.req("NFR-052")`) for the items below | the guards fail before the change and pass after it |
+| T-10 | `apps/web/nginx-tls.conf`: `listen 8443 ssl`, certificate and key from `/run/secrets/web_tls_*`, `ssl_protocols TLSv1.2 TLSv1.3` only, ECDHE AEAD ciphers only. `apps/web/nginx.conf`: HSTS over HTTPS; with TLS on, plain HTTP answers 308 to `https://` for everything except `/health/*`; every `/api/*` location, including `/api/ticketing/` for validators, is served on both listeners by the same server | guards pass; one throw-away container proves 200 over HTTPS, 308 over HTTP, 200 on `/health/live` over HTTP, TLS 1.1 refused (`docs/testing/nfr-052-tls/live-check.txt`) |
+| T-11 | `apps/web/docker-entrypoint.d/40-web-tls.sh` enables the TLS listener only when both secret files are mounted. `WEB_TLS=required` stops the container when they are missing; one file without the other always stops it. Without certificates (system tests, local compose) the image serves plain HTTP as before | script cases pass in the guard tests |
+| T-12 | `deploy/stack/dev.yml`: web publishes `8443:8443` next to `8080:8080`, sets `WEB_TLS=required`, mounts both secrets (mode 0400, uid 101). `prod.override.yml` publishes nothing more; it cannot remove dev's direct API ports (8000–8003): a Compose override merges port lists (evidence: `docs/testing/nfr-052-tls/stack-override-ports.txt`), recorded as a limitation | guard pins the published ports of dev and prod |
+| T-13 | `setup-dev-host.sh` creates `web_tls_cert` + `web_tls_key` as one self-signed pair (SANs `DNS:metro.dei.uc.pt`, `IP:10.17.0.81`, overridable) only when both are missing | guard pins the pair handling |
+| T-14 | `scripts/deploy/check-tls.sh`: HTTPS answers (CA-pinned when a CA file is given), TLS 1.2+ negotiated, TLS 1.1 refused, certificate not expiring within N days, HSTS present, HTTP answers 308 to `https://`, `/health/live` stays plain HTTP. Optional step in `deploy-dev` | script exists and is wired |
+| T-15 | `docs/testing/nfr-052-tls.md` and the evidence log row | written |
+| T-16 | PR #148 review: `scripts/deploy/smoke_check.py` follows one 308 from the web's HTTP port to `https://` on the same host (CA via `SMOKE_CA_FILE`, otherwise "TLS not verified"); other redirects fail. Tests first in `tests/pipeline/test_nfr073_smoke_rollback.py` | the new tests fail before the change (the web checks got 308) and pass after it |

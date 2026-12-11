@@ -1,0 +1,46 @@
+# NFR-052: can deploy/stack/prod.override.yml remove ports published in dev.yml? (MET-115, 2026-12-10)
+# Docker CLI 29.9.3, docker stack config -c base -c override
+
+## base (a.yml)
+version: "3.8"
+services:
+  api:
+    image: nginx
+    ports:
+      - "8000:8000"
+
+## override with !reset (b.yml)
+version: "3.8"
+services:
+  api:
+    ports: !reset []
+
+## merged
+version: "3.8"
+services:
+  api:
+    image: nginx
+    ports:
+      - mode: ingress
+        target: 8000
+        published: 8000
+        protocol: tcp
+
+## override with ports: [] (c.yml)
+version: "3.8"
+services:
+  api:
+    ports: []
+
+## merged
+version: "3.8"
+services:
+  api:
+    image: nginx
+    ports:
+      - mode: ingress
+        target: 8000
+        published: 8000
+        protocol: tcp
+
+Result: both merges keep published port 8000. An override file cannot remove a port that dev.yml publishes.

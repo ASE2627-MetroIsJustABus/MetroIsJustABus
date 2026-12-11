@@ -1206,6 +1206,7 @@ jobs:
           docker stack deploy --resolve-image never -c deploy/stack/dev.yml metro
       - name: Check dev environment after deploy (replicas and health)
         run: bash scripts/deploy/check-dev-environment.sh post
+      - run: bash scripts/deploy/check-tls.sh 127.0.0.1 # NFR-052: HTTPS, TLS 1.2+, expiry, HTTP 308
       # NFR-091: written only when the deployment above succeeded; the manifest stays `created`.
       - name: Download artefact manifest
         uses: actions/download-artifact@v4
