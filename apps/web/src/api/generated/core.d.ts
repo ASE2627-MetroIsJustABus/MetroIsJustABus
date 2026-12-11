@@ -435,6 +435,11 @@ export interface components {
             code: string;
             disruptions: components["schemas"]["NetworkDisruptionSummary"][];
             name: string;
+            /**
+             * Format: uuid
+             * @description Id of this stop in the stop order; used by trip stopTimes.
+             */
+            patternStopId: string;
             position: number;
             /** Format: uuid */
             stopId: string;

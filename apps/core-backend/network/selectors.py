@@ -141,6 +141,7 @@ def line_ordered_stops_body(
                     {
                         "position": item.position,
                         "stopId": str(item.stop.id),
+                        "patternStopId": str(item.id),
                         "code": item.stop.code,
                         "name": item.stop.name,
                         "disruptions": by_stop.get(item.stop.id, []),

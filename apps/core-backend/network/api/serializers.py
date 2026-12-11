@@ -68,6 +68,7 @@ class StopResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
 class OrderedStopResponseSerializer(serializers.Serializer):  # type: ignore[type-arg]
     position = serializers.IntegerField()
     stopId = serializers.UUIDField()
+    patternStopId = serializers.UUIDField(help_text="Id of this stop in the stop order; used by trip stopTimes.")
     code = serializers.CharField()
     name = serializers.CharField()
     disruptions = NetworkDisruptionSummarySerializer(many=True)

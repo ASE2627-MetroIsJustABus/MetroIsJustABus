@@ -266,6 +266,11 @@ jobs:
         run: >-
           uv run --no-project --python 3.13 --with pytest --with pyyaml
           python -m pytest tests/pipeline -q
+      # MET-200: the network snapshot import (scripts/data/import_network.py), spec .ai/sdd/specs/network-import/.
+      - name: Check the network import
+        run: >-
+          uv run --no-project --python 3.13 --with pytest
+          python -m pytest tests/data_import -q
 
   architecture:
     name: Architecture and pipeline guards (NFR-004, NFR-020, NFR-032, NFR-090)
