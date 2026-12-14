@@ -6,7 +6,7 @@ import { initReactI18next, useTranslation } from "react-i18next";
 import { clients, errorKey, requestId, type Session } from "./api/client";
 import { messageKey } from "./api/errors";
 import en from "./en.json";
-import { formatAmount, termEntries, ticketFacts } from "./tickets";
+import { formatAmount, orderTickets, termEntries, ticketFacts } from "./tickets";
 import { contactChanges, contactErrors, deletionProblems, deletionResultKey, type Contact } from "./profile";
 import { parseView, viewHash, type View } from "./consultation";
 import { DegradedNotice } from "./DegradedNotice";
@@ -154,6 +154,8 @@ function Passenger({ session, signOut, onDeleted }: { session: Session; signOut:
     if (!result.data) throw new Error("error");
     return result.data.results;
   } });
+  // FR-034: every ticket, usable first and newest first, in a scroll box.
+  const orderedTickets = useMemo(() => orderTickets(tickets.data ?? []), [tickets.data]);
   const inbox = useQuery({ queryKey: ["inbox", session.user.id], refetchInterval: 1000, queryFn: async ({ signal }) => {
     const result = await api.notification.GET("/api/notifications/v1/inbox", { signal });
     if (!result.data) throw new Error("error");
@@ -189,7 +191,11 @@ function Passenger({ session, signOut, onDeleted }: { session: Session; signOut:
       {tickets.isPending && <p role="status">{t("loading")}</p>}
       {tickets.isError && <p role="alert">{t("stale")}</p>}
       {tickets.data?.length === 0 && <p>{t("emptyTickets")}</p>}
-      <ul className="tickets">{tickets.data?.map((ticket) => <li key={ticket.id} data-testid="account-ticket"><h3>{ticket.ticketType.name}</h3>
+      {/* Every ticket in a scroll box, focusable and named so keyboard and screen-reader users can scroll it (axe
+          scrollable-region-focusable). The box wraps the <ul>: role="region" on the list itself would orphan its <li>
+          items (axe listitem, WCAG 1.3.1). */}
+      {orderedTickets.length > 0 && <div className="scroll-list" tabIndex={0} role="region" aria-label={t("allTicketsLabel")}>
+      <ul className="tickets">{orderedTickets.map((ticket) => <li key={ticket.id} data-testid="account-ticket"><h3>{ticket.ticketType.name}</h3>
         <p data-testid="ticket-status">{t("ticketStatus", { status: t(`status_${ticket.status}`) })}</p>
         <p className="price" data-testid="ticket-price">{t("price", { amount: formatAmount(ticket.priceCents), currency: ticket.currency })}</p>
         {ticketFacts(ticket).map(([key, params]) => <p key={key}>{key === "validUntil" ? t(key, { date: new Date(params.date) }) : t(key, params)}</p>)}
@@ -203,13 +209,15 @@ function Passenger({ session, signOut, onDeleted }: { session: Session; signOut:
             {reason && <p>{t("validationReason", { reason })}</p>}
           </li>)}</ul>
         </>}
-      </li>)}</ul>
+      </li>)}</ul></div>}
     </section><section className="card" aria-labelledby="inbox-title"><h2 id="inbox-title">{t("inbox")}</h2>
       <button className="secondary" onClick={() => void inbox.refetch()}>{t("refresh")}</button>
       {inbox.isError && <DegradedNotice kind="inbox" />}
       {inbox.isPending && <p role="status">{t("loading")}</p>}
       {inbox.data?.items.length === 0 && <p>{t("emptyInbox")}</p>}
-      <div aria-live="polite">{inbox.data?.items.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>
+      {/* FR-034: the notifications in the same kind of scroll box; Refresh and the status messages stay outside it. */}
+      {!!inbox.data?.items.length && <div className="scroll-list" tabIndex={0} role="region" aria-label={t("allNotificationsLabel")} aria-live="polite">
+        {inbox.data.items.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>}
     </section></div>
   </>;
 }

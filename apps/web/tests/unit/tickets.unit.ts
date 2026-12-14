@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { formatAmount, ticketFacts, termEntries } from "../../src/tickets.ts";
+import { formatAmount, orderTickets, ticketFacts, termEntries } from "../../src/tickets.ts";
 
 const catalogue: Record<string, string> = JSON.parse(readFileSync(new URL("../../src/en.json", import.meta.url), "utf8"));
 
@@ -38,4 +38,31 @@ test("every key the view uses exists in the text catalogue", () => {
   for (const status of ["ISSUED", "ACTIVE", "USED_UP", "EXPIRED", "CANCELLED"]) {
     assert.ok(Object.hasOwn(catalogue, `status_${status}`), status);
   }
+});
+
+// FR-034: My tickets order. Usable tickets first, each group newest first; all shown in a scroll box.
+const ticket = (id: string, status: string, issuedAt: string) => ({ id, status, issuedAt });
+
+test("FR-034: usable tickets (issued, active) come first, each group newest first", () => {
+  const ordered = orderTickets([
+    ticket("used-new", "USED_UP", "2026-12-14T10:00:00Z"),
+    ticket("issued-old", "ISSUED", "2026-12-10T08:00:00Z"),
+    ticket("expired-old", "EXPIRED", "2026-12-01T08:00:00Z"),
+    ticket("active-new", "ACTIVE", "2026-12-13T08:00:00Z"),
+    ticket("cancelled-mid", "CANCELLED", "2026-12-12T08:00:00Z"),
+  ]);
+  assert.deepEqual(ordered.map((t) => t.id), ["active-new", "issued-old", "used-new", "cancelled-mid", "expired-old"]);
+});
+
+test("FR-034: the order is stable for equal times and does not change the input", () => {
+  const input = [ticket("b", "ISSUED", "2026-12-14T10:00:00Z"), ticket("a", "ISSUED", "2026-12-14T10:00:00Z")];
+  assert.deepEqual(orderTickets(input).map((t) => t.id), ["b", "a"]);
+  assert.deepEqual(input.map((t) => t.id), ["b", "a"]);
+});
+
+test("FR-034: the scroll boxes are named from the catalogue and the old toggle texts are gone", () => {
+  assert.equal(catalogue.allTicketsLabel, "All your tickets");
+  assert.equal(catalogue.allNotificationsLabel, "All your notifications");
+  assert.equal(catalogue.showAllTickets, undefined);
+  assert.equal(catalogue.showFewerTickets, undefined);
 });
