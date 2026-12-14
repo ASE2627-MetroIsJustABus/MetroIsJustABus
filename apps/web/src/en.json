@@ -167,5 +167,7 @@
   "degradedLabel": "Limited service",
   "titleLine": "Line details",
   "titleStop": "Stop departures",
-  "titleTrip": "Trip details"
+  "titleTrip": "Trip details",
+  "allTicketsLabel": "All your tickets",
+  "allNotificationsLabel": "All your notifications"
 }

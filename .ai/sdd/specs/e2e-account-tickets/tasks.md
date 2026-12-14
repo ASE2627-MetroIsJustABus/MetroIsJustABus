@@ -15,3 +15,13 @@ only; no backend, schema or contract changes.
 | E2T-06 | E2E-02 | `docs/testing/e2e-02-account-tickets.md` with the run's evidence; update the MET-179 row of `.ai/sdd/specs/ticketing-tests.md` | Linked; status matches the real result |
 | E2T-07 | NFR-110, NFR-111 | Row in `docs/ai-evidence/log.csv` for the implementation | Row present, 18 columns |
 | E2T-08 | — | Verification: ruff, web lint/typecheck/unit, verification-policy check, E2E-02 runner, NFR-060 runner, `scripts/ci-check.sh` or the gates not run listed | Exact commands and results reported |
+
+## Account layout: bounded ticket list (FR-034, NFR-060)
+
+The two `.columns` cards ("Choose a ticket", "Your tickets") stretched to the same height, and "Your tickets" listed
+every ticket, so both cards grew with each purchase. Decisions given with the task: no backend, API, ticket data or
+purchase-flow change.
+
+| ID | Requirements | Task | Done when |
+|---|---|---|---|
+| E2T-09 | FR-034, NFR-060, NFR-061 | `.columns { align-items: start; }`. "Your tickets" lists every ticket, usable (ISSUED, ACTIVE) first and each group newest first (`orderTickets` in `src/tickets.ts`), always inside a scroll box; "Your notifications" puts its `aria-live="polite"` item list in the same kind of box, with the Refresh button and the empty, loading and error messages outside it. One shared `.scroll-list` class (`max-height: 26rem; overflow-y: auto; overscroll-behavior: contain`, inner padding, visible `:focus-visible` outline); each box has `tabIndex={0}`, `role="region"` and an `aria-label` from `en.json` ("All your tickets", "All your notifications"). The tickets box wraps the `<ul>` so the list keeps its list semantics. No limit and no toggle. FR-034 unit tests for the order; e2e02: buy 4, all 4 in a focusable scroll box, no "Show all" button, the notifications box the same | lint, typecheck, unit, `test:e2e02`, `test:responsive` and `test:a11y` pass |

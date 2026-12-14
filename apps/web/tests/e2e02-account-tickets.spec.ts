@@ -46,7 +46,7 @@ async function signIn(page: Page, passenger: Passenger): Promise<void> {
 }
 
 async function renderedTickets(page: Page) {
-  const region = page.getByRole("region", { name: "Your tickets" });
+  const region = page.getByRole("region", { name: "Your tickets", exact: true });
   const items = region.getByTestId("account-ticket");
   async function visibleText(field: Locator) {
     await expect(field).toBeVisible();
@@ -120,7 +120,7 @@ test("E2E-02 account tickets: register, buy, retry after a lost response, reload
   // E2-04: after a reload and a new sign-in, My tickets lists exactly the two issued tickets.
   await page.reload();
   await signIn(page, a);
-  const region = page.getByRole("region", { name: "Your tickets" });
+  const region = page.getByRole("region", { name: "Your tickets", exact: true });
   await expect(region.getByTestId("account-ticket")).toHaveCount(2);
   const shownA = await renderedTickets(page);
   expect(shownA.map((t) => t.ticketId).sort()).toEqual([firstBody.ticketId, retryBody.ticketId].sort());
@@ -192,9 +192,53 @@ test("FR-034 / NFR-033: account shows returned validation history and Lisbon dat
   await register(page, "history");
   expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(BROWSER_TIMEZONE);
 
-  const region = page.getByRole("region", { name: "Your tickets" });
+  const region = page.getByRole("region", { name: "Your tickets", exact: true });
   await expect(region.getByText("Bought Jul 1, 2026, 11:30 PM", { exact: true })).toBeVisible();
   await expect(region.getByText("Valid until Jul 2, 2026, 12:30 AM", { exact: true })).toBeVisible();
   await expect(region.getByRole("heading", { name: "Validation history" })).toBeVisible();
   await expect(region.getByText("Accepted · Jul 2, 2026, 12:15 AM", { exact: true })).toBeVisible();
+});
+
+test("FR-034 / NFR-060: all tickets and all notifications sit in focusable scroll boxes", async ({ page }) => {
+  // Passenger C buys 4 tickets through the page; the runner reconciles only passengers A and B, so this adds nothing
+  // to its checks. No route is mocked: the tickets and the purchase confirmations come from the stack.
+  await register(page, "c");
+  const offer = page.locator("article").filter({ has: page.getByRole("heading", { name: "Demo single", exact: true }) });
+  const buy = offer.getByRole("button", { name: "Buy ticket", exact: true });
+  const bought: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const response = page.waitForResponse((r) => isPurchasePost(r.url(), r.request().method()));
+    await buy.click();
+    const body: Purchase = await (await response).json();
+    expect(body.status).toBe("COMPLETED");
+    await expect(page.getByText(`Ticket ${body.ticketId}`, { exact: true })).toBeVisible();
+    bought.push(body.ticketId!);
+  }
+
+  async function expectScrollBox(box: Locator) {
+    await expect(box).toHaveAttribute("tabindex", "0");
+    const style = await box.evaluate((el) => ({ overflowY: getComputedStyle(el).overflowY, maxHeight: getComputedStyle(el).maxHeight }));
+    expect(style.overflowY).toBe("auto");
+    expect(style.maxHeight).not.toBe("none");
+    await box.focus();
+    await expect(box).toBeFocused();
+  }
+
+  const card = page.getByRole("region", { name: "Your tickets", exact: true });
+  const tickets = page.getByRole("region", { name: "All your tickets", exact: true });
+  await expect(tickets.getByTestId("account-ticket")).toHaveCount(4);
+  await expectScrollBox(tickets);
+  // Newest first: the most recent purchase is at the top, the first one at the bottom.
+  await expect(tickets.getByTestId("account-ticket").first().getByTestId("ticket-number")).toHaveText(bought[3]!);
+  await expect(tickets.getByTestId("account-ticket").last().getByTestId("ticket-number")).toHaveText(bought[0]!);
+  await expect(card.getByRole("button", { name: /Show (all|fewer)/ })).toHaveCount(0);
+
+  // Four purchase confirmations arrive in the inbox, inside the same kind of box; Refresh stays outside it.
+  const inboxCard = page.getByRole("region", { name: "Your notifications", exact: true });
+  const notifications = page.getByRole("region", { name: "All your notifications", exact: true });
+  await expect(notifications.getByRole("article")).toHaveCount(4);
+  await expect(notifications).toHaveAttribute("aria-live", "polite");
+  await expectScrollBox(notifications);
+  await expect(inboxCard.getByRole("button", { name: "Refresh inbox", exact: true })).toBeVisible();
+  await expect(notifications.getByRole("button", { name: "Refresh inbox", exact: true })).toHaveCount(0);
 });

@@ -34,7 +34,7 @@ const TICKET_BODY = { id: TICKET, status: "ACTIVE", ticketType: { id: TYPE, code
   terms: { journeys: 1 }, remainingJourneys: 1, activatedAt: null, validUntil: null, issuedAt: at("08:01"), createdAt: at("08:01"),
   validationHistory: [] };
 
-type State = { coreDown: boolean; registerConflict: boolean; purchased: boolean };
+type State = { coreDown: boolean; registerConflict: boolean; purchased: boolean; manyTickets?: boolean };
 
 async function mockApi(page: Page, state: State) {
   await page.route("**/api/**", async (route: Route) => {
@@ -85,7 +85,12 @@ async function mockApi(page: Page, state: State) {
       state.purchased = true;
       return json({ id: "p-1", status: "COMPLETED", ticketTypeId: TYPE, priceCents: 150, currency: "EUR", createdAt: at("08:01"), ticketId: TICKET }, 201);
     }
-    if (path === "/api/ticketing/v1/tickets") return json({ results: state.purchased ? [TICKET_BODY] : [] });
+    if (path === "/api/ticketing/v1/tickets") {
+      if (state.manyTickets) {
+        return json({ results: [1, 2, 3, 4].map((n) => ({ ...TICKET_BODY, id: TICKET.slice(0, -1) + n, issuedAt: at(`08:0${n}`) })) });
+      }
+      return json({ results: state.purchased ? [TICKET_BODY] : [] });
+    }
     if (path === "/api/notifications/v1/inbox") {
       return json({ unreadCount: 1, items: [{ id: "n-1", title: "Roadworks on Harbour line", body: "Expect delays.", read: false }] });
     }
@@ -206,6 +211,25 @@ test.describe("WCAG 2.1 AA, automated (axe)", () => {
     await expect(page.getByRole("heading", { name: en.purchaseComplete })).toBeVisible();
     await expect(page.getByTestId("account-ticket")).toBeVisible();
     await audit(page, "purchase confirmation and My tickets", project);
+  });
+});
+
+test.describe("WCAG 2.1 AA, ticket and notification scroll boxes (FR-034)", () => {
+  test("both lists are named, focusable scroll boxes without axe violations", async ({ page }, info) => {
+    await mockApi(page, { coreDown: false, registerConflict: false, purchased: false, manyTickets: true });
+    await page.goto("/#/account");
+    await page.getByRole("button", { name: en.loginMode }).click();
+    await page.getByLabel(en.email!).fill("ana@example.invalid");
+    await page.getByLabel(en.password!).fill("correct-horse-1");
+    await page.getByRole("button", { name: en.login, exact: true }).click();
+    const tickets = page.getByRole("region", { name: en.allTicketsLabel, exact: true });
+    const inbox = page.getByRole("region", { name: en.allNotificationsLabel, exact: true });
+    await expect(tickets.getByTestId("account-ticket")).toHaveCount(4);
+    await expect(tickets.getByRole("list")).toHaveCount(1); // the box wraps the list, which keeps its list role
+    await expect(inbox.getByRole("article")).toHaveCount(1);
+    for (const box of [tickets, inbox]) await expect(box).toHaveAttribute("tabindex", "0");
+    await audit(page, "ticket and notification scroll boxes", info.project.name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 });
 
