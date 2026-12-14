@@ -25,3 +25,12 @@ export function ticketFacts(ticket: { remainingJourneys: number | null; validUnt
   if (ticket.validUntil !== null) facts.push(["validUntil", { date: ticket.validUntil }]);
   return facts;
 }
+
+// FR-034: My tickets shows usable tickets first (they can still be validated), each group newest first.
+const USABLE = new Set(["ISSUED", "ACTIVE"]);
+
+export function orderTickets<T extends { status: string; issuedAt: string }>(tickets: readonly T[]): T[] {
+  const time = (ticket: T) => Date.parse(ticket.issuedAt) || 0;
+  // Array.prototype.sort is stable, so tickets with the same group and time keep the API's order.
+  return [...tickets].sort((a, b) => Number(USABLE.has(b.status)) - Number(USABLE.has(a.status)) || time(b) - time(a));
+}

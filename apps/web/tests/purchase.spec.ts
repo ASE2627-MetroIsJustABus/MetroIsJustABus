@@ -32,7 +32,7 @@ test("NFR-001: browser passenger uses core, ticketing and independent notificati
   await expect(page.getByRole("heading", { name: "Purchase completed", exact: true })).toBeVisible();
   // Coordination only: runner verifies the committed outbox, then starts the real relay.
   writeFileSync("/evidence/purchase.json", JSON.stringify({ status: response.status(), body: purchase, passenger_id: login.user.id, correlation_id: response.headers()["x-correlation-id"] }));
-  const inbox = page.getByRole("region", { name: "Your notifications" });
+  const inbox = page.getByRole("region", { name: "Your notifications", exact: true });
   await expect(inbox.getByRole("heading", { name: "Purchase confirmed", exact: true })).toHaveCount(1);
   await expect(inbox.getByText(new RegExp(purchase.ticketId))).toBeVisible();
   await page.screenshot({ path: "/evidence/passenger.png", fullPage: true });

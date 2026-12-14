@@ -105,7 +105,7 @@ test("NFR-060 purchase: choose a ticket and buy it", async ({ page }, info) => {
     ["Ticket id", page.getByText(/^Ticket [0-9a-f-]{36}$/), false],
     // E2E-02 (MET-179): the My tickets section shows the bought ticket.
     ["Your tickets", page.getByRole("heading", { name: "Your tickets", exact: true }), false],
-    ["Ticket number", page.getByRole("region", { name: "Your tickets" }).getByTestId("ticket-number").first(), false],
+    ["Ticket number", page.getByRole("region", { name: "Your tickets", exact: true }).getByTestId("ticket-number").first(), false],
   ]);
   expectUsable(result);
 });
@@ -113,7 +113,7 @@ test("NFR-060 purchase: choose a ticket and buy it", async ({ page }, info) => {
 test("NFR-060 notifications: the purchase confirmation reaches the inbox", async ({ page }, info) => {
   await register(page, info, "notifications");
   await buy(page);
-  const inbox = page.getByRole("region", { name: "Your notifications" });
+  const inbox = page.getByRole("region", { name: "Your notifications", exact: true });
   await expect(inbox.getByRole("heading", { name: "Purchase confirmed", exact: true })).toHaveCount(1);
   await inbox.getByRole("button", { name: "Refresh inbox", exact: true }).click();
   const result = await checkPage(page, info, "notifications", [
